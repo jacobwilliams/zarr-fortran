@@ -27,5 +27,5 @@ library = true
 # Pinned to the commit that added the feature; switch to its tag once released.
 json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", rev = "7f599897f149a3bc3941387fa4d3f5c246e06e8b", features = ["int64"] }
 # DEFLATE and Zstandard codecs, CRC-32, ZIP stores, mkdir/rename.
-zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.4.0" }
+zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.5.0" }
 

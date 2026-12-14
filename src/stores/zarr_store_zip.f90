@@ -58,9 +58,8 @@ contains
         character(len=*), intent(in), optional :: mode  !! `r` (default), `w` or `a`
         character(len=1) :: m
         character(len=:), allocatable :: msg
-        logical :: exists, fresh
+        logical :: exists
         integer :: zs
-        character(len=*), parameter :: placeholder = 'zarr-fortran-placeholder'
 
         if (associated(self%state)) then
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'the ZIP store is already open')
@@ -76,30 +75,14 @@ contains
         self%state%path = path
         self%state%mode = m
         inquire(file=path, exist=exists)
-        zs = ZIP_OK
-        fresh = m == 'w' .or. (m == 'a' .and. .not. exists)
-        if (m == 'a' .and. exists) then
-            call self%state%zip%open(path, 'a', stat=zs, errmsg=msg)
-            ! An archive with no entries is started again (see below).
-            if (zs == ZIP_OK .and. self%state%zip%count() == 0) then
-                call self%state%zip%close(stat=zs, errmsg=msg)
-                fresh = .true.
-            end if
-        end if
         ! zip-fortran reads archives open in mode 'a' only if they exist, so a
-        ! new archive is first written and then opened again. zip-fortran
-        ! 0.4.0 also cannot add to an archive opened with no entries at all,
-        ! so the new archive holds one placeholder, removed at once.
-        if (zs == ZIP_OK .and. fresh) then
+        ! new archive is first written empty.
+        zs = ZIP_OK
+        if (m == 'w' .or. (m == 'a' .and. .not. exists)) then
             call self%state%zip%open(path, 'w', stat=zs, errmsg=msg)
-            if (zs == ZIP_OK) call self%state%zip%add_bytes(placeholder, [integer(int8) ::], level=0, &
-                stat=zs, errmsg=msg)
             if (zs == ZIP_OK) call self%state%zip%close(stat=zs, errmsg=msg)
-            if (zs == ZIP_OK) call self%state%zip%open(path, 'a', stat=zs, errmsg=msg)
-            if (zs == ZIP_OK) call self%state%zip%remove(placeholder, stat=zs, errmsg=msg)
-        else if (zs == ZIP_OK .and. m == 'r') then
-            call self%state%zip%open(path, 'r', stat=zs, errmsg=msg)
         end if
+        if (zs == ZIP_OK) call self%state%zip%open(path, merge('r', 'a', m == 'r'), stat=zs, errmsg=msg)
         if (zs /= ZIP_OK) then
             deallocate(self%state)
             call zarr_fail(stat, errmsg, merge(ZARR_ERR_NOT_FOUND, ZARR_ERR_IO, m == 'r' .and. .not. exists), &
