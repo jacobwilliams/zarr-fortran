@@ -22,8 +22,9 @@ source-form = "free"
 library = true
 
 [dependencies]
-# Metadata (zarr.json, .zarray, ...) and attributes.
-json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.1.0" }
+# Metadata (zarr.json, .zarray, ...) and attributes. Built with 64-bit integers
+# (its INT64 option), since shapes, offsets and fill values need them.
+json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.1.0", preprocess.cpp.macros = ["INT64"] }
 # DEFLATE and Zstandard codecs, CRC-32, ZIP stores, mkdir/rename.
 zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.4.0" }
 

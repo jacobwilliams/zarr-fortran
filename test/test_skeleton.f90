@@ -14,6 +14,7 @@ program test_skeleton
     character(len=*), parameter :: fixture = 'test/data/v3/int32_uncompressed.zarr'
 
     call assert_equal(ZARR_FORTRAN_VERSION, '0.1.0', 'version')
+    call assert_equal(storage_size(0_json_IK), 64, 'json-fortran built with 64-bit integers')
     call test_metadata()
     call test_chunk_bytes()
     call test_zstd_round_trip()
