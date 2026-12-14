@@ -33,6 +33,7 @@ fixtures always match this script exactly (CI checks with `git diff`).
 import json
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 import google_crc32c
@@ -44,12 +45,13 @@ from zarr.codecs import (
     BytesCodec,
     Crc32cCodec,
     GzipCodec,
+    ShardingCodec,
     TransposeCodec,
     ZstdCodec,
 )
 from zarr.codecs.numcodecs import LZ4 as NumcodecsLZ4
 from zarr.codecs.numcodecs import Zlib as NumcodecsZlib
-from zarr.storage import LocalStore
+from zarr.storage import LocalStore, ZipStore
 
 ROOT: Path
 INDEX = []
@@ -126,6 +128,16 @@ def array(fmt, name, shape, chunks, dtype, *, fill=0, index_extra=None, formula=
         index_extra = dict(index_extra or {}, formula=formula)
     add_array_entry(path, a, index_extra)
     return path
+
+
+def coded(name, shape, chunks, dtype, codecs, *, fill=0, formula=None):
+    """A v3 array with the codec list given as it is (zarr.create), for
+    codec combinations create_array does not make."""
+    path = ROOT / "v3" / f"{name}.zarr"
+    a = zarr.create(store=LocalStore(path), shape=shape, chunks=chunks, dtype=dtype, fill_value=fill,
+                    zarr_format=3, codecs=codecs)
+    a[...] = values(shape, a.dtype, formula)
+    add_array_entry(path, a, {"formula": formula} if formula else None)
 
 
 def partial(fmt, name, shape, chunks, dtype, box, *, fill, **kwargs):
@@ -262,6 +274,7 @@ def v3_fixtures():
           compressors=None)
     array(3, "sharding", (8, 8), (2, 2), "int32", shards=(4, 4))
     codec_matrix_v3()
+    sharding_matrix()
 
     # Extension fields: ignored when must_understand is false, rejected otherwise.
     metadata_only(3, "ext_must_understand_false", (2, 2), (2, 2), "int16",
@@ -288,6 +301,30 @@ def v3_fixtures():
     add_array_entry(path / "a", a)
     add_group_entry(path / "sub", sub, ["b"])
     add_array_entry(path / "sub" / "b", b)
+    consolidated(3)
+
+
+def consolidated(fmt):
+    """A hierarchy with consolidated metadata, as zarr.consolidate_metadata
+    writes it (v2 `.zmetadata`, v3 `consolidated_metadata` in the root
+    `zarr.json`)."""
+    t = "int32" if fmt == 3 else "<i4"
+    g, path = group(fmt, "consolidated", {"title": "consolidated"})
+    a = g.create_array("a", shape=(5,), chunks=(2,), dtype=t, fill_value=0, compressors=None)
+    a[...] = values(a.shape, a.dtype)
+    sub = g.create_group("sub", attributes={"level": 2})
+    b = sub.create_array("b", shape=(3, 2), chunks=(2, 2), dtype="float32" if fmt == 3 else "<f4",
+                         fill_value=0, compressors=None)
+    b[...] = values(b.shape, b.dtype)
+    empty = sub.create_group("empty")
+    zarr.consolidate_metadata(LocalStore(path))
+    g = zarr.open_group(LocalStore(path), mode="r")
+    add_group_entry(path, g, ["a", "sub"])
+    INDEX[-1]["consolidated"] = sorted(dict(g.members(max_depth=None)))
+    add_array_entry(path / "a", a)
+    add_group_entry(path / "sub", sub, ["b", "empty"])
+    add_array_entry(path / "sub" / "b", b)
+    add_group_entry(path / "sub" / "empty", empty, [])
 
 
 def v2_fixtures():
@@ -335,6 +372,7 @@ def v2_fixtures():
     add_array_entry(path / "a", a)
     add_group_entry(path / "sub", sub, ["b"])
     add_array_entry(path / "sub" / "b", b)
+    consolidated(2)
 
 
 # Blosc's inner compressors and shuffles, with the data types they run over.
@@ -384,6 +422,47 @@ def codec_matrix_v3():
     array(3, "codec_numcodecs_lz4", (10, 10), (4, 4), "float64", compressors=NumcodecsLZ4())
 
 
+def sharding_matrix():
+    """Shards: the index at either end, with and without its checksum,
+    shards and inner chunks cut by the edge of the array, inner chunks and
+    shards that are not stored, codecs inside and around the sharding codec,
+    and sharding inside sharding. Fixtures whose name has no compressor in it
+    are uncompressed, so copies written by the library must match them byte
+    for byte (inner chunks in Morton order)."""
+    array(3, "shard_uncompressed", (8, 12), (2, 3), "int32", shards=(4, 6), compressors=None)
+    array(3, "shard_start", (8, 12), (2, 3), "uint16", compressors=None,
+          shards={"shape": (4, 6), "index_location": "start"})
+    # Shards at the edge, inner chunks partly and wholly outside the array.
+    array(3, "shard_edges", (11, 9), (2, 3), "float32", shards=(4, 6), compressors=None)
+    array(3, "shard_rank3", (5, 6, 7), (2, 3, 2), "int16", shards=(4, 3, 4), compressors=None)
+    array(3, "shard_one_inner", (6, 6), (3, 3), "float64", shards=(3, 3), compressors=None)
+    array(3, "shard_many_inner", (16, 16), (1, 2), "uint8", shards=(16, 16), compressors=None)
+    array(3, "shard_bool", (12, 10), (2, 2), "bool", shards=(4, 10), compressors=None)
+    partial(3, "shard_partial", (12, 12), (2, 2), "int32", ((1, 6), (3, 9)), fill=7,
+            shards=(4, 4), compressors=None)
+    # Compressed inner chunks.
+    array(3, "shard_zstd", (20, 20), (4, 4), "float64", shards=(8, 8))
+    array(3, "shard_gzip_transpose", (9, 10, 11), (3, 2, 4), "uint16", shards=(6, 4, 8),
+          filters=[TransposeCodec(order=(2, 0, 1))], compressors=GzipCodec(level=5))
+    array(3, "shard_blosc_hash", (64, 64), (16, 16), "uint32", formula="hash", shards=(32, 64),
+          compressors=BloscCodec(cname="lz4", clevel=5, shuffle="shuffle"))
+    # Index codecs: without checksum, big-endian.
+    coded("shard_index_plain", (8, 8), (4, 4), "int32",
+          [ShardingCodec(chunk_shape=(2, 2), codecs=[BytesCodec()], index_codecs=[BytesCodec()])])
+    coded("shard_index_big_endian_start", (8, 8), (4, 8), "int64",
+          [ShardingCodec(chunk_shape=(2, 4), codecs=[BytesCodec(endian="big")],
+                         index_codecs=[BytesCodec(endian="big"), Crc32cCodec()], index_location="start")])
+    # Codecs around the sharding codec, and sharding inside sharding: whole
+    # shards at a time.
+    coded("shard_transpose_outside", (8, 6), (4, 6), "int32",
+          [TransposeCodec(order=(1, 0)), ShardingCodec(chunk_shape=(2, 2), codecs=[BytesCodec()])])
+    coded("shard_crc32c_outside", (8, 8), (4, 4), "int32",
+          [ShardingCodec(chunk_shape=(2, 2), codecs=[BytesCodec()]), Crc32cCodec()])
+    coded("shard_nested", (16, 16), (8, 8), "uint16",
+          [ShardingCodec(chunk_shape=(4, 4),
+                         codecs=[ShardingCodec(chunk_shape=(2, 2), codecs=[BytesCodec()])])])
+
+
 def codec_matrix_v2():
     """Blosc as numcodecs writes it (shuffle as a number, -1 automatic), the
     other numcodecs compressors and filters, and order F with compression."""
@@ -411,6 +490,36 @@ def codec_matrix_v2():
           compressors=numcodecs.Blosc(cname="lz4", clevel=5, shuffle=1))
 
 
+def zip_fixtures():
+    """Stores in ZIP archives, as zarr-python's ZipStore writes them
+    (test/data/zip/v2.zip and v3.zip, not in the index): a group with
+    attributes, an array `a` (int32, Zarr shape (7, 5), chunks (3, 2), the
+    formula, zstd) and an array `sub/b` (float64, (4, 6), chunks (2, 2);
+    sharded in v3 with shards (2, 6)). Entry times are set to 1980-01-01 so
+    the archives are reproducible."""
+    (ROOT / "zip").mkdir()
+    for fmt in (2, 3):
+        path = ROOT / "zip" / f"v{fmt}.zip"
+        store = ZipStore(path, mode="w")
+        g = zarr.open_group(store, mode="w", zarr_format=fmt, attributes={"title": "zip"})
+        a = g.create_array("a", shape=(7, 5), chunks=(3, 2), dtype="int32", fill_value=0,
+                           compressors=ZstdCodec(level=1) if fmt == 3 else numcodecs.Zstd(level=1))
+        a[...] = values(a.shape, a.dtype)
+        extra = {"shards": (2, 6)} if fmt == 3 else {}
+        b = g.create_array("sub/b", shape=(4, 6), chunks=(2, 2), dtype="float64", fill_value=0,
+                           compressors=None, **extra)
+        b[...] = values(b.shape, b.dtype)
+        store.close()
+        with zipfile.ZipFile(path) as z:
+            entries = [(i, z.read(i)) for i in z.infolist()]
+        with zipfile.ZipFile(path, "w") as z:
+            for info, data in sorted(entries, key=lambda e: e[0].filename):
+                fixed = zipfile.ZipInfo(info.filename, date_time=(1980, 1, 1, 0, 0, 0))
+                fixed.compress_type = info.compress_type
+                fixed.external_attr = info.external_attr
+                z.writestr(fixed, data)
+
+
 def zero_gzip_mtime():
     """gzip headers carry the time of writing (MTIME, bytes 4-7); set it to 0
     ("not available", still valid gzip) so the fixtures are reproducible.
@@ -423,6 +532,38 @@ def zero_gzip_mtime():
                 if "crc32c" in path.as_posix():
                     data[-4:] = google_crc32c.value(bytes(data[:-4])).to_bytes(4, "little")
                 path.write_bytes(bytes(data))
+    zero_gzip_mtime_in_shards()
+
+
+def zero_gzip_mtime_in_shards():
+    """The same for gzip inner chunks inside shards, found through the shard
+    index. The index (and its checksum) does not change."""
+    for meta in (ROOT / "v3").rglob("zarr.json"):
+        md = json.loads(meta.read_text())
+        codecs = md.get("codecs") or []
+        if not codecs or codecs[0]["name"] != "sharding_indexed":
+            continue
+        config = codecs[0]["configuration"]
+        if not any(c["name"] == "gzip" for c in config["codecs"]):
+            continue
+        index_codecs = [c["name"] for c in config["index_codecs"]]
+        assert index_codecs[0] == "bytes" and set(index_codecs) <= {"bytes", "crc32c"}
+        assert config["index_codecs"][0].get("configuration", {}).get("endian", "little") == "little"
+        shard = md["chunk_grid"]["configuration"]["chunk_shape"]
+        n = int(np.prod([s // c for s, c in zip(shard, config["chunk_shape"])]))
+        size = 16 * n + (4 if "crc32c" in index_codecs else 0)
+        for path in (meta.parent / "c").rglob("*"):
+            if not path.is_file():
+                continue
+            data = bytearray(path.read_bytes())
+            raw = data[:size] if config.get("index_location", "end") == "start" else data[-size:]
+            index = np.frombuffer(bytes(raw[:16 * n]), dtype="<u8").reshape(n, 2)
+            for offset, nbytes in index:
+                if offset == np.iinfo(np.uint64).max:
+                    continue
+                if data[offset:offset + 3] == b"\x1f\x8b\x08":
+                    data[offset + 4:offset + 8] = bytes(4)
+            path.write_bytes(bytes(data))
 
 
 def main():
@@ -430,11 +571,12 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     ROOT = Path(sys.argv[1])
-    for version in ("v2", "v3"):
+    for version in ("v2", "v3", "zip"):
         shutil.rmtree(ROOT / version, ignore_errors=True)
     v3_fixtures()
     v2_fixtures()
     zero_gzip_mtime()
+    zip_fixtures()
     INDEX.sort(key=lambda e: e["path"])
     (ROOT / "index.json").write_text(json.dumps({
         "generator": f"zarr-python {zarr.__version__}, numcodecs {numcodecs.__version__}",

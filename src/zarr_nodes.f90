@@ -15,11 +15,22 @@ module zarr_nodes
     use zarr_layout
     use zarr_store_base
     use zarr_store_directory
-    use zarr_codec_pipeline, only: zarr_pipeline, zarr_pipeline_from_metadata, zarr_set_array_codecs
+    use zarr_codec_base, only: zarr_bytes
+    use zarr_codec_pipeline, only: zarr_pipeline, zarr_pipeline_from_metadata, zarr_set_array_codecs, &
+        zarr_sharding_codec
     implicit none
     private
 
-    public :: zarr_open_group, zarr_create_group, zarr_open_array, zarr_create_array
+    public :: zarr_open_group, zarr_create_group, zarr_open_array, zarr_create_array, zarr_consolidate_metadata
+
+    !> Metadata of one node below a group, from the group's consolidated
+    !> metadata.
+    type :: consolidated_entry
+        character(len=:), allocatable :: path   !! path relative to the group
+        type(zarr_metadata) :: md               !! the node's metadata
+        integer :: stat = ZARR_OK               !! `ZARR_OK`, or why `md` could not be read
+        character(len=:), allocatable :: msg    !! the error message, if any
+    end type consolidated_entry
 
     !> What groups and arrays have in common: where they are, their metadata
     !> and their attributes.
@@ -73,12 +84,18 @@ module zarr_nodes
         private
         logical :: write_empty = .false.
         type(zarr_pipeline) :: pipeline              !! the codecs of the chunks
+        !> The sharding codec, when it is the only codec: shards are then
+        !> read and written an inner chunk at a time.
+        type(zarr_sharding_codec), allocatable :: shard
         character(len=:), allocatable :: unsupported !! why the chunks cannot be read, if they cannot
     contains
         !> Shape, in Fortran order.
         procedure :: shape => array_shape
-        !> Chunk shape, in Fortran order.
+        !> Chunk shape, in Fortran order: of the inner chunks if the array is
+        !> sharded.
         procedure :: chunks => array_chunks
+        !> Shard shape, in Fortran order; empty if the array is not sharded.
+        procedure :: shards => array_shards
         !> Number of dimensions.
         procedure :: rank => array_rank
         !> Number of elements.
@@ -100,7 +117,20 @@ module zarr_nodes
     end type zarr_array_core
 
     !> A group.
+    !>
+    !> A group with consolidated metadata (v2 `.zmetadata`, or v3
+    !> `consolidated_metadata` in `zarr.json`, as zarr-python writes them)
+    !> opens the nodes below it and lists its members from that metadata,
+    !> without reading the store; a node it does not list is looked for in
+    !> the store. Consolidated metadata is a snapshot, as in zarr-python:
+    !> after nodes are created or deleted, call `consolidate_metadata` again
+    !> (`members` lists the snapshot until then; `delete` stops the group
+    !> using it).
     type, extends(zarr_node), public :: zarr_group
+        private
+        !> Metadata of the nodes below, from consolidated metadata
+        !> (unallocated if there is none).
+        type(consolidated_entry), allocatable :: consolidated(:)
     contains
         !> Open the group at a path below this one (`a` or `a/b`).
         procedure :: open_group => group_open_group
@@ -114,7 +144,22 @@ module zarr_nodes
         generic :: create_array => group_create_array_i32, group_create_array_i64, group_create_array_md
         !> Names of the arrays and groups directly in this group, sorted.
         procedure :: members => group_members
+        !> Delete the array or group at a path below this group, and
+        !> everything below it.
+        procedure :: delete => group_delete
+        !> Write the metadata of every node below this group into its
+        !> consolidated metadata.
+        procedure :: consolidate_metadata => group_consolidate_metadata
+        !> True if the group opens and lists the nodes below it from
+        !> consolidated metadata.
+        procedure :: is_consolidated => group_is_consolidated
     end type zarr_group
+
+    !> Consolidate the metadata of a whole store (its top group), at a path
+    !> or in a store.
+    interface zarr_consolidate_metadata
+        module procedure consolidate_path, consolidate_store
+    end interface zarr_consolidate_metadata
 
     !> Open the group at a path or at the top of a store.
     interface zarr_open_group
@@ -268,8 +313,222 @@ contains
         select type (node)
         class is (zarr_array_core)
             call configure(node)
+        class is (zarr_group)
+            if (.not. node%implicit) call load_consolidated(node, stat, errmsg)
         end select
     end subroutine open_node
+
+    !> Read the group's consolidated metadata, if it has any: the
+    !> `consolidated_metadata` member of a v3 `zarr.json`, or v2's
+    !> `.zmetadata`.
+    subroutine load_consolidated(g, stat, errmsg)
+        class(zarr_group), intent(inout) :: g  !! the group
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(json_core) :: json
+        type(json_value), pointer :: root, p, meta
+        integer(int8), allocatable :: bytes(:)
+        character(len=:), allocatable :: text, msg, where
+        logical :: found
+
+        stat = ZARR_OK
+        if (g%md%zarr_format == 3) then
+            if (.not. allocated(g%md%extensions)) return
+            text = g%md%extensions
+            where = g%store%describe(zarr_key_join(g%path(), 'zarr.json'))
+        else
+            where = g%store%describe(zarr_key_join(g%path(), '.zmetadata'))
+            call g%store%get(zarr_key_join(g%path(), '.zmetadata'), bytes, stat, msg)
+            if (stat == ZARR_ERR_NOT_FOUND) then
+                stat = ZARR_OK
+                return
+            else if (stat /= ZARR_OK) then
+                if (present(errmsg)) errmsg = msg
+                return
+            end if
+            text = zarr_bytes_to_text(bytes)
+        end if
+
+        call zarr_json_init(json)
+        call json%deserialize(root, text)
+        call zarr_json_check(json, 'consolidated metadata', stat, msg)
+        if (stat == ZARR_OK) call body()
+        call json%destroy(root)
+        if (stat /= ZARR_OK .and. present(errmsg)) errmsg = where // ': consolidated metadata: ' // msg
+
+    contains
+
+        !> The work, in a contained procedure so that the JSON is always destroyed.
+        subroutine body()
+            if (zarr_json_type(json, root) /= json_object) then
+                stat = ZARR_ERR_METADATA
+                msg = 'not a JSON object'
+                return
+            end if
+            if (g%md%zarr_format == 3) then
+                call json%get(root, 'consolidated_metadata', p, found)
+                if (.not. found) return
+                if (zarr_json_type(json, p) == json_null) return
+                if (zarr_json_type(json, p) /= json_object) then
+                    stat = ZARR_ERR_METADATA
+                    msg = 'must be an object'
+                    return
+                end if
+            else
+                p => root
+            end if
+            call json%get(p, 'metadata', meta, found)
+            if (.not. found) then
+                stat = ZARR_ERR_METADATA
+                msg = 'no "metadata" member'
+                return
+            end if
+            if (zarr_json_type(json, meta) /= json_object) then
+                stat = ZARR_ERR_METADATA
+                msg = '"metadata" must be an object'
+                return
+            end if
+            if (g%md%zarr_format == 3) then
+                call entries_v3()
+            else
+                call entries_v2()
+            end if
+        end subroutine body
+
+        !> In v3, one member per node: its path and its `zarr.json`.
+        subroutine entries_v3()
+            type(json_value), pointer :: c
+            character(kind=json_CK, len=:), allocatable :: name, node_text
+            integer(json_IK) :: i, n
+            call json%info(meta, n_children=n)
+            allocate(g%consolidated(n))
+            do i = 1, n
+                call json%get_child(meta, i, c)
+                call json%info(c, name=name)
+                call json%serialize(c, node_text)
+                associate (e => g%consolidated(i))
+                    e%path = name
+                    call zarr_parse_v3(node_text, e%md, e%stat, e%msg)
+                end associate
+            end do
+        end subroutine entries_v3
+
+        !> In v2, members named `path/.zarray` or `path/.zgroup`, with
+        !> `path/.zattrs`, holding the contents of those files.
+        subroutine entries_v2()
+            type(json_value), pointer :: c, a
+            character(kind=json_CK, len=:), allocatable :: name, node_text, attr_text
+            type(zarr_string), allocatable :: names(:)
+            integer(json_IK) :: i, n
+            integer :: k, m, kind, j
+            call json%info(meta, n_children=n)
+            allocate(names(n))
+            do i = 1, n
+                call json%get_child(meta, i, c)
+                call json%info(c, name=name)
+                names(i)%s = name
+            end do
+            allocate(g%consolidated(count([(is_node_key(names(k)%s), k = 1, size(names))])))
+            m = 0
+            do k = 1, size(names)
+                if (.not. is_node_key(names(k)%s)) cycle
+                m = m + 1
+                kind = merge(ZARR_NODE_ARRAY, ZARR_NODE_GROUP, index(names(k)%s, '.zarray') > 0)
+                call json%get_child(meta, int(k, json_IK), c)
+                call json%serialize(c, node_text)
+                associate (e => g%consolidated(m), path => names(k)%s(1:len(names(k)%s) - 8))
+                    e%path = path
+                    nullify(a)
+                    do j = 1, size(names)
+                        if (names(j)%s == path // '/.zattrs') call json%get_child(meta, int(j, json_IK), a)
+                    end do
+                    if (associated(a)) then
+                        call json%serialize(a, attr_text)
+                        call zarr_parse_v2(kind, node_text, attr_text, e%md, e%stat, e%msg)
+                    else
+                        call zarr_parse_v2(kind, node_text, md=e%md, stat=e%stat, errmsg=e%msg)
+                    end if
+                end associate
+            end do
+        end subroutine entries_v2
+
+        !> `path/.zarray` or `path/.zgroup` (not the group's own files).
+        logical function is_node_key(key)
+            character(len=*), intent(in) :: key  !! a member name
+            integer :: l
+            l = len(key)
+            is_node_key = .false.
+            if (l <= 8) return
+            is_node_key = key(l - 7:) == '/.zarray' .or. key(l - 7:) == '/.zgroup'
+        end function is_node_key
+
+    end subroutine load_consolidated
+
+    !> Position of `path` in the group's consolidated metadata, 0 if absent.
+    integer function consolidated_find(g, path) result(i)
+        class(zarr_group), intent(in) :: g  !! the group
+        character(len=*), intent(in) :: path  !! path relative to the group
+        do i = 1, size(g%consolidated)
+            if (g%consolidated(i)%path == path) return
+        end do
+        i = 0
+    end function consolidated_find
+
+    !> Open the node at entry `i` of the group's consolidated metadata.
+    subroutine open_consolidated(g, i, want, node, stat, errmsg)
+        class(zarr_group), intent(in) :: g  !! the group
+        integer, intent(in) :: i  !! the entry
+        integer, intent(in) :: want  !! `ZARR_NODE_ARRAY` or `ZARR_NODE_GROUP`
+        class(zarr_node), intent(out) :: node  !! the node opened
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        character(len=:), allocatable :: path, prefix
+        integer :: k, n
+
+        associate (e => g%consolidated(i))
+            path = zarr_key_join(g%path(), e%path)
+            if (e%stat /= ZARR_OK) then
+                call zarr_fail(stat, errmsg, e%stat, g%store%describe(path) // ' (consolidated metadata): ' // e%msg)
+                return
+            end if
+            if (e%md%node_type /= want) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_NOT_FOUND, g%store%describe(path) // ' is ' // &
+                    merge('a group, not an array', 'an array, not a group', want == ZARR_NODE_ARRAY))
+                return
+            end if
+            allocate(node%store, source=g%store)
+            node%node_path = path
+            node%md = e%md
+            stat = ZARR_OK
+            select type (node)
+            class is (zarr_array_core)
+                call configure(node)
+            class is (zarr_group)
+                ! the entries below it
+                prefix = e%path // '/'
+                n = 0
+                do k = 1, size(g%consolidated)
+                    if (starts_with(g%consolidated(k)%path, prefix)) n = n + 1
+                end do
+                allocate(node%consolidated(n))
+                n = 0
+                do k = 1, size(g%consolidated)
+                    if (.not. starts_with(g%consolidated(k)%path, prefix)) cycle
+                    n = n + 1
+                    node%consolidated(n) = g%consolidated(k)
+                    node%consolidated(n)%path = g%consolidated(k)%path(len(prefix) + 1:)
+                end do
+            end select
+        end associate
+    end subroutine open_consolidated
+
+    !> True if `s` starts with `prefix`.
+    pure logical function starts_with(s, prefix)
+        character(len=*), intent(in) :: s  !! the string
+        character(len=*), intent(in) :: prefix  !! what it may start with
+        starts_with = .false.
+        if (len(s) >= len(prefix)) starts_with = s(1:len(prefix)) == prefix
+    end function starts_with
 
     !> Make way for a new node at `path`: an error if one exists, unless
     !> `overwrite` (then everything at and below `path` is deleted).
@@ -982,12 +1241,27 @@ contains
         s = reversed(self%md%shape)
     end function array_shape
 
-    !> Chunk shape, in Fortran order.
+    !> Chunk shape, in Fortran order (of the inner chunks if sharded).
     function array_chunks(self) result(s)
         class(zarr_array_core), intent(in) :: self  !! the array
         integer(int64), allocatable :: s(:)
-        s = reversed(self%md%chunks)
+        if (allocated(self%shard)) then
+            s = reversed(self%shard%inner_chunks)
+        else
+            s = reversed(self%md%chunks)
+        end if
     end function array_chunks
+
+    !> Shard shape, in Fortran order; empty if the array is not sharded.
+    function array_shards(self) result(s)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        integer(int64), allocatable :: s(:)
+        if (allocated(self%shard)) then
+            s = reversed(self%md%chunks)
+        else
+            allocate(s(0))
+        end if
+    end function array_shards
 
     !> Number of dimensions.
     integer function array_rank(self) result(r)
@@ -1052,6 +1326,7 @@ contains
         if (allocated(a%unsupported)) deallocate(a%unsupported)
         call zarr_pipeline_from_metadata(a%md, a%pipeline, stat, msg)
         if (stat /= ZARR_OK) a%unsupported = msg
+        call a%pipeline%get_sharding(a%shard)
     end subroutine configure
 
     !> Store key of the chunk at grid position `coords`.
@@ -1125,6 +1400,181 @@ contains
         call a%store%set(key, encoded, stat, errmsg)
     end subroutine store_chunk
 
+    !> Elements of the shard at `coords` that are inside the array.
+    function shard_extent(a, coords) result(extent)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer(int64), intent(in) :: coords(:)  !! shard position in the grid (Zarr order)
+        integer(int64), allocatable :: extent(:)
+        extent = min(a%md%chunks, a%md%shape - coords * a%md%chunks)
+    end function shard_extent
+
+    !> Read the part `ov` of the selection, which lies in one shard. If it
+    !> covers the shard, the shard is read whole; otherwise its index is
+    !> read, then only the inner chunks the selection needs, each with a
+    !> ranged read.
+    subroutine read_shard(a, ov, count, buffer, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the shard and the part of the selection in it
+        integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
+        integer(int8), intent(inout) :: buffer(:)  !! the whole selection
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_chunk_iterator) :: it
+        type(zarr_chunk_overlap) :: inner
+        type(zarr_bytes), allocatable :: parts(:)
+        integer(int64), allocatable :: offsets(:), lengths(:)
+        integer(int8), allocatable :: raw(:), chunk(:)
+        character(len=:), allocatable :: key, msg
+        integer(int64) :: k
+        logical :: whole, missing
+
+        associate (sh => a%shard)
+            key = chunk_key(a, ov%coords)
+            whole = ov%covers_chunk
+            if (whole) then
+                call a%store%get(key, raw, stat, msg)
+            else
+                call a%store%get_range(key, merge(0_int64, -sh%index_size, sh%index_at_start), sh%index_size, &
+                                       raw, stat, msg)
+            end if
+            missing = stat == ZARR_ERR_NOT_FOUND
+            if (missing) then
+                stat = ZARR_OK
+            else if (stat /= ZARR_OK) then
+                if (present(errmsg)) errmsg = msg
+                return
+            else if (whole) then
+                call sh%split(raw, parts, stat, msg)
+            else
+                call sh%decode_index(raw, offsets, lengths, stat, msg)
+            end if
+            if (stat /= ZARR_OK) then
+                if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+                return
+            end if
+
+            call it%init(shard_extent(a, ov%coords), sh%inner_chunks, ov%chunk_start, ov%count)
+            do while (it%next(inner))
+                k = sh%inner_position(inner%coords)
+                if (missing) then
+                    chunk = sh%inner_fill
+                else if (whole) then
+                    if (allocated(parts(k)%b)) then
+                        call sh%inner%decode(parts(k)%b, chunk, stat, msg)
+                    else
+                        chunk = sh%inner_fill
+                    end if
+                else if (offsets(k) < 0) then
+                    chunk = sh%inner_fill
+                else
+                    call a%store%get_range(key, offsets(k), lengths(k), raw, stat, msg)
+                    if (stat == ZARR_OK .and. size(raw, kind=int64) /= lengths(k)) then
+                        stat = ZARR_ERR_CORRUPT
+                        msg = 'extends past the end of the shard'
+                    end if
+                    if (stat == ZARR_OK) call sh%inner%decode(raw, chunk, stat, msg)
+                end if
+                if (stat /= ZARR_OK) then
+                    if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ', inner chunk ' // &
+                        coords_text(inner%coords) // ': ' // msg
+                    return
+                end if
+                call zarr_copy_box(chunk, sh%inner_chunks, inner%chunk_start, buffer, count, &
+                                   ov%sel_start + inner%sel_start, inner%count, a%md%dtype%item_size)
+            end do
+        end associate
+    end subroutine read_shard
+
+    !> Write the part `ov` of `buffer` (the whole selection), which lies in
+    !> one shard. The shard is read first unless the selection covers it;
+    !> only the inner chunks the selection touches are decoded and encoded
+    !> again, and the others are kept as they are stored. A shard left with
+    !> no inner chunk is deleted.
+    subroutine write_shard(a, ov, count, buffer, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the shard and the part of the selection in it
+        integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
+        integer(int8), intent(in) :: buffer(:)  !! the whole selection
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_chunk_iterator) :: it
+        type(zarr_chunk_overlap) :: inner
+        type(zarr_bytes), allocatable :: parts(:)
+        integer(int8), allocatable :: raw(:), chunk(:)
+        character(len=:), allocatable :: key, msg
+        integer(int64) :: k
+        logical :: empty
+
+        associate (sh => a%shard)
+            key = chunk_key(a, ov%coords)
+            if (ov%covers_chunk) then
+                allocate(parts(sh%n_inner))
+            else
+                call a%store%get(key, raw, stat, msg)
+                if (stat == ZARR_ERR_NOT_FOUND) then
+                    allocate(parts(sh%n_inner))
+                    stat = ZARR_OK
+                else if (stat /= ZARR_OK) then
+                    if (present(errmsg)) errmsg = msg
+                    return
+                else
+                    call sh%split(raw, parts, stat, msg)
+                    if (stat /= ZARR_OK) then
+                        if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+                        return
+                    end if
+                end if
+            end if
+
+            call it%init(shard_extent(a, ov%coords), sh%inner_chunks, ov%chunk_start, ov%count)
+            do while (it%next(inner))
+                k = sh%inner_position(inner%coords)
+                if (inner%covers_chunk .or. .not. allocated(parts(k)%b)) then
+                    chunk = sh%inner_fill
+                else
+                    call sh%inner%decode(parts(k)%b, chunk, stat, msg)
+                    if (stat /= ZARR_OK) then
+                        if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ', inner chunk ' // &
+                            coords_text(inner%coords) // ': ' // msg
+                        return
+                    end if
+                end if
+                call zarr_copy_box(buffer, count, ov%sel_start + inner%sel_start, chunk, sh%inner_chunks, &
+                                   inner%chunk_start, inner%count, a%md%dtype%item_size)
+                if (.not. a%write_empty .and. all(chunk == sh%inner_fill)) then
+                    if (allocated(parts(k)%b)) deallocate(parts(k)%b)
+                else
+                    call sh%inner%encode(chunk, parts(k)%b, stat, msg)
+                    if (stat /= ZARR_OK) then
+                        if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+                        return
+                    end if
+                end if
+            end do
+
+            call sh%assemble(parts, raw, empty, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            if (empty) then
+                call a%store%delete(key, stat, errmsg)
+            else
+                call a%store%set(key, raw, stat, errmsg)
+            end if
+        end associate
+    end subroutine write_shard
+
+    !> `[a, b, c]`.
+    function coords_text(v) result(s)
+        integer(int64), intent(in) :: v(:)  !! the values
+        character(len=:), allocatable :: s
+        integer :: k
+        s = '['
+        do k = 1, size(v)
+            if (k > 1) s = s // ', '
+            s = s // itoa(v(k))
+        end do
+        s = s // ']'
+    end function coords_text
+
     !> Common checks of `read_bytes` and `write_bytes`.
     subroutine check_request(a, start, count, nbytes, stat, errmsg)
         class(zarr_array_core), intent(in) :: a  !! the array
@@ -1164,6 +1614,11 @@ contains
         if (stat /= ZARR_OK) return
         call it%init(self%md%shape, self%md%chunks, start, count)
         do while (it%next(ov))
+            if (allocated(self%shard)) then
+                call read_shard(self, ov, count, buffer, stat, errmsg)
+                if (stat /= ZARR_OK) return
+                cycle
+            end if
             call load_chunk(self, ov%coords, chunk, stat, errmsg)
             if (stat /= ZARR_OK) return
             call zarr_copy_box(chunk, self%md%chunks, ov%chunk_start, buffer, count, ov%sel_start, &
@@ -1186,6 +1641,14 @@ contains
 
         call check_request(self, start, count, size(buffer, kind=int64), stat, errmsg)
         if (stat /= ZARR_OK) return
+        if (allocated(self%shard)) then
+            call it%init(self%md%shape, self%md%chunks, start, count)
+            do while (it%next(ov))
+                call write_shard(self, ov, count, buffer, stat, errmsg)
+                if (stat /= ZARR_OK) return
+            end do
+            return
+        end if
         fill = fill_chunk(self)
         call it%init(self%md%shape, self%md%chunks, start, count)
         do while (it%next(ov))
@@ -1271,7 +1734,7 @@ contains
     !> Metadata for a new array, from the arguments of `create_array` (shape,
     !> chunks and dimension names in Fortran order).
     subroutine new_array_metadata(zarr_format, data_type, shape, chunks, md, stat, errmsg, &
-                                  fill_value, dimension_names, filters, compressors)
+                                  fill_value, dimension_names, filters, compressors, shards)
         integer, intent(in) :: zarr_format  !! Zarr format: 2 or 3
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
         integer(int64), intent(in) :: shape(:)  !! shape in Fortran order
@@ -1283,6 +1746,7 @@ contains
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters (see `zarr_create_array`)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (see `zarr_create_array`)
+        integer(int64), intent(in), optional :: shards(:)  !! shard shape in Fortran order (see `zarr_create_array`)
         integer :: i, r
 
         if (zarr_format /= 2 .and. zarr_format /= 3) then
@@ -1325,7 +1789,11 @@ contains
             md%separator = '.'
             md%order = 'C'
         end if
-        call zarr_set_array_codecs(md, stat, errmsg, filters, compressors)
+        if (present(shards)) then
+            call zarr_set_array_codecs(md, stat, errmsg, filters, compressors, reversed(shards))
+        else
+            call zarr_set_array_codecs(md, stat, errmsg, filters, compressors)
+        end if
         if (stat /= ZARR_OK) return
 
         if (present(dimension_names)) then
@@ -1405,6 +1873,7 @@ contains
         ! Arrays whose chunks could not be written are not created.
         call zarr_pipeline_from_metadata(md, a%pipeline, stat, errmsg)
         if (stat /= ZARR_OK) return
+        call a%pipeline%get_sharding(a%shard)
         call clear_path(store, path, overwrite, stat, errmsg)
         if (stat /= ZARR_OK) return
         allocate(a%store, source=store)
@@ -1425,8 +1894,16 @@ contains
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         character(len=:), allocatable :: clean
+        integer :: i
         call check_name(name, clean, stat, errmsg)
         if (stat /= ZARR_OK) return
+        if (allocated(self%consolidated)) then
+            i = consolidated_find(self, clean)
+            if (i > 0) then
+                call open_consolidated(self, i, ZARR_NODE_GROUP, group, stat, errmsg)
+                return
+            end if
+        end if
         call open_node(self%store, zarr_key_join(self%path(), clean), ZARR_NODE_GROUP, group, stat, errmsg)
     end subroutine group_open_group
 
@@ -1438,8 +1915,16 @@ contains
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         character(len=:), allocatable :: clean
+        integer :: i
         call check_name(name, clean, stat, errmsg)
         if (stat /= ZARR_OK) return
+        if (allocated(self%consolidated)) then
+            i = consolidated_find(self, clean)
+            if (i > 0) then
+                call open_consolidated(self, i, ZARR_NODE_ARRAY, array, stat, errmsg)
+                return
+            end if
+        end if
         call open_node(self%store, zarr_key_join(self%path(), clean), ZARR_NODE_ARRAY, array, stat, errmsg)
     end subroutine group_open_array
 
@@ -1482,7 +1967,7 @@ contains
 
     !> Create an array from a data type, shape and chunk shape.
     subroutine group_create_array_i64(self, name, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, overwrite, filters, compressors)
+                                      fill_value, dimension_names, overwrite, filters, compressors, shards)
         class(zarr_group), intent(in) :: self  !! the group
         character(len=*), intent(in) :: name  !! path below this group, such as `a` or `a/b`
         class(zarr_array_core), intent(out) :: array  !! the array
@@ -1496,17 +1981,18 @@ contains
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
+        integer(int64), intent(in), optional :: shards(:)  !! shard shape in Fortran order, a multiple of `chunks` (default: not sharded)
         type(zarr_metadata) :: md
         call new_array_metadata(self%md%zarr_format, data_type, shape, chunks, md, stat, errmsg, &
                                 fill_value, dimension_names, &
-                                filters=filters, compressors=compressors)
+                                filters=filters, compressors=compressors, shards=shards)
         if (stat /= ZARR_OK) return
         call group_create_array_md(self, name, array, md, stat, errmsg, overwrite)
     end subroutine group_create_array_i64
 
     !> Create an array from a data type, shape and chunk shape.
     subroutine group_create_array_i32(self, name, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, overwrite, filters, compressors)
+                                      fill_value, dimension_names, overwrite, filters, compressors, shards)
         class(zarr_group), intent(in) :: self  !! the group
         character(len=*), intent(in) :: name  !! path below this group, such as `a` or `a/b`
         class(zarr_array_core), intent(out) :: array  !! the array
@@ -1520,8 +2006,15 @@ contains
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
-        call group_create_array_i64(self, name, array, data_type, int(shape, int64), int(chunks, int64), &
-                                    stat, errmsg, fill_value, dimension_names, overwrite, filters, compressors)
+        integer(int32), intent(in), optional :: shards(:)  !! shard shape in Fortran order, a multiple of `chunks` (default: not sharded)
+        if (present(shards)) then
+            call group_create_array_i64(self, name, array, data_type, int(shape, int64), int(chunks, int64), &
+                                        stat, errmsg, fill_value, dimension_names, overwrite, filters, compressors, &
+                                        int(shards, int64))
+        else
+            call group_create_array_i64(self, name, array, data_type, int(shape, int64), int(chunks, int64), &
+                                        stat, errmsg, fill_value, dimension_names, overwrite, filters, compressors)
+        end if
     end subroutine group_create_array_i32
 
     !> Names of the arrays and groups in this group, sorted; with
@@ -1538,16 +2031,33 @@ contains
         integer, allocatable :: types(:)
         integer :: i, n, lstat, width
 
-        call self%store%list_dir(self%path(), keys, prefixes, stat, errmsg)
-        if (stat /= ZARR_OK) return
-        allocate(types(size(prefixes)), source=0)
-        width = 0
-        do i = 1, size(prefixes)
-            call load_node(self%store, zarr_key_join(self%path(), prefixes(i)%s), md, lstat)
-            if (lstat /= ZARR_OK) cycle
-            types(i) = md%node_type
-            width = max(width, len(prefixes(i)%s))
-        end do
+        if (allocated(self%consolidated)) then
+            ! direct children in the consolidated metadata, sorted
+            allocate(prefixes(0))
+            do i = 1, size(self%consolidated)
+                if (index(self%consolidated(i)%path, '/') == 0 .and. self%consolidated(i)%stat == ZARR_OK) &
+                    prefixes = [prefixes, zarr_string(self%consolidated(i)%path)]
+            end do
+            call zarr_sort_strings(prefixes)
+            allocate(types(size(prefixes)))
+            width = 0
+            do i = 1, size(prefixes)
+                types(i) = self%consolidated(consolidated_find(self, prefixes(i)%s))%md%node_type
+                width = max(width, len(prefixes(i)%s))
+            end do
+            stat = ZARR_OK
+        else
+            call self%store%list_dir(self%path(), keys, prefixes, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            allocate(types(size(prefixes)), source=0)
+            width = 0
+            do i = 1, size(prefixes)
+                call load_node(self%store, zarr_key_join(self%path(), prefixes(i)%s), md, lstat)
+                if (lstat /= ZARR_OK) cycle
+                types(i) = md%node_type
+                width = max(width, len(prefixes(i)%s))
+            end do
+        end if
         allocate(character(len=width) :: names(count(types /= 0)))  !! names, padded with blanks to the longest
         n = 0
         do i = 1, size(prefixes)
@@ -1557,6 +2067,198 @@ contains
         end do
         if (present(node_types)) node_types = pack(types, types /= 0)
     end subroutine group_members
+
+    !> True if the group uses consolidated metadata.
+    logical function group_is_consolidated(self)
+        class(zarr_group), intent(in) :: self  !! the group
+        group_is_consolidated = allocated(self%consolidated)
+    end function group_is_consolidated
+
+    !> Delete the node at `name` below this group, with everything below
+    !> it. The consolidated metadata in the store is not changed (call
+    !> `consolidate_metadata` again).
+    subroutine group_delete(self, name, stat, errmsg)
+        class(zarr_group), intent(inout) :: self  !! the group
+        character(len=*), intent(in) :: name  !! path below this group, such as `a` or `a/b`
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_string), allocatable :: keys(:), prefixes(:)
+        character(len=:), allocatable :: clean, path
+        integer :: lstat
+
+        call check_name(name, clean, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        path = zarr_key_join(self%path(), clean)
+        if (.not. node_exists(self%store, path)) then
+            ! a v2 implicit group is a directory with nodes below it
+            call self%store%list_dir(path, keys, prefixes, lstat)
+            if (lstat /= ZARR_OK .or. size(prefixes) == 0) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_NOT_FOUND, 'no Zarr array or group at ' // &
+                    self%store%describe(path))
+                return
+            end if
+        end if
+        if (allocated(self%consolidated)) deallocate(self%consolidated)
+        call self%store%delete_prefix(path, stat, errmsg)
+    end subroutine group_delete
+
+    !> Gather the metadata of every node below `rel` (relative to `base`)
+    !> in Zarr format `zarr_format`, from the store.
+    recursive subroutine collect_nodes(store, base, rel, zarr_format, list, stat, errmsg)
+        class(zarr_store), intent(in) :: store  !! the store
+        character(len=*), intent(in) :: base  !! path of the group being consolidated
+        character(len=*), intent(in) :: rel  !! path below it to look under (`''` for the group itself)
+        integer, intent(in) :: zarr_format  !! format of the nodes to keep
+        type(consolidated_entry), allocatable, intent(inout) :: list(:)  !! the nodes found so far
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_string), allocatable :: keys(:), prefixes(:)
+        type(consolidated_entry) :: e
+        integer :: i, lstat
+
+        call store%list_dir(zarr_key_join(base, rel), keys, prefixes, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        do i = 1, size(prefixes)
+            e%path = zarr_key_join(rel, prefixes(i)%s)
+            call load_node(store, zarr_key_join(base, e%path), e%md, lstat)
+            if (lstat /= ZARR_OK) cycle
+            if (e%md%zarr_format /= zarr_format) cycle
+            list = [list, e]
+            if (e%md%node_type == ZARR_NODE_GROUP) then
+                call collect_nodes(store, base, e%path, zarr_format, list, stat, errmsg)
+                if (stat /= ZARR_OK) return
+            end if
+        end do
+    end subroutine collect_nodes
+
+    !> Write consolidated metadata for this group, as zarr-python does: in
+    !> v3, a `consolidated_metadata` member of its `zarr.json` holding the
+    !> `zarr.json` of every node below it by path (groups among them with
+    !> empty consolidated metadata of their own); in v2, `.zmetadata` with
+    !> the `.zgroup`/`.zarray` and `.zattrs` of the group and every node
+    !> below it. The group then uses it.
+    subroutine group_consolidate_metadata(self, stat, errmsg)
+        class(zarr_group), intent(inout) :: self  !! the group
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        character(len=*), parameter :: EMPTY = '{"kind": "inline", "must_understand": false, "metadata": {}}'
+        type(consolidated_entry), allocatable :: list(:)
+        type(json_core) :: json
+        type(json_value), pointer :: root, meta, p
+        character(len=:), allocatable :: text, attrs
+        integer :: i
+
+        allocate(list(0))
+        call collect_nodes(self%store, self%path(), '', self%md%zarr_format, list, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        call zarr_json_init(json)
+        call json%create_object(root, '')
+        call json%create_object(meta, 'metadata')
+        if (self%md%zarr_format == 3) then
+            call json%add(root, 'kind', 'inline')
+            call json%add(root, 'must_understand', .false.)
+            call json%add(root, meta)
+            do i = 1, size(list)
+                if (list(i)%md%node_type == ZARR_NODE_GROUP) then
+                    call set_extension(list(i)%md, 'consolidated_metadata', EMPTY, stat, errmsg)
+                    if (stat /= ZARR_OK) exit
+                end if
+                call zarr_write_v3(list(i)%md, text, stat, errmsg)
+                if (stat /= ZARR_OK) exit
+                call add_text(list(i)%path, text)
+            end do
+        else
+            call json%add(root, meta)
+            call json%add(root, 'zarr_consolidated_format', 1_json_IK)
+            call zarr_write_v2(self%md, text, attrs, stat, errmsg)
+            if (stat == ZARR_OK) then
+                call add_text('.zgroup', text)
+                call add_text('.zattrs', attrs)
+            end if
+            do i = 1, size(list)
+                if (stat /= ZARR_OK) exit
+                call zarr_write_v2(list(i)%md, text, attrs, stat, errmsg)
+                if (stat /= ZARR_OK) exit
+                call add_text(list(i)%path // trim(merge('/.zarray', '/.zgroup', &
+                              list(i)%md%node_type == ZARR_NODE_ARRAY)), text)
+                call add_text(list(i)%path // '/.zattrs', attrs)
+            end do
+        end if
+        if (stat == ZARR_OK) then
+            call json%serialize(root, text)
+            call zarr_json_check(json, 'consolidated metadata', stat, errmsg)
+        end if
+        call json%destroy(root)
+        if (stat /= ZARR_OK) return
+
+        if (self%md%zarr_format == 3) then
+            call set_extension(self%md, 'consolidated_metadata', text, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            call write_metadata(self, stat, errmsg)
+        else
+            call self%store%set(zarr_key_join(self%path(), '.zmetadata'), zarr_text_to_bytes(text), stat, errmsg)
+        end if
+        if (stat /= ZARR_OK) return
+        call move_alloc(list, self%consolidated)
+
+    contains
+
+        !> Add the JSON in `text` to the metadata as member `name`.
+        subroutine add_text(name, text)
+            character(len=*), intent(in) :: name  !! member name
+            character(len=*), intent(in) :: text  !! a JSON value
+            call json%deserialize(p, text)
+            call json%rename(p, name)
+            call json%add(meta, p)
+        end subroutine add_text
+
+    end subroutine group_consolidate_metadata
+
+    !> Set member `name` of the metadata's kept extension members to the
+    !> JSON value `text`, replacing it if present.
+    subroutine set_extension(md, name, text, stat, errmsg)
+        type(zarr_metadata), intent(inout) :: md  !! the metadata
+        character(len=*), intent(in) :: name  !! member name
+        character(len=*), intent(in) :: text  !! its JSON value
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(json_core) :: json
+        type(json_value), pointer :: root, p
+        logical :: found
+        call zarr_json_init(json)
+        if (allocated(md%extensions)) then
+            call json%deserialize(root, md%extensions)
+        else
+            call json%create_object(root, '')
+        end if
+        call json%get(root, name, p, found)
+        if (found) call json%remove(p)
+        call json%deserialize(p, text)
+        call json%rename(p, name)
+        call json%add(root, p)
+        call json%serialize(root, md%extensions)
+        call zarr_json_check(json, 'metadata extensions', stat, errmsg)
+        call json%destroy(root)
+    end subroutine set_extension
+
+    !> Consolidate the metadata of the store at the top of `store`.
+    subroutine consolidate_store(store, stat, errmsg)
+        class(zarr_store), intent(in) :: store  !! the store
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_group) :: g
+        call open_node(store, '', ZARR_NODE_GROUP, g, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        call g%consolidate_metadata(stat, errmsg)
+    end subroutine consolidate_store
+
+    !> Consolidate the metadata of the store in directory `path`.
+    subroutine consolidate_path(path, stat, errmsg)
+        character(len=*), intent(in) :: path  !! directory of the store
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        call consolidate_store(zarr_directory_store(path), stat, errmsg)
+    end subroutine consolidate_path
 
     ! =========================================================================
     ! opening and creating at a path or in a store
@@ -1665,7 +2367,7 @@ contains
     !> does; `compressors=zarr_no_codecs()` stores them uncompressed. v3
     !> arrays store elements little-endian (the `bytes` codec).
     subroutine create_array_store_i64(store, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
+                                      fill_value, dimension_names, zarr_format, overwrite, filters, compressors, shards)
         class(zarr_store), intent(in) :: store  !! the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1679,19 +2381,20 @@ contains
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
+        integer(int64), intent(in), optional :: shards(:)  !! shard shape in Fortran order, a multiple of `chunks` (default: not sharded)
         type(zarr_metadata) :: md
         integer :: fmt
         fmt = 3
         if (present(zarr_format)) fmt = zarr_format
         call new_array_metadata(fmt, data_type, shape, chunks, md, stat, errmsg, fill_value, dimension_names, &
-                                filters=filters, compressors=compressors)
+                                filters=filters, compressors=compressors, shards=shards)
         if (stat /= ZARR_OK) return
         call init_array(store, '', md, array, stat, errmsg, overwrite)
     end subroutine create_array_store_i64
 
     !> As `create_array_store_i64`, with default-integer shapes.
     subroutine create_array_store_i32(store, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
+                                      fill_value, dimension_names, zarr_format, overwrite, filters, compressors, shards)
         class(zarr_store), intent(in) :: store  !! the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1705,13 +2408,21 @@ contains
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
-        call create_array_store_i64(store, array, data_type, int(shape, int64), int(chunks, int64), stat, &
-                                    errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
+        integer(int32), intent(in), optional :: shards(:)  !! shard shape in Fortran order, a multiple of `chunks` (default: not sharded)
+        if (present(shards)) then
+            call create_array_store_i64(store, array, data_type, int(shape, int64), int(chunks, int64), stat, &
+                                        errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, &
+                                        compressors, int(shards, int64))
+        else
+            call create_array_store_i64(store, array, data_type, int(shape, int64), int(chunks, int64), stat, &
+                                        errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, &
+                                        compressors)
+        end if
     end subroutine create_array_store_i32
 
     !> Create an array in directory `path` (see `create_array_store_i64`).
     subroutine create_array_path_i64(path, array, data_type, shape, chunks, stat, errmsg, &
-                                     fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
+                                     fill_value, dimension_names, zarr_format, overwrite, filters, compressors, shards)
         character(len=*), intent(in) :: path  !! directory of the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1725,13 +2436,14 @@ contains
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
+        integer(int64), intent(in), optional :: shards(:)  !! shard shape in Fortran order, a multiple of `chunks` (default: not sharded)
         call create_array_store_i64(zarr_directory_store(path), array, data_type, shape, chunks, stat, &
-                                    errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
+                                    errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, compressors, shards)
     end subroutine create_array_path_i64
 
     !> Create an array in directory `path` (see `create_array_store_i64`).
     subroutine create_array_path_i32(path, array, data_type, shape, chunks, stat, errmsg, &
-                                     fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
+                                     fill_value, dimension_names, zarr_format, overwrite, filters, compressors, shards)
         character(len=*), intent(in) :: path  !! directory of the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1745,9 +2457,10 @@ contains
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
-        call create_array_store_i64(zarr_directory_store(path), array, data_type, int(shape, int64), &
-                                    int(chunks, int64), stat, errmsg, fill_value, dimension_names, &
-                                    zarr_format, overwrite, filters, compressors)
+        integer(int32), intent(in), optional :: shards(:)  !! shard shape in Fortran order, a multiple of `chunks` (default: not sharded)
+        call create_array_store_i32(zarr_directory_store(path), array, data_type, shape, chunks, stat, &
+                                    errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, &
+                                    compressors, shards)
     end subroutine create_array_path_i32
 
     ! =========================================================================

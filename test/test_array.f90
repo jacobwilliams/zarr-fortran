@@ -160,13 +160,6 @@ contains
         n = product(shape)
         isz = size(formula(data_type, 0_int64))
 
-        if (index(rel, 'sharding') > 0) then
-            allocate(got(n * isz))
-            call a%read_bytes(spread(0_int64, 1, r), shape, got, stat, msg)
-            call assert_equal(stat, ZARR_ERR_UNSUPPORTED, rel // ': sharded chunks are refused for now')
-            call check(index(msg, 'sharding_indexed') > 0, rel // ': and the message says why')
-            return
-        end if
         n_read = n_read + 1
 
         ! ---- what to expect: the formula inside the written box, else the fill value

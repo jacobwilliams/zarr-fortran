@@ -53,6 +53,7 @@ module zarr_meta
     end type zarr_metadata
 
     public :: zarr_parse_v3, zarr_parse_v2, zarr_write_v3, zarr_write_v2
+    public :: zarr_codec_list, zarr_codec_list_text
 
     character(len=*), parameter :: V3_ARRAY_KEYS(11) = [character(len=20) :: &
         'zarr_format', 'node_type', 'shape', 'data_type', 'chunk_grid', 'chunk_key_encoding', &
@@ -190,7 +191,7 @@ contains
             ! ---- codecs
             call get_member(json, root, 'codecs', p, stat, errmsg)
             if (stat /= ZARR_OK) return
-            call codec_list(json, p, .false., md%codecs, stat, errmsg)
+            call zarr_codec_list(json, p, .false., md%codecs, stat, errmsg)
             if (stat /= ZARR_OK) return
             if (size(md%codecs) == 0) then
                 call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'codecs must not be empty')
@@ -431,7 +432,7 @@ contains
             call child(json, root, 'filters', p)
             if (associated(p)) then
                 if (zarr_json_type(json, p) /= json_null) then
-                    call codec_list(json, p, .true., md%filters, stat, errmsg)
+                    call zarr_codec_list(json, p, .true., md%filters, stat, errmsg)
                     if (stat /= ZARR_OK) return
                 end if
             end if
@@ -780,7 +781,7 @@ contains
 
     !> A list of codecs: v3 objects `{name, configuration}` (or bare names), or
     !> with `v2` numcodecs objects `{id, ...}`.
-    subroutine codec_list(json, p, v2, codecs, stat, errmsg)
+    subroutine zarr_codec_list(json, p, v2, codecs, stat, errmsg)
         type(json_core), intent(inout) :: json  !! JSON parser
         type(json_value), pointer :: p  !! JSON array of codecs
         logical, intent(in) :: v2  !! v2 codecs (named by `id`) rather than v3 (`name`, `configuration`)
@@ -820,7 +821,33 @@ contains
             end if
             if (stat /= ZARR_OK) return
         end do
-    end subroutine codec_list
+    end subroutine zarr_codec_list
+
+    !> A list of v3 codecs as the text of a JSON array of `{name, configuration}`.
+    subroutine zarr_codec_list_text(codecs, text, stat, errmsg)
+        type(zarr_codec_spec), intent(in) :: codecs(:)  !! the codecs
+        character(len=:), allocatable, intent(out) :: text  !! the JSON array
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(json_core) :: json
+        type(json_value), pointer :: root, q
+        integer :: i
+
+        call zarr_json_init(json)
+        call json%create_array(root, '')
+        stat = ZARR_OK
+        do i = 1, size(codecs)
+            call json%create_object(q, '')
+            call json%add(q, 'name', codecs(i)%name)
+            if (allocated(codecs(i)%configuration)) then
+                call add_object_text(json, q, 'configuration', codecs(i)%configuration, stat, errmsg)
+            end if
+            call json%add(root, q)
+            if (stat /= ZARR_OK) exit
+        end do
+        if (stat == ZARR_OK) call json%serialize(root, text)
+        call json%destroy(root)
+    end subroutine zarr_codec_list_text
 
     !> A numcodecs object `{"id": ..., ...}`: the id, and the other members as
     !> the configuration.

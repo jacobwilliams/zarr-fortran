@@ -5,9 +5,13 @@
 !> Zarr v2 metadata is mapped onto the same pipeline as v3: a `transpose`
 !> for `"order": "F"`, a `bytes` codec with the data type's byte order, the
 !> `filters`, then the `compressor`.
+!>
+!> The `sharding_indexed` codec is declared here, because it holds pipelines
+!> of its own (and the registry makes it); its procedures are in the
+!> submodule `zarr_codec_sharding`.
 module zarr_codec_pipeline
     use zarr_kinds
-    use zarr_meta, only: zarr_metadata, zarr_codec_spec
+    use zarr_meta, only: zarr_metadata, zarr_codec_spec, zarr_codec_list_text
     use zarr_codec_base
     use zarr_codec_bytes
     use zarr_codec_gzip, only: zarr_gzip_codec, zarr_zlib_codec
@@ -18,7 +22,7 @@ module zarr_codec_pipeline
     implicit none
     private
 
-    public :: zarr_pipeline_from_metadata, zarr_set_array_codecs, zarr_make_codec
+    public :: zarr_pipeline_from_metadata, zarr_set_array_codecs, zarr_make_codec, zarr_morton_order
     public :: zarr_zstd, zarr_gzip, zarr_zlib, zarr_blosc, zarr_crc32c, zarr_transpose, zarr_delta, zarr_lz4, &
         zarr_no_codecs
 
@@ -37,7 +41,136 @@ module zarr_codec_pipeline
         procedure :: encode => pipeline_encode
         !> Decode a chunk, checking that it has the chunk's size.
         procedure :: decode => pipeline_decode
+        !> The sharding codec, if it is the pipeline's only codec (so shards
+        !> can be read and written an inner chunk at a time).
+        procedure :: get_sharding => pipeline_get_sharding
     end type zarr_pipeline
+
+    !> `sharding_indexed` (v3): a chunk of the array (a shard) is split into
+    !> inner chunks, each encoded with the codecs `codecs`, stored one after
+    !> the other with an index of their offsets and sizes at the start or
+    !> the end. The index is an array of shape `per_shard` + [2] of `uint64`
+    !> encoded with `index_codecs`; an inner chunk that is not stored has
+    !> both entries 2⁶⁴−1 and reads as the fill value.
+    !>
+    !> Inner chunks equal to the fill value are left out, and the stored ones
+    !> are laid out in Morton order, as zarr-python does.
+    type, extends(zarr_codec), public :: zarr_sharding_codec
+        integer(int64), allocatable :: shard_shape(:)   !! shape of a shard (Zarr order)
+        integer(int64), allocatable :: inner_chunks(:)  !! shape of an inner chunk (Zarr order)
+        integer(int64), allocatable :: per_shard(:)     !! inner chunks per shard in each dimension
+        integer(int64) :: n_inner = 0                   !! inner chunks per shard
+        integer :: item_size = 0                        !! bytes per element
+        integer(int8), allocatable :: fill(:)           !! one element of fill value, native byte order
+        integer(int8), allocatable :: inner_fill(:)     !! a whole inner chunk of fill values
+        type(zarr_pipeline) :: inner                    !! codecs of the inner chunks
+        type(zarr_pipeline) :: index                    !! codecs of the index
+        integer(int64) :: index_size = 0                !! bytes of the encoded index
+        logical :: index_at_start = .false.             !! the index is at the start (else at the end)
+        integer(int64), allocatable :: order(:)         !! inner chunks (0-based, C order) in Morton order
+    contains
+        procedure :: configure => sharding_configure
+        procedure :: encode => sharding_encode
+        procedure :: decode => sharding_decode
+        procedure :: to_spec => sharding_to_spec
+        !> Offsets and sizes from an encoded index (-1 for inner chunks not stored).
+        procedure :: decode_index => sharding_decode_index
+        !> The encoded inner chunks of a whole shard.
+        procedure :: split => sharding_split
+        !> A shard from encoded inner chunks.
+        procedure :: assemble => sharding_assemble
+        !> Position (1-based, C order) of the inner chunk at `coords` in the shard.
+        procedure :: inner_position => sharding_inner_position
+    end type zarr_sharding_codec
+
+    interface
+        !> Read the configuration: `chunk_shape`, `codecs`, `index_codecs`
+        !> (default `bytes` + `crc32c`) and `index_location` (default `end`).
+        recursive module subroutine sharding_configure(self, cfg, repr, zarr_format, stat, errmsg)
+            class(zarr_sharding_codec), intent(inout) :: self  !! the codec
+            type(zarr_codec_config), intent(inout) :: cfg  !! its configuration
+            type(zarr_chunk_repr), intent(inout) :: repr  !! the shard going in
+            integer, intent(in) :: zarr_format  !! format of the metadata (must be 3)
+            integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+            character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        end subroutine sharding_configure
+
+        !> Encode a whole shard (C order over the shard shape).
+        recursive module subroutine sharding_encode(self, input, output, stat, errmsg)
+            class(zarr_sharding_codec), intent(in) :: self  !! the codec
+            integer(int8), intent(in) :: input(:)  !! the shard's elements
+            integer(int8), allocatable, intent(out) :: output(:)  !! the encoded shard
+            integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+            character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        end subroutine sharding_encode
+
+        !> Decode a whole shard.
+        recursive module subroutine sharding_decode(self, input, output, stat, errmsg)
+            class(zarr_sharding_codec), intent(in) :: self  !! the codec
+            integer(int8), intent(in) :: input(:)  !! the encoded shard
+            integer(int8), allocatable, intent(out) :: output(:)  !! the shard's elements
+            integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+            character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        end subroutine sharding_decode
+
+        !> The codec's metadata entry (v3 only).
+        recursive module subroutine sharding_to_spec(self, zarr_format, spec, stat, errmsg)
+            class(zarr_sharding_codec), intent(in) :: self  !! the codec
+            integer, intent(in) :: zarr_format  !! must be 3
+            type(zarr_codec_spec), intent(out) :: spec  !! the entry
+            integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+            character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        end subroutine sharding_to_spec
+
+        !> Offsets and sizes of the inner chunks from the encoded index. Both
+        !> are -1 for an inner chunk that is not stored.
+        module subroutine sharding_decode_index(self, encoded, offsets, lengths, stat, errmsg)
+            class(zarr_sharding_codec), intent(in) :: self  !! the codec
+            integer(int8), intent(in) :: encoded(:)  !! the index as stored (`index_size` bytes)
+            integer(int64), allocatable, intent(out) :: offsets(:)  !! where each inner chunk starts in the shard, 0-based
+            integer(int64), allocatable, intent(out) :: lengths(:)  !! its size in bytes
+            integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+            character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        end subroutine sharding_decode_index
+
+        !> The encoded inner chunks of a whole stored shard, in C order;
+        !> unallocated for those not stored.
+        module subroutine sharding_split(self, shard, parts, stat, errmsg)
+            class(zarr_sharding_codec), intent(in) :: self  !! the codec
+            integer(int8), intent(in) :: shard(:)  !! the stored shard
+            type(zarr_bytes), allocatable, intent(out) :: parts(:)  !! its encoded inner chunks
+            integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+            character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        end subroutine sharding_split
+
+        !> The stored form of a shard whose encoded inner chunks are `parts`
+        !> (C order; unallocated for those left out). `empty` is true if none
+        !> is stored, and the shard should then be deleted rather than stored.
+        module subroutine sharding_assemble(self, parts, shard, empty, stat, errmsg)
+            class(zarr_sharding_codec), intent(in) :: self  !! the codec
+            type(zarr_bytes), intent(in) :: parts(:)  !! the encoded inner chunks
+            integer(int8), allocatable, intent(out) :: shard(:)  !! the shard to store
+            logical, intent(out) :: empty  !! no inner chunk is stored
+            integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+            character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        end subroutine sharding_assemble
+
+        !> Position (1-based, C order) of the inner chunk at `coords`.
+        pure module function sharding_inner_position(self, coords) result(k)
+            class(zarr_sharding_codec), intent(in) :: self  !! the codec
+            integer(int64), intent(in) :: coords(:)  !! inner chunk position in the shard (Zarr order)
+            integer(int64) :: k
+        end function sharding_inner_position
+
+        !> The positions (0-based, C order) of a grid of this shape in Morton
+        !> (Z) order, as zarr-python lays out inner chunks: the bits of the
+        !> coordinates interleaved, first dimension first, each dimension with
+        !> as many bits as its largest coordinate needs.
+        module function zarr_morton_order(shape) result(order)
+            integer(int64), intent(in) :: shape(:)  !! grid shape (Zarr order)
+            integer(int64), allocatable :: order(:)
+        end function zarr_morton_order
+    end interface
 
 contains
 
@@ -174,7 +307,7 @@ contains
     !> The codec named in `spec`, configured for chunks `repr` (changed by
     !> array→array codecs to what they produce). This is the registry: every
     !> codec the library knows, by its v3 name or v2 `id`.
-    subroutine zarr_make_codec(spec, zarr_format, repr, codec, stat, errmsg)
+    recursive subroutine zarr_make_codec(spec, zarr_format, repr, codec, stat, errmsg)
         type(zarr_codec_spec), intent(in) :: spec  !! name and configuration
         integer, intent(in) :: zarr_format  !! format of the metadata (2 or 3)
         type(zarr_chunk_repr), intent(inout) :: repr  !! the chunk going in; on return, coming out
@@ -193,9 +326,7 @@ contains
         case ('crc32c');                  allocate(zarr_crc32c_codec :: codec)
         case ('delta');                   allocate(zarr_delta_codec :: codec)
         case ('lz4', 'numcodecs.lz4');    allocate(zarr_lz4_codec :: codec)
-        case ('sharding_indexed')
-            call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'codec "sharding_indexed" is not supported yet')
-            return
+        case ('sharding_indexed');        allocate(zarr_sharding_codec :: codec)
         case default
             call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'codec "' // spec%name // '" is not supported')
             return
@@ -241,46 +372,18 @@ contains
         type(zarr_bytes_codec) :: bytes
         type(zarr_transpose_codec) :: transpose
         integer :: k, r
-        logical :: seen_bytes, first
+        logical :: first
 
         repr%shape = md%chunks
         repr%dtype = md%dtype
-        pipeline%chunk_bytes = product(md%chunks) * md%dtype%item_size
-        allocate(pipeline%codecs(0))
+        if (allocated(md%fill_value)) repr%fill = md%fill_value
         stat = ZARR_OK
 
         if (md%zarr_format == 3) then
-            ! Array→array codecs, one array→bytes codec, then bytes→bytes codecs.
-            seen_bytes = .false.
-            first = .true.
-            do k = 1, size(md%codecs)
-                call zarr_make_codec(md%codecs(k), 3, repr, codec, stat, errmsg)
-                if (stat /= ZARR_OK) return
-                select case (codec%kind)
-                case (ZARR_CODEC_ARRAY_ARRAY)
-                    if (seen_bytes) then
-                        call out_of_place('array→array', 'after the array→bytes codec')
-                        return
-                    end if
-                case (ZARR_CODEC_ARRAY_BYTES)
-                    if (seen_bytes) then
-                        call out_of_place('array→bytes', 'after another one')
-                        return
-                    end if
-                    seen_bytes = .true.
-                case default
-                    if (.not. seen_bytes) then
-                        call out_of_place('bytes→bytes', 'before the array→bytes codec')
-                        return
-                    end if
-                    if (first) codec%max_decoded = pipeline%chunk_bytes
-                    first = .false.
-                end select
-                call append(pipeline%codecs, codec)
-            end do
-            if (.not. seen_bytes) &
-                call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'codecs: no array→bytes codec (such as "bytes")')
+            call zarr_pipeline_build(md%codecs, repr, pipeline, stat, errmsg)
         else
+            pipeline%chunk_bytes = product(md%chunks) * md%dtype%item_size
+            allocate(pipeline%codecs(0))
             r = size(md%shape)
             if (md%order == 'F' .and. r > 1) then
                 call zarr_transpose_codec_init(transpose, repr, [(k, k = r - 1, 0, -1)])
@@ -300,14 +403,6 @@ contains
 
     contains
 
-        !> Fail: a codec of kind `what` is out of place.
-        subroutine out_of_place(what, where)
-            character(len=*), intent(in) :: what  !! the kind of codec
-            character(len=*), intent(in) :: where  !! where it is
-            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'codecs: ' // what // ' codec "' // codec%name // &
-                '" ' // where)
-        end subroutine out_of_place
-
         !> Add a v2 filter or compressor.
         subroutine add_v2(spec)
             type(zarr_codec_spec), intent(in) :: spec  !! the codec
@@ -324,8 +419,84 @@ contains
 
     end subroutine zarr_pipeline_from_metadata
 
+    !> A v3 pipeline from its list of codecs, for chunks `repr`: array→array
+    !> codecs, one array→bytes codec, then bytes→bytes codecs.
+    recursive subroutine zarr_pipeline_build(specs, repr, pipeline, stat, errmsg)
+        type(zarr_codec_spec), intent(in) :: specs(:)  !! the codecs, in encoding order
+        type(zarr_chunk_repr), intent(in) :: repr  !! the chunks going in
+        type(zarr_pipeline), intent(out) :: pipeline  !! the pipeline
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_chunk_repr) :: r
+        class(zarr_codec), allocatable :: codec
+        integer :: k
+        logical :: seen_bytes, first
+
+        r = repr
+        pipeline%chunk_bytes = product(repr%shape) * repr%dtype%item_size
+        allocate(pipeline%codecs(0))
+        stat = ZARR_OK
+        seen_bytes = .false.
+        first = .true.
+        do k = 1, size(specs)
+            call zarr_make_codec(specs(k), 3, r, codec, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            select case (codec%kind)
+            case (ZARR_CODEC_ARRAY_ARRAY)
+                if (seen_bytes) then
+                    call out_of_place('array→array', 'after the array→bytes codec')
+                    return
+                end if
+            case (ZARR_CODEC_ARRAY_BYTES)
+                if (seen_bytes) then
+                    call out_of_place('array→bytes', 'after another one')
+                    return
+                end if
+                seen_bytes = .true.
+                ! A shard's encoded size has no bound that is known in advance.
+                select type (codec)
+                type is (zarr_sharding_codec)
+                    first = .false.
+                end select
+            case default
+                if (.not. seen_bytes) then
+                    call out_of_place('bytes→bytes', 'before the array→bytes codec')
+                    return
+                end if
+                if (first) codec%max_decoded = pipeline%chunk_bytes
+                first = .false.
+            end select
+            call append(pipeline%codecs, codec)
+        end do
+        if (.not. seen_bytes) &
+            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'codecs: no array→bytes codec (such as "bytes")')
+
+    contains
+
+        !> Fail: a codec of kind `what` is out of place.
+        subroutine out_of_place(what, where)
+            character(len=*), intent(in) :: what  !! the kind of codec
+            character(len=*), intent(in) :: where  !! where it is
+            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'codecs: ' // what // ' codec "' // codec%name // &
+                '" ' // where)
+        end subroutine out_of_place
+
+    end subroutine zarr_pipeline_build
+
+    !> The sharding codec, allocated only if it is the only codec.
+    subroutine pipeline_get_sharding(self, sharding)
+        class(zarr_pipeline), intent(in) :: self  !! the pipeline
+        type(zarr_sharding_codec), allocatable, intent(out) :: sharding  !! the codec, if there is one
+        if (.not. allocated(self%codecs)) return
+        if (size(self%codecs) /= 1) return
+        select type (c => self%codecs(1)%c)
+        type is (zarr_sharding_codec)
+            allocate(sharding, source=c)
+        end select
+    end subroutine pipeline_get_sharding
+
     !> Encode a chunk.
-    subroutine pipeline_encode(self, chunk, encoded, stat, errmsg)
+    recursive subroutine pipeline_encode(self, chunk, encoded, stat, errmsg)
         class(zarr_pipeline), intent(in) :: self  !! the pipeline
         integer(int8), intent(in) :: chunk(:)  !! the chunk: native byte order, C order
         integer(int8), allocatable, intent(out) :: encoded(:)  !! what is stored
@@ -343,7 +514,7 @@ contains
     end subroutine pipeline_encode
 
     !> Decode a chunk.
-    subroutine pipeline_decode(self, encoded, chunk, stat, errmsg)
+    recursive subroutine pipeline_decode(self, encoded, chunk, stat, errmsg)
         class(zarr_pipeline), intent(in) :: self  !! the pipeline
         integer(int8), intent(in) :: encoded(:)  !! what is stored
         integer(int8), allocatable, intent(out) :: chunk(:)  !! the chunk: native byte order, C order
@@ -373,16 +544,23 @@ contains
     !> `compressors`, chunks are compressed with `zstd` at its default level,
     !> as zarr-python does. Each codec is written as it is in the metadata
     !> zarr-python writes, with every setting.
-    subroutine zarr_set_array_codecs(md, stat, errmsg, filters, compressors)
+    !>
+    !> With `shards` (v3 only), the chunk grid becomes the shards and those
+    !> codecs apply to the inner chunks (`md%chunks` on entry), inside a
+    !> `sharding_indexed` codec with the index at the end, encoded with
+    !> `bytes` and `crc32c`, as zarr-python does.
+    subroutine zarr_set_array_codecs(md, stat, errmsg, filters, compressors, shards)
         type(zarr_metadata), intent(inout) :: md  !! the metadata
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! v3: array→array codecs; v2: numcodecs filters
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! bytes→bytes codecs (v2: at most one)
+        integer(int64), intent(in), optional :: shards(:)  !! shard shape (Zarr order), a multiple of the chunk shape
         type(zarr_codec_spec), allocatable :: comp(:), filt(:), out(:)
         type(zarr_chunk_repr) :: repr
         class(zarr_codec), allocatable :: codec
-        type(zarr_codec_spec) :: bytes
+        type(zarr_codec_spec) :: bytes, sharding
+        character(len=:), allocatable :: list
         integer :: fmt, k, n
 
         fmt = md%zarr_format
@@ -400,8 +578,27 @@ contains
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'a v2 array has at most one compressor')
             return
         end if
+        if (present(shards)) then
+            if (fmt == 2) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'v2 arrays cannot be sharded')
+                return
+            end if
+            if (size(shards) /= size(md%chunks)) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'shards and chunks have different sizes')
+                return
+            end if
+            if (any(shards < 1)) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'shards must be at least 1')
+                return
+            end if
+            if (any(mod(shards, md%chunks) /= 0)) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'shards must be multiples of chunks')
+                return
+            end if
+        end if
         repr%shape = md%chunks
         repr%dtype = md%dtype
+        if (allocated(md%fill_value)) repr%fill = md%fill_value
 
         allocate(out(size(filt) + size(comp) + 1))
         n = 0
@@ -423,7 +620,26 @@ contains
             if (stat /= ZARR_OK) return
         end do
 
-        if (fmt == 3) then
+        if (fmt == 3 .and. present(shards)) then
+            ! The codecs above become those of the inner chunks.
+            call zarr_codec_list_text(out(1:n), list, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            sharding%name = 'sharding_indexed'
+            sharding%configuration = '{"chunk_shape": ' // int_list(md%chunks) // ', "codecs": ' // list // &
+                ', "index_codecs": [{"name": "bytes", "configuration": {"endian": "little"}}, ' // &
+                '{"name": "crc32c"}], "index_location": "end"}'
+            repr%shape = shards
+            call zarr_make_codec(sharding, 3, repr, codec, stat, errmsg)
+            if (stat /= ZARR_OK) then
+                if (stat == ZARR_ERR_METADATA) stat = ZARR_ERR_ARGUMENT
+                return
+            end if
+            ! its full entry, as zarr-python writes it
+            call codec%to_spec(3, sharding, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            md%chunks = shards
+            md%codecs = [sharding]
+        else if (fmt == 3) then
             md%codecs = out(1:n)
         else
             if (allocated(md%filters)) deallocate(md%filters)
@@ -459,6 +675,19 @@ contains
             n = n + 1
             call codec%to_spec(fmt, out(n), stat, errmsg)
         end subroutine add
+
+        !> `[a, b, ...]`.
+        pure function int_list(v) result(text)
+            integer(int64), intent(in) :: v(:)  !! the values
+            character(len=:), allocatable :: text
+            integer :: j
+            text = '['
+            do j = 1, size(v)
+                if (j > 1) text = text // ', '
+                text = text // zarr_itoa(v(j))
+            end do
+            text = text // ']'
+        end function int_list
 
     end subroutine zarr_set_array_codecs
 

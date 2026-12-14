@@ -929,6 +929,88 @@
       "dimension_names": null
     },
     {
+      "path": "v2/consolidated.zarr",
+      "zarr_format": 2,
+      "node_type": "group",
+      "attributes": {
+        "title": "consolidated"
+      },
+      "members": [
+        "a",
+        "sub"
+      ],
+      "consolidated": [
+        "a",
+        "sub",
+        "sub/b",
+        "sub/empty"
+      ]
+    },
+    {
+      "path": "v2/consolidated.zarr/a",
+      "zarr_format": 2,
+      "node_type": "array",
+      "shape": [
+        5
+      ],
+      "chunks": [
+        2
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "0",
+        "1",
+        "2"
+      ],
+      "typestr": "<i4",
+      "order": "C",
+      "dimension_names": null
+    },
+    {
+      "path": "v2/consolidated.zarr/sub",
+      "zarr_format": 2,
+      "node_type": "group",
+      "attributes": {
+        "level": 2
+      },
+      "members": [
+        "b",
+        "empty"
+      ]
+    },
+    {
+      "path": "v2/consolidated.zarr/sub/b",
+      "zarr_format": 2,
+      "node_type": "array",
+      "shape": [
+        3,
+        2
+      ],
+      "chunks": [
+        2,
+        2
+      ],
+      "data_type": "float32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "0.0",
+        "1.0"
+      ],
+      "typestr": "<f4",
+      "order": "C",
+      "dimension_names": null
+    },
+    {
+      "path": "v2/consolidated.zarr/sub/empty",
+      "zarr_format": 2,
+      "node_type": "group",
+      "attributes": {},
+      "members": []
+    },
+    {
       "path": "v2/dimension_separator_slash.zarr",
       "zarr_format": 2,
       "node_type": "array",
@@ -2730,6 +2812,84 @@
       "dimension_names": null
     },
     {
+      "path": "v3/consolidated.zarr",
+      "zarr_format": 3,
+      "node_type": "group",
+      "attributes": {
+        "title": "consolidated"
+      },
+      "members": [
+        "a",
+        "sub"
+      ],
+      "consolidated": [
+        "a",
+        "sub",
+        "sub/b",
+        "sub/empty"
+      ]
+    },
+    {
+      "path": "v3/consolidated.zarr/a",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        5
+      ],
+      "chunks": [
+        2
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0",
+        "c/1",
+        "c/2"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/consolidated.zarr/sub",
+      "zarr_format": 3,
+      "node_type": "group",
+      "attributes": {
+        "level": 2
+      },
+      "members": [
+        "b",
+        "empty"
+      ]
+    },
+    {
+      "path": "v3/consolidated.zarr/sub/b",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        3,
+        2
+      ],
+      "chunks": [
+        2,
+        2
+      ],
+      "data_type": "float32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/1/0"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/consolidated.zarr/sub/empty",
+      "zarr_format": 3,
+      "node_type": "group",
+      "attributes": {},
+      "members": []
+    },
+    {
       "path": "v3/dimension_names.zarr",
       "zarr_format": 3,
       "node_type": "array",
@@ -3677,6 +3837,400 @@
         "c/1/1/0",
         "c/1/1/1",
         "c/1/1/2"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_blosc_hash.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        64,
+        64
+      ],
+      "chunks": [
+        32,
+        64
+      ],
+      "data_type": "uint32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/1/0"
+      ],
+      "dimension_names": null,
+      "formula": "hash"
+    },
+    {
+      "path": "v3/shard_bool.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        12,
+        10
+      ],
+      "chunks": [
+        4,
+        10
+      ],
+      "data_type": "bool",
+      "fill_value_hex": "00",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/1/0",
+        "c/2/0"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_crc32c_outside.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        8,
+        8
+      ],
+      "chunks": [
+        4,
+        4
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_edges.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        11,
+        9
+      ],
+      "chunks": [
+        4,
+        6
+      ],
+      "data_type": "float32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1",
+        "c/2/0",
+        "c/2/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_gzip_transpose.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        9,
+        10,
+        11
+      ],
+      "chunks": [
+        6,
+        4,
+        8
+      ],
+      "data_type": "uint16",
+      "fill_value_hex": "0000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0/0",
+        "c/0/0/1",
+        "c/0/1/0",
+        "c/0/1/1",
+        "c/0/2/0",
+        "c/0/2/1",
+        "c/1/0/0",
+        "c/1/0/1",
+        "c/1/1/0",
+        "c/1/1/1",
+        "c/1/2/0",
+        "c/1/2/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_index_big_endian_start.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        8,
+        8
+      ],
+      "chunks": [
+        4,
+        8
+      ],
+      "data_type": "int64",
+      "fill_value_hex": "0000000000000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/1/0"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_index_plain.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        8,
+        8
+      ],
+      "chunks": [
+        4,
+        4
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_many_inner.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        16,
+        16
+      ],
+      "chunks": [
+        16,
+        16
+      ],
+      "data_type": "uint8",
+      "fill_value_hex": "00",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_nested.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        16,
+        16
+      ],
+      "chunks": [
+        8,
+        8
+      ],
+      "data_type": "uint16",
+      "fill_value_hex": "0000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_one_inner.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        6,
+        6
+      ],
+      "chunks": [
+        3,
+        3
+      ],
+      "data_type": "float64",
+      "fill_value_hex": "0000000000000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_partial.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        12,
+        12
+      ],
+      "chunks": [
+        4,
+        4
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "07000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/0/2",
+        "c/1/0",
+        "c/1/1",
+        "c/1/2"
+      ],
+      "dimension_names": null,
+      "written": [
+        [
+          1,
+          6
+        ],
+        [
+          3,
+          9
+        ]
+      ]
+    },
+    {
+      "path": "v3/shard_rank3.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        5,
+        6,
+        7
+      ],
+      "chunks": [
+        4,
+        3,
+        4
+      ],
+      "data_type": "int16",
+      "fill_value_hex": "0000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0/0",
+        "c/0/0/1",
+        "c/0/1/0",
+        "c/0/1/1",
+        "c/1/0/0",
+        "c/1/0/1",
+        "c/1/1/0",
+        "c/1/1/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_start.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        8,
+        12
+      ],
+      "chunks": [
+        4,
+        6
+      ],
+      "data_type": "uint16",
+      "fill_value_hex": "0000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_transpose_outside.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        8,
+        6
+      ],
+      "chunks": [
+        4,
+        6
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/1/0"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_uncompressed.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        8,
+        12
+      ],
+      "chunks": [
+        4,
+        6
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/shard_zstd.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        20,
+        20
+      ],
+      "chunks": [
+        8,
+        8
+      ],
+      "data_type": "float64",
+      "fill_value_hex": "0000000000000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/0/2",
+        "c/1/0",
+        "c/1/1",
+        "c/1/2",
+        "c/2/0",
+        "c/2/1",
+        "c/2/2"
       ],
       "dimension_names": null
     },

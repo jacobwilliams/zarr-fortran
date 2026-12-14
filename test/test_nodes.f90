@@ -54,12 +54,13 @@ contains
             call json%get(node, 'expect_error', node_type, found)
             if (found) cycle
             call json%get(node, 'node_type', node_type)
-            if (node_type /= 'array' .or. index(rel, 'sharding') > 0) cycle
+            if (node_type /= 'array') cycle
             ! (its fill value was edited after zarr-python padded the edge chunks with 0)
             if (rel == 'v3/fill_hex_nan.zarr') cycle
-            call copy_fixture(json, node, rel, index(rel, 'codec_') > 0)
+            call copy_fixture(json, node, rel, index_of_any(rel, [character(len=8) :: 'codec_', 'zstd', &
+                              'gzip', 'blosc', 'sharding']))
         end do
-        call check(n_copied >= 55, 'copies: every fixture')
+        call check(n_copied >= 70, 'copies: every fixture')
         call listing%destroy()
     end subroutine test_copies
 
@@ -671,16 +672,26 @@ contains
                    'read: corrupt compressed chunk')
         call mem%destroy()
 
-        ! codecs that are not supported yet: opening works, data does not, and
+        ! codecs that are not supported: opening works, data does not, and
         ! arrays with them are not created
         call zarr_open_array(data_dir // 'v3/sharding.zarr', a, stat)
-        call assert_equal(stat, ZARR_OK, 'codecs: sharded array opens')
-        call a%read(x, stat, msg, count=[2_int64, 2_int64])
-        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'sharding_indexed') > 0, 'codecs: reading is refused')
         md = a%metadata()
+        md%codecs(1)%name = 'zarr_fortran_unknown'
+        mem = zarr_memory_store()
+        call mem%set('zarr.json', zarr_text_to_bytes('{"zarr_format": 3, "node_type": "array", ' // &
+            '"shape": [4], "data_type": "int32", "chunk_grid": {"name": "regular", "configuration": ' // &
+            '{"chunk_shape": [2]}}, "chunk_key_encoding": {"name": "default"}, "fill_value": 0, ' // &
+            '"codecs": [{"name": "zarr_fortran_unknown"}]}'), stat)
+        call zarr_open_array(mem, a, stat)
+        call assert_equal(stat, ZARR_OK, 'codecs: array with an unknown codec opens')
+        call a%read(x, stat, msg)
+        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'zarr_fortran_unknown') > 0, &
+                   'codecs: reading is refused')
+        call mem%destroy()
         mem = zarr_memory_store()
         call zarr_create_array(mem, b, md, stat, msg)
-        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'sharding') > 0, 'codecs: creating is refused')
+        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'zarr_fortran_unknown') > 0, &
+                   'codecs: creating is refused')
         call check(mem%size() == 0, 'codecs: and nothing was written')
         call mem%destroy()
 

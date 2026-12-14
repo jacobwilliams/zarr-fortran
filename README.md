@@ -7,7 +7,7 @@
 
 A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for chunked, compressed N-dimensional arrays: read and write Zarr v2 and v3 arrays and groups from Fortran, with every codec written in Fortran and no C library.
 
-**Status:** early development. v2 and v3 arrays and groups can be read and written: every core data type (float16 as bytes only), both byte orders, v2 `order: "F"`, partial reads and writes, attributes, dimension names, in a directory or in memory, with the codecs zarr-python uses (below). Data written by zarr-python reads correctly, and zarr-python reads what zarr-fortran writes. Sharding, consolidated metadata and more stores are next. See [PLAN.md](PLAN.md).
+**Status:** early development. v2 and v3 arrays and groups can be read and written: every core data type (float16 as bytes only), both byte orders, v2 `order: "F"`, partial reads and writes, attributes, dimension names, with the codecs zarr-python uses (below), sharding, and consolidated metadata, in a directory, a ZIP archive or in memory. Groups list and delete their members. Data written by zarr-python reads correctly, and zarr-python reads what zarr-fortran writes. Remaining data types, documentation and performance are next. See [PLAN.md](PLAN.md).
 
 **Codecs**, all in Fortran, for reading and writing:
 
@@ -23,6 +23,7 @@ A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for
 | CRC-32C checksum | `crc32c` | — |
 | transpose | `transpose` | `order: "F"` |
 | delta | — | `delta` (filter) |
+| sharding | `sharding_indexed` (index at start or end, nested codecs; a selection reads only the inner chunks it needs) | — |
 
 ## Example
 
@@ -49,6 +50,24 @@ call t%read(box, stat, errmsg, start=[100_int64, 20_int64])   ! x(100:109, 20:24
 
 (`example/quickstart.f90` is this example as a program.)
 
+Sharding, consolidated metadata and ZIP stores:
+
+```fortran
+type(zarr_zip_store) :: zip
+
+! inner chunks (90, 45) in shards (360, 90): one stored object per shard
+call root%create_array('sharded', t, 'float64', shape(x), [90, 45], stat, errmsg, shards=[360, 90])
+call zarr_consolidate_metadata('weather.zarr', stat, errmsg)   ! the hierarchy opens with one read
+
+call zip%open('weather.zip', stat, errmsg, mode='w')           ! 'r', 'w' or 'a'
+call zarr_create_group(zip, root, stat, errmsg)
+call root%create_array('temperature', t, 'float64', shape(x), [90, 45], stat, errmsg)
+call t%write(x, stat, errmsg)
+call zip%close(stat, errmsg)                                   ! writes the archive
+```
+
+`root%delete('name', stat)` deletes an array or group. Consolidated metadata is a snapshot, so call `zarr_consolidate_metadata` again after changing the hierarchy.
+
 Dimensions are given in Fortran order, the reverse of Zarr's (as in netCDF-Fortran), so an array that zarr-python sees as `[lat, lon]` is `x(lon, lat)` here, with no copying. Indices are 1-based. Every procedure returns a status (`ZARR_OK` or a `ZARR_ERR_*` code) and an optional message; the library never stops the program.
 
 ## Dependencies
@@ -56,7 +75,7 @@ Dimensions are given in Fortran order, the reverse of Zarr's (as in netCDF-Fortr
 Both are pure Fortran fpm packages, fetched by fpm:
 
 - [json-fortran](https://github.com/jacobwilliams/json-fortran): metadata and attributes, built with 64-bit integers (its `int64` fpm feature). If your project also lists json-fortran in its own `fpm.toml`, add `features = ["int64"]` there too; zarr-fortran will not compile otherwise.
-- [zip-fortran](https://github.com/jacobwilliams/zip-fortran): DEFLATE and Zstandard, CRC-32, file operations (and ZIP stores later). gzip and zlib framing, LZ4, BloscLZ, the Blosc frame format, shuffles and CRC-32C are in zarr-fortran.
+- [zip-fortran](https://github.com/jacobwilliams/zip-fortran): DEFLATE and Zstandard, CRC-32, file operations, ZIP archives (the ZIP store). gzip and zlib framing, LZ4, BloscLZ, the Blosc frame format, shuffles and CRC-32C are in zarr-fortran.
 
 ## Development
 
@@ -87,9 +106,9 @@ Each compiler environment sets `FPM_FC`. fpm keeps builds for different compiler
 | `src/zarr_chunk_grid.f90` | chunk keys, selection checks, chunks a selection touches |
 | `src/zarr_layout.f90` | copying boxes between buffers, permuting axes |
 | `src/zarr_os.f90` | directory listing and recursive deletion (C library, no preprocessor) |
-| `src/stores/` | the abstract store; directory and memory stores |
-| `src/codecs/` | the codec framework (`zarr_codec_base`), the pipeline and registry (`zarr_codec_pipeline`), each codec, LZ4, BloscLZ and shuffles |
-| `src/zarr_nodes.f90` | groups and arrays: open, create, attributes, the chunk-by-chunk byte engine |
+| `src/stores/` | the abstract store; directory, memory and ZIP stores |
+| `src/codecs/` | the codec framework (`zarr_codec_base`), the pipeline and registry (`zarr_codec_pipeline`), each codec (sharding in the submodule `zarr_codec_sharding`), LZ4, BloscLZ and shuffles |
+| `src/zarr_nodes.f90` | groups and arrays: open, create, delete, attributes, consolidated metadata, the chunk-by-chunk byte engine (with ranged reads of shards) |
 | `src/zarr_array_typed.f90` | `zarr_array` with typed `read` and `write` (generated by `scripts/gen_typed.py`) |
 | `src/zarr.f90` | umbrella module: `use zarr` |
 | `test/` | unit tests (`fpm test`) |

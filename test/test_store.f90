@@ -1,13 +1,17 @@
-!> Stores (memory and directory) through the common interface, and the
+!> Stores (memory, directory and ZIP) through the common interface, the ZIP
+!> store's own behaviour and zarr-python's ZIP archives, and the
 !> operating-system layer (listing and deleting directories).
 program test_store
     use zarr
     use zarr_os
     use zarr_assert
+    use zip_fortran, only: zip_archive, zip_entry, zip_method_stored
+    use zip_os, only: zip_make_dirs
     implicit none
 
     character(len=*), parameter :: scratch = 'build/test-zarr-fortran/test_store'
     type(zarr_memory_store) :: mem
+    type(zarr_zip_store) :: zip
     integer :: stat
 
     call zarr_remove_tree(scratch, stat)
@@ -18,6 +22,14 @@ program test_store
     call memory_only()
     call common_behaviour(zarr_directory_store(scratch // '/dir'), 'directory')
     call directory_only()
+    call zip_make_dirs(scratch, stat)
+    call zip%open(scratch // '/common.zip', stat, mode='w')
+    call assert_equal(stat, ZARR_OK, 'zip: open a new archive')
+    call common_behaviour(zip, 'zip')
+    call zip%close(stat)
+    call assert_equal(stat, ZARR_OK, 'zip: close')
+    call zip_only()
+    call zip_fixtures()
     call os_layer()
     call key_helpers()
     call mem%destroy()
@@ -121,6 +133,168 @@ contains
         call check(size(keys) + size(prefixes) == 0, label // ': delete everything')
         call check(len(store%describe('k')) > 0, label // ': describe')
     end subroutine common_behaviour
+
+    !> ZIP store: modes, closing and reopening, what is written, errors.
+    subroutine zip_only()
+        type(zarr_zip_store) :: z, copy
+        type(zip_archive) :: archive
+        type(zip_entry) :: e
+        integer(int8), allocatable :: v(:)
+        type(zarr_string), allocatable :: keys(:), prefixes(:)
+        character(len=:), allocatable :: msg, path
+        integer :: i
+
+        path = scratch // '/only.zip'
+        call z%open(path, stat, msg, mode='w')
+        copy = z
+        call copy%set('zarr.json', bytes(5), stat)
+        call z%set('a/c/0', bytes(7), stat)
+        call z%set('a/c/0', bytes(3), stat)
+        call z%set('a/c/1', bytes(2), stat)
+        call z%get('zarr.json', v, stat)
+        call assert_equal(v, bytes(5), 'zip: copies share the archive')
+        call z%get('a/c/0', v, stat)
+        call assert_equal(v, bytes(3), 'zip: read back before closing')
+        call z%close(stat)
+        call check(.not. z%is_open(), 'zip: is_open after close')
+
+        ! what zarr-python's ZipStore writes: stored entries, one per key
+        call archive%open(path)
+        call assert_equal(archive%count(), 3, 'zip: one entry per key, replaced values included once')
+        do i = 1, archive%count()
+            call archive%get_entry(i, e)
+            call check(e%method == zip_method_stored, 'zip: entry ' // e%name // ' stored')
+        end do
+        call archive%close()
+
+        call z%open(path, stat, msg)
+        call assert_equal(stat, ZARR_OK, 'zip: reopen for reading')
+        call z%get('a/c/0', v, stat)
+        call assert_equal(v, bytes(3), 'zip: value after reopening')
+        call z%list_dir('a/c', keys, prefixes, stat)
+        call assert_equal(joined(keys), '0,1', 'zip: list')
+        call z%set('x', bytes(1), stat, msg)
+        call check(stat == ZARR_ERR_ARGUMENT .and. index(msg, 'reading only') > 0, 'zip: read-only refuses set')
+        call z%delete('a/c/0', stat)
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'zip: read-only refuses delete')
+        call z%open(path, stat, msg)
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'zip: open twice')
+        call z%close(stat)
+
+        call z%open(path, stat, msg, mode='a')
+        call assert_equal(stat, ZARR_OK, 'zip: open to change')
+        call z%set('a/c/1', bytes(9), stat)
+        call z%delete('zarr.json', stat)
+        call z%delete_prefix('nothing', stat)
+        call z%close(stat)
+        call z%open(path, stat, msg)
+        call z%get('a/c/1', v, stat)
+        call assert_equal(v, bytes(9), 'zip: changed value kept')
+        call check(.not. z%exists('zarr.json'), 'zip: deleted key gone')
+        call check(z%exists('a/c/0'), 'zip: other keys kept')
+        call z%close(stat)
+
+        ! mode 'w' replaces the archive; mode 'a' starts one if there is none
+        call z%open(path, stat, msg, mode='w')
+        call z%close(stat)
+        call z%open(path, stat, msg)
+        call z%list_dir('', keys, prefixes, stat)
+        call check(size(keys) + size(prefixes) == 0, 'zip: mode w starts empty')
+        call z%close(stat)
+        call archive%open(path)
+        call assert_equal(archive%count(), 0, 'zip: an empty store leaves an empty archive')
+        call archive%close()
+        call z%open(path, stat, msg, mode='a')
+        call assert_equal(stat, ZARR_OK, 'zip: mode a on an empty archive')
+        call z%set('k', bytes(6), stat)
+        call assert_equal(stat, ZARR_OK, 'zip: add to an empty archive')
+        call z%close(stat)
+        call z%open(path, stat, msg)
+        call z%list_dir('', keys, prefixes, stat)
+        call assert_equal(joined(keys), 'k', 'zip: only the key added to an empty archive')
+        call z%close(stat)
+        call z%open(scratch // '/new.zip', stat, msg, mode='a')
+        call z%set('k', bytes(4), stat)
+        call z%close(stat)
+        call z%open(scratch // '/new.zip', stat, msg)
+        call z%get('k', v, stat)
+        call assert_equal(v, bytes(4), 'zip: mode a on a new file')
+        call z%close(stat)
+
+        ! errors
+        call z%open(scratch // '/missing.zip', stat, msg)
+        call check(stat == ZARR_ERR_NOT_FOUND .and. index(msg, 'missing.zip') > 0, 'zip: missing archive')
+        call z%open(scratch // '/dir', stat, msg, mode='x')
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'zip: unknown mode')
+        open(newunit=i, file=scratch // '/not.zip', status='replace', access='stream')
+        write(i) 'not a zip archive'
+        close(i)
+        call z%open(scratch // '/not.zip', stat, msg)
+        call assert_equal(stat, ZARR_ERR_IO, 'zip: not an archive')
+        call z%get('k', v, stat, msg)
+        call check(stat == ZARR_ERR_ARGUMENT .and. index(msg, 'not open') > 0, 'zip: use when not open')
+        call check(.not. z%exists('k'), 'zip: nothing exists when not open')
+        call check(index(z%describe('k'), 'not open') > 0, 'zip: describe when not open')
+    end subroutine zip_only
+
+    !> zarr-python's ZIP archives read, and hierarchies written into new
+    !> ones read back.
+    subroutine zip_fixtures()
+        type(zarr_zip_store) :: z
+        type(zarr_group) :: g
+        type(zarr_array) :: a, b
+        character(len=:), allocatable :: msg, title, names(:)
+        integer(int32) :: x(5, 7)
+        real(real64) :: y(6, 4), y2(6, 4)
+        integer :: fmt, i
+        character(len=1) :: f
+
+        do fmt = 2, 3
+            f = achar(48 + fmt)
+            call z%open('test/data/zip/v' // f // '.zip', stat, msg)
+            call assert_equal(stat, ZARR_OK, 'zip v' // f // ': fixture opens')
+            call zarr_open_group(z, g, stat, msg)
+            call assert_equal(stat, ZARR_OK, 'zip v' // f // ': group')
+            call g%get_attribute('title', title, stat)
+            call assert_equal(title, 'zip', 'zip v' // f // ': attributes')
+            call g%members(names, stat)
+            call check(size(names) == 2, 'zip v' // f // ': members')
+            call g%open_array('a', a, stat, msg)
+            call a%read(x, stat, msg)
+            call check(stat == ZARR_OK .and. all(x == reshape([(i, i = 1, 35)], [5, 7])), 'zip v' // f // ': a')
+            call g%open_array('sub/b', b, stat, msg)
+            call b%read(y, stat, msg)
+            call check(stat == ZARR_OK .and. all(y == reshape([(real(i, real64), i = 1, 24)], [6, 4])), &
+                       'zip v' // f // ': sub/b')
+            call z%close(stat)
+
+            ! the same hierarchy written by the library, then read back
+            call z%open(scratch // '/written' // f // '.zip', stat, msg, mode='w')
+            call zarr_create_group(z, g, stat, msg, zarr_format=fmt)
+            call g%set_attribute('title', 'zip', stat)
+            call g%create_array('a', a, 'int32', [5, 7], [2, 3], stat, msg)
+            call a%write(x, stat, msg)
+            if (fmt == 3) then
+                call g%create_array('sub/b', b, 'float64', [6, 4], [2, 2], stat, msg, shards=[6, 2], &
+                                    compressors=zarr_no_codecs())
+            else
+                call g%create_array('sub/b', b, 'float64', [6, 4], [2, 2], stat, msg, compressors=zarr_no_codecs())
+            end if
+            call b%write(y, stat, msg)
+            ! partial writes rewrite entries
+            call b%write([-1.0_real64], stat, msg, start=[2_int64, 2_int64], count=[1_int64, 1_int64])
+            call z%close(stat, msg)
+            call assert_equal(stat, ZARR_OK, 'zip v' // f // ': written')
+            call z%open(scratch // '/written' // f // '.zip', stat, msg)
+            call zarr_open_group(z, g, stat, msg)
+            call g%open_array('sub/b', b, stat, msg)
+            y2 = 0
+            call b%read(y2, stat, msg)
+            y(2, 2) = -1
+            call check(stat == ZARR_OK .and. all(y2 == y), 'zip v' // f // ': read back')
+            call z%close(stat)
+        end do
+    end subroutine zip_fixtures
 
     !> Memory store: sharing between copies, size, growth, destroy.
     subroutine memory_only()

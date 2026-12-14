@@ -30,7 +30,13 @@ module zarr_codec_base
     type, public :: zarr_chunk_repr
         integer(int64), allocatable :: shape(:)  !! chunk shape, Zarr order
         type(zarr_dtype) :: dtype                !! element type
+        integer(int8), allocatable :: fill(:)    !! the fill value, one element in native byte order (zeros if unallocated)
     end type zarr_chunk_repr
+
+    !> A byte string, for lists of them (such as the inner chunks of a shard).
+    type, public :: zarr_bytes
+        integer(int8), allocatable :: b(:)  !! the bytes; unallocated for none
+    end type zarr_bytes
 
     !> A codec's configuration: a JSON object (v3 `configuration`, or a v2
     !> numcodecs object without its `id`), with typed accessors whose errors
@@ -125,7 +131,7 @@ contains
         s = trim(buf)
     end function zarr_itoa
 
-    !> Nothing: marks arguments a codec does not need (the deferred
+    !> Does nothing; marks arguments a codec does not need (the deferred
     !> interfaces give every codec the same ones).
     pure subroutine zarr_ignore(a, b, c)
         class(*), intent(in), optional :: a  !! an argument not needed

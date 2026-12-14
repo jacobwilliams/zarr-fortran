@@ -11,7 +11,7 @@ module zarr_assert
     public :: check, assert_summary, assert_equal, read_file_bytes, read_file_text, file_exists, hex
 
     interface assert_equal
-        module procedure eq_int32, eq_int64, eq_bytes, eq_string, eq_logical
+        module procedure eq_int32, eq_int64, eq_int64_1, eq_bytes, eq_string, eq_logical
     end interface assert_equal
 
 contains
@@ -44,6 +44,19 @@ contains
         call check(got == want, name)
         if (got /= want) write(*, '(4x,a,i0,a,i0)') 'got ', got, ', want ', want
     end subroutine eq_int64
+
+    !> Check that two int64 vectors are equal.
+    subroutine eq_int64_1(got, want, name)
+        integer(int64), intent(in) :: got(:)  !! values obtained
+        integer(int64), intent(in) :: want(:)  !! values expected
+        character(len=*), intent(in) :: name  !! check name
+        logical :: same
+        same = size(got) == size(want)
+        if (same) same = all(got == want)
+        call check(same, name)
+        if (.not. same) write(*, '(4x,a,*(i0,:,","))') 'got ', got
+        if (.not. same) write(*, '(4x,a,*(i0,:,","))') 'want ', want
+    end subroutine eq_int64_1
 
     !> Check that two logicals are equal.
     subroutine eq_logical(got, want, name)

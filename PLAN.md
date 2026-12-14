@@ -24,6 +24,30 @@ A pure modern Fortran (2018) implementation of [Zarr](https://zarr.dev), the chu
   - **Robustness:** 6,400 damaged inputs (16 configurations, random flips, truncations and lengths) plus random LZ4 and BloscLZ blocks must give an error or a correct result, in the `-fcheck=all` build too. Decoders check every header field and cap decoded sizes at the chunk size.
   - **Found along the way:** zarr-python 3 writes zstd, not Blosc/LZ4, for new v2 arrays; the Phase 1 fixture `v2/codec_blosc_lz4` was zstd and is now real Blosc. Zeroing a gzip MTIME invalidates a trailing `crc32c`, so the fixture script recomputes it.
   - **Numbers:** 9,905 Fortran checks pass in debug, checked and release builds. Line coverage of `src/` is 97.1%, functions 99.7%.
+- **Phase 4: done locally (2026-12-14).**
+  - **Sharding:** the `sharding_indexed` codec (submodule `zarr_codec_sharding`) handles:
+    - the index at the start or the end, with any fixed-size index codecs (`bytes`, `crc32c`, `transpose`);
+    - empty inner chunks, in both directions;
+    - inner chunks laid out in Morton order, as zarr-python writes them;
+    - nested sharding.
+
+    When an array's only codec is sharding, `zarr_nodes` reads the index with one ranged read, then only the inner chunks a selection needs. A selection that covers a whole shard reads it with one `get`. Partial writes re-encode only the inner chunks they touch. In every other arrangement (a transpose before sharding, a checksum after it) shards are decoded whole. New arrays are sharded with `shards=`.
+  - **Consolidated metadata:**
+    - Read and write v3 `consolidated_metadata` and v2 `.zmetadata`. The output equals what zarr-python's `consolidate_metadata` writes.
+    - A consolidated group opens its children and lists its members from the snapshot, without reading the store.
+    - `zarr_consolidate_metadata(path or store)` and `group%consolidate_metadata()` write the snapshot.
+  - **Groups:** `group%delete(name)` deletes an array or group and everything below it.
+  - **ZIP store:** `zarr_zip_store` over zip-fortran.
+    - Modes `r`, `w` and `a`; entries are stored, as zarr-python's `ZipStore` writes them. Changes go to the file on `close`.
+    - Ranged reads read the whole entry.
+  - **Fixtures:** 174 nodes. They include 16 sharded arrays (both index locations, with and without crc32c, big-endian index, partial shards, empty inner chunks, rank 3, one and many inner chunks, zstd, gzip and blosc inside, transpose and crc32c outside, nested), consolidated hierarchies in v2 and v3, and ZIP archives in v2 and v3.
+  - **Tests:** sharded copies match zarr-python's shards byte for byte (Morton order included). A counting store checks how many bytes selections read. 600 random damages to shards give errors, never crashes.
+  - **Interop:** `example/interop_write` adds a `sharded` group (v3), consolidates both stores and writes two ZIP archives; 453 checks pass with zarr-python 3.4.2. zarr-python lists every node, with the stored metadata, from the consolidated metadata.
+  - **Found along the way:**
+    - zip-fortran 0.4.0 cannot add an entry to an archive that was opened with no entries: its record array has size 0, and doubling it gives 0 (`commit_record` writes past the end). The ZIP store works around it with a placeholder entry, removed at once; to be fixed upstream.
+    - gzip inner chunks inside shards carry a timestamp too. The fixture script finds them through the shard index and zeroes it; the index and its checksum do not change.
+    - zarr-python requires `"must_understand": false` on `consolidated_metadata`, and its entries for subgroups carry an empty block of their own.
+  - **Numbers:** 10,856 Fortran checks pass in debug, checked and release builds. Line coverage of `src/` is 96.7%, functions 99.7%.
 
 ## Goals
 
@@ -94,7 +118,7 @@ zarr-fortran/
 │   │   ├── zarr_store_base.f90       ! abstract zarr_store, key helpers
 │   │   ├── zarr_store_directory.f90  ! local directory
 │   │   ├── zarr_store_memory.f90     ! hash table in memory
-│   │   └── zarr_store_zip.f90        ! ZIP archive (zip-fortran)              (Phase 4)
+│   │   └── zarr_store_zip.f90        ! ZIP archive (zip-fortran)
 │   ├── codecs/
 │   │   ├── zarr_codec_base.f90     ! abstract zarr_codec, chunk representation, config reader, byte helpers
 │   │   ├── zarr_codec_pipeline.f90 ! registry by name, pipeline per array, v2 mapping, user codec specs
@@ -104,8 +128,9 @@ zarr-fortran/
 │   │   ├── zarr_codec_crc32c.f90
 │   │   ├── zarr_codec_blosc.f90, zarr_lz4.f90, zarr_blosclz.f90, zarr_shuffle.f90
 │   │   ├── zarr_codec_numcodecs.f90 ! delta, numcodecs lz4
-│   │   └── zarr_codec_sharding.f90 ! (Phase 4)
-│   ├── zarr_nodes.f90          ! zarr_node, zarr_group, zarr_array_core: open/create, attributes, byte engine
+│   │   └── zarr_codec_sharding.f90 ! sharding_indexed (submodule of the pipeline module); Morton order
+│   ├── zarr_nodes.f90          ! zarr_node, zarr_group, zarr_array_core: open/create/delete, attributes,
+│   │                           ! consolidated metadata, byte engine (ranged reads of shards)
 │   ├── zarr_array_typed.f90    ! zarr_array: typed read/write (generated by scripts/gen_typed.py, checked in)
 │   └── zarr.f90                ! umbrella module: `use zarr`
 ├── test/
@@ -232,12 +257,15 @@ call t%set_attribute('units', 'K', stat)
   - `location` is a path or any `class(zarr_store)` (`zarr_directory_store(path)`, `zarr_memory_store()`).
 - **Byte level:** `read_bytes`/`write_bytes` take Zarr order and 0-based `start`, and return elements in C order and native byte order.
 - **Errors** are reported through `stat` (`ZARR_OK = 0`, `ZARR_ERR_*` otherwise) and an optional `errmsg`, as in protobuf-fortran. The library never stops the program.
-- **Codecs** (Phase 3): the create procedures take optional `filters=` and `compressors=` lists of `zarr_codec_spec`, made by `zarr_zstd(level, checksum)`, `zarr_gzip(level)`, `zarr_zlib(level)`, `zarr_blosc(cname, clevel, shuffle, typesize, blocksize)`, `zarr_lz4(acceleration)`, `zarr_crc32c()`, `zarr_transpose(order)` and `zarr_delta()`; `zarr_no_codecs()` gives an empty list. For example `compressors=[zarr_blosc(cname='lz4', shuffle='shuffle')]`. Left out, the compressor is zstd level 0. In v3 the `bytes` codec goes between the filters and the compressors; v2 takes at most one compressor. Each spec is checked against the array's type and written in canonical form. `zarr_sharding(...)` follows in Phase 4.
+- **Codecs** (Phase 3): the create procedures take optional `filters=` and `compressors=` lists of `zarr_codec_spec`, made by `zarr_zstd(level, checksum)`, `zarr_gzip(level)`, `zarr_zlib(level)`, `zarr_blosc(cname, clevel, shuffle, typesize, blocksize)`, `zarr_lz4(acceleration)`, `zarr_crc32c()`, `zarr_transpose(order)` and `zarr_delta()`; `zarr_no_codecs()` gives an empty list. For example `compressors=[zarr_blosc(cname='lz4', shuffle='shuffle')]`. Left out, the compressor is zstd level 0. In v3 the `bytes` codec goes between the filters and the compressors; v2 takes at most one compressor. Each spec is checked against the array's type and written in canonical form.
+- **Sharding** (Phase 4): `shards=[...]` (Fortran order, multiples of `chunks`) makes `chunks` the inner chunks, and the filters and compressors theirs. The shard index gets `bytes` + `crc32c` at the end, as in zarr-python. `a%chunks()` gives the inner chunks, `a%shards()` the shards.
 - **Attributes:**
   - Typed getters and setters for strings, `int32`/`int64`, `real32`/`real64`, logicals and 1-D numeric arrays.
   - Any JSON value through `get_attribute_json`/`set_attribute_json`, and all attributes through `attributes()`/`set_attributes(text)`.
   - Every change is written at once.
-- `root%members(names, stat, node_types=types)` lists a group's arrays and groups, sorted, from the store listing (from consolidated metadata in Phase 4).
+- `root%members(names, stat, node_types=types)` lists a group's arrays and groups, sorted: from the consolidated metadata if the group has it, otherwise from the store listing. `root%delete(name, stat)` deletes a node and everything below it.
+- **Consolidated metadata** (Phase 4): `zarr_consolidate_metadata(location, stat)` or `root%consolidate_metadata(stat)` writes a snapshot of every node below the root. It is not kept up to date, as in zarr-python, so consolidate again after changes.
+- **ZIP store** (Phase 4): `zip%open(path, stat, errmsg, mode)` with `r`, `w` or `a`, then use `zip` as a location, as with any store. `zip%close(stat)` writes the archive.
 
 ### Data types
 
@@ -312,7 +340,7 @@ As built:
 - gzip, zlib and zstd use zip-fortran's internal modules (`zip_deflate`, `zip_inflate`, `zip_zstd_encode`, `zip_zstd_decode`, `zip_crc32`) directly. `inflate` does not report how much input it read, so the trailer is split off first.
 - Not done: zarr-python writing randomly generated configurations for Fortran to read back. The fixture matrix and the `codecs` interop group cover the same settings deterministically; random configurations can come with Phase 5.
 
-### Phase 4: Sharding, consolidated metadata, more stores
+### Phase 4: Sharding, consolidated metadata, more stores (done)
 
 - `sharding_indexed` (v3): read the shard index with one ranged read (index at `start` or `end`, its own codecs, normally `bytes` + `crc32c`), then only the inner chunks a selection needs; empty inner chunks (index entries of all ones); nested codec pipelines. Writing: whole shards, and read-modify-write for partial shards.
 - Consolidated metadata: v2 `.zmetadata`, and zarr-python's `consolidated_metadata` in a v3 root `zarr.json`. Read both; write both (optional on create, and a `zarr_consolidate` routine).
@@ -320,6 +348,13 @@ As built:
 - ZIP store over zip-fortran: read, and write (stored entries, as zarr-python's `ZipStore` does).
 
 **Done when:** sharded fixtures (index at start and end, with and without crc32c, partial shards, empty inner chunks) read correctly and selections read only the bytes they need (checked with a counting test store); Fortran-written sharded and consolidated stores and ZIP stores open in zarr-python.
+
+As built:
+- Sharding is a `shards=` argument of the create procedures, not a `zarr_sharding(...)` codec spec. The filters and compressors go inside. Other arrangements (index at the start, nested sharding, codecs around it) are made from `zarr_metadata`, and all of them read and write.
+- The byte engine reads shards with ranged reads only when sharding is the array's only codec. With codecs around it the shard is one blob, so it is decoded whole.
+- Consolidated metadata is written by a routine and a group method. It is not an option on create, because it is a snapshot that every later change makes stale.
+- v2 subgroup entries in `.zmetadata` hold their `.zgroup` as stored. zarr-python adds a `consolidated_metadata` block there, which is not v2.
+- The ZIP store reads whole entries for ranged reads: zip-fortran extracts entries whole.
 
 ### Phase 5: Breadth
 
@@ -373,7 +408,8 @@ GitHub Actions with `prefix-dev/setup-pixi` (`locked: true`), as in protobuf-for
 | Directory listing has no standard Fortran API, and `struct dirent` differs between Linux, macOS and Windows | Group membership and deletion without consolidated metadata | Confined to `zarr_os.f90`. The preprocessor cannot pick the layout, because gfortran defines no OS or CPU macros (checked on macOS: not even `__APPLE__` or `__aarch64__`). Instead, the first listing finds the offset (8, 19 or 21) at which `.` and `..` appear. Works on macOS arm64; Linux and Windows (MinGW's `opendir`) are untested until CI runs. flang on Windows (MSVC run-time, no `opendir`) would not link. Reading and writing arrays at known paths does not need listing. |
 | C-order Zarr vs column-major Fortran | Confusing API, or slow transposes | Reverse dimension order (netCDF-Fortran convention), documented prominently with examples that show zarr-python and Fortran side by side. |
 | Blosc and LZ4 formats are specified mostly by their C implementations | Decoders that miss rare cases (split blocks, memcpy'd frames, bit shuffle with odd sizes) | **Done in Phase 3:** written from the c-blosc 1.x sources (block sizes, split rules, the BloscLZ stream ending in literals, bit shuffle only on multiples of 8 elements), with fixtures for each case from numcodecs and fuzz tests. Snappy is not supported. Blosc2 frames (zarr-python does not write them) are rejected by version. |
-| Specs and zarr-python defaults move (v3 extensions, consolidated metadata not in the spec yet, string types) | Stores written by newer zarr-python fail to open | zarr-python is pinned in `pixi.lock`; upgrades go through a dedicated PR that regenerates fixtures; unknown `must_understand` extensions fail with a clear `ZARR_ERR_UNSUPPORTED`. |
+| Specs and zarr-python defaults move (v3 extensions, consolidated metadata not in the spec yet, string types) | Stores written by newer zarr-python fail to open | zarr-python is pinned in `pixi.lock`; upgrades go through a dedicated PR that regenerates fixtures; unknown `must_understand` extensions fail with a clear `ZARR_ERR_UNSUPPORTED`. Consolidated metadata is written exactly as zarr-python 3.4.2 writes it (checked in `test_consolidated`). |
+| zip-fortran 0.4.0 cannot add to an archive opened with no entries | Writing a new or empty ZIP store would crash | Worked around in `zarr_store_zip` (a placeholder entry, removed at once); remove the workaround once zip-fortran is fixed. |
 | Compiler support for assumed-rank type-bound generics across gfortran and ifx | Typed API does not compile on one compiler | Works on gfortran 16 (`c_loc` of an assumed-rank `contiguous, target` dummy, then `c_f_pointer` to bytes). ifx is untested until CI runs; the fallback is generated rank-specific procedures. |
 | Many small fixture files in git; Windows line-ending conversion | Large repo, corrupted fixtures on Windows | Keep fixtures tiny (a few KB each); `test/data/** binary` in `.gitattributes`. |
 

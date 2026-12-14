@@ -2,11 +2,15 @@
 
 Usage: python -I scripts/interop.py build/interop
 
+Checks v2.zarr and v3.zarr (with the sharded arrays of v3 and the
+consolidated metadata of both), and the ZIP stores v2.zip and v3.zip.
+
 Exits with status 1 if anything differs from what the Fortran program
 meant to write (values, data types, shapes, chunks, fill values,
 attributes, dimension names, hierarchy).
 """
 import sys
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -49,13 +53,14 @@ def dim_names(a):
 
 def check_store(path, fmt):
     tag = f"v{fmt}"
-    root = zarr.open_group(str(path), mode="r")
+    root = zarr.open_group(str(path), mode="r", use_consolidated=False)
     check(root.metadata.zarr_format == fmt, f"{tag}: format")
     attrs = dict(root.attrs)
     check(attrs == {"title": "interop", "version": 3, "scale": 0.5, "flags": [1, 2, 3], "ok": True,
                     "nested": {"a": [1, None], "b": "x"}}, f"{tag}: group attributes {attrs}")
     members = sorted(k for k, _ in root.members())
-    check(members == sorted(TYPES + ["rank3", "scalar", "empty", "partial", "nested", "codecs"]),
+    check(members == sorted(TYPES + ["rank3", "scalar", "empty", "partial", "nested", "codecs"]
+                            + (["sharded"] if fmt == 3 else [])),
           f"{tag}: members {members}")
 
     for t in TYPES:
@@ -99,6 +104,87 @@ def check_store(path, fmt):
     # Default codecs: zstd, as zarr-python's.
     check(compressor_names(root["int32"]) == ["zstd"], f"{tag}/int32: default compressor")
     check_codecs(root["codecs"], tag, fmt)
+    if fmt == 3:
+        check_sharded(root["sharded"], path / "sharded", tag)
+    check_consolidated(str(path), root, tag, fmt)
+
+
+def check_sharded(g, path, tag):
+    """The `sharded` group: shards, inner chunks, index location, values."""
+    names = sorted(k for k, _ in g.members())
+    check(names == ["blosc", "crc32c", "plain", "sparse", "start", "transpose", "zstd"],
+          f"{tag}/sharded: members {names}")
+    for name in names:
+        a = g[name]
+        what = f"{tag}/sharded/{name}"
+        check(a.shape == (5, 11, 13) and a.shards == (3, 8, 12) and a.chunks == (3, 4, 6),
+              f"{what}: shape {a.shape}, shards {a.shards}, inner chunks {a.chunks}")
+        location = a.metadata.codecs[0].index_location
+        location = getattr(location, "value", location)    # an enum, or a str
+        check(location == ("start" if name == "start" else "end"), f"{what}: index at the {location}")
+        if name == "sparse":
+            continue
+        want = a.attrs["codec"]
+        got = compressor_names(a)
+        check(want in got if want != "none" else got == [], f"{what}: compressor {got}, expected {want}")
+        check(np.array_equal(a[...], values((5, 11, 13), a.dtype)), f"{what}: values")
+
+    a = g["sparse"]
+    want = np.full((5, 11, 13), 7, dtype="int32")
+    want[3:5, 2:5, 8:12] = np.arange(1, 25, dtype="int32").reshape(2, 3, 4)
+    check(a.fill_value == 7 and np.array_equal(a[...], want), f"{tag}/sharded/sparse: values")
+    shards = sorted(str(p.relative_to(path / "sparse")) for p in (path / "sparse" / "c").rglob("*") if p.is_file())
+    check(shards == ["c/1/0/0"], f"{tag}/sharded/sparse: only the shard written is stored: {shards}")
+    if shards == ["c/1/0/0"]:
+        data = (path / "sparse" / "c" / "1" / "0" / "0").read_bytes()
+        index = np.frombuffer(data[-4 - 4 * 16:-4], dtype="<u8").reshape(4, 2)
+        empty = int((index == np.iinfo(np.uint64).max).all(axis=1).sum())
+        check(empty == 2, f"{tag}/sharded/sparse: {empty} of 4 inner chunks empty, expected 2")
+
+
+def check_consolidated(store, root, tag, fmt):
+    """The consolidated metadata of `store` lists every node below `root`,
+    with the metadata the node has in the store."""
+    try:
+        c = zarr.open_consolidated(store, mode="r", zarr_format=fmt)
+    except Exception as e:  # noqa: BLE001 - any failure to open is the finding
+        check(False, f"{tag}: zarr-python cannot open the consolidated metadata: {e!r}")
+        return
+    def plain(md):
+        # the entry of a subgroup has an empty consolidated metadata block of
+        # its own (as zarr-python writes it), which its stored metadata lacks
+        d = md.to_dict()
+        d.pop("consolidated_metadata", None)
+        return d
+
+    listed = {k: plain(v) for k, v in c.metadata.consolidated_metadata.flattened_metadata.items()}
+    stored = {k: plain(v.metadata) for k, v in root.members(max_depth=None)}
+    check(sorted(listed) == sorted(stored), f"{tag}: consolidated nodes {sorted(set(listed) ^ set(stored))} differ")
+    differ = sorted(k for k in stored if k in listed and listed[k] != stored[k])
+    check(not differ, f"{tag}: consolidated metadata differs for {differ}")
+    check(sorted(k for k, _ in c.members(max_depth=None)) == sorted(stored), f"{tag}: members when consolidated")
+
+
+def check_zip(path, fmt):
+    """A ZIP store: stored entries, values, sharding (v3), consolidated metadata."""
+    tag = f"v{fmt}.zip"
+    with zipfile.ZipFile(path) as z:
+        methods = {i.compress_type for i in z.infolist()}
+    check(methods == {zipfile.ZIP_STORED}, f"{tag}: entries stored, not compressed: {methods}")
+    store = zarr.storage.ZipStore(path, mode="r")
+    try:
+        root = zarr.open_group(store, mode="r", use_consolidated=False)
+        check(root.metadata.zarr_format == fmt and dict(root.attrs) == {"title": "zip"}, f"{tag}: group")
+        a = root["a"]
+        check(a.chunks == (3, 2) and np.array_equal(a[...], values((7, 5), "int32")), f"{tag}/a: values")
+        check(compressor_names(a) == ["zstd"], f"{tag}/a: compressor")
+        b = root["sub/b"]
+        check(np.array_equal(b[...], values((4, 6), "float64")), f"{tag}/sub/b: values")
+        if fmt == 3:
+            check(b.shards == (2, 6) and b.chunks == (2, 2), f"{tag}/sub/b: shards {b.shards}")
+        check_consolidated(store, root, tag, fmt)
+    finally:
+        store.close()
 
 
 def compressor_names(a):
@@ -135,6 +221,7 @@ def main():
     out = Path(sys.argv[1])
     for fmt in (2, 3):
         check_store(out / f"v{fmt}.zarr", fmt)
+        check_zip(out / f"v{fmt}.zip", fmt)
     print(f"{CHECKS - len(FAILURES)} of {CHECKS} interop checks passed (zarr-python {zarr.__version__})")
     sys.exit(1 if FAILURES else 0)
 

@@ -392,7 +392,7 @@ contains
         character(len=:), allocatable :: msg
         integer :: stat
         call bad_config('bz2', '', 2, ZARR_ERR_UNSUPPORTED, 'unknown codec')
-        call bad_config('sharding_indexed', '{}', 3, ZARR_ERR_UNSUPPORTED, 'sharding')
+        call bad_config('sharding_indexed', '{}', 3, ZARR_ERR_METADATA, 'chunk_shape')
         call bad_config('gzip', '[1]', 3, ZARR_ERR_METADATA, 'configuration not an object')
         call bad_config('gzip', '{"level": ', 3, ZARR_ERR_METADATA, 'configuration not JSON')
         call bad_config('gzip', '{"level": 10}', 3, ZARR_ERR_METADATA, 'gzip level 10')

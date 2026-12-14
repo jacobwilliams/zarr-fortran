@@ -6,7 +6,13 @@
 !> attributes holding one array per core data type (float16 aside), arrays of
 !> rank 0 to 3, an empty array, a partly written one, and nested groups, all
 !> with the default codecs; and a group `codecs` with one array per codec and
-!> setting (each names its compressor in the attribute `codec`).
+!> setting (each names its compressor in the attribute `codec`). The v3
+!> store also has a group `sharded` of sharded arrays. Both stores get
+!> consolidated metadata.
+!>
+!> Also writes `<directory>/v2.zip` and `<directory>/v3.zip`: ZIP stores
+!> with consolidated metadata, an array `a` and an array `sub/b` (sharded in
+!> v3).
 !> Values follow the fixture formula of scripts/make_test_data.py: element
 !> k (1-based, in Fortran order, which is Zarr's C order) is k, except bool
 !> (true when k is odd) and complex (k - k i). scripts/interop.py knows
@@ -27,7 +33,9 @@ program interop_write
     end if
     call write_store(dir // '/v2.zarr', 2)
     call write_store(dir // '/v3.zarr', 3)
-    write(*, '(a)') 'wrote ' // dir // '/v2.zarr and ' // dir // '/v3.zarr'
+    call write_zip(dir // '/v2.zip', 2)
+    call write_zip(dir // '/v3.zip', 3)
+    write(*, '(a)') 'wrote ' // dir // '/v2.zarr, v3.zarr, v2.zip and v3.zip'
 
 contains
 
@@ -128,7 +136,93 @@ contains
         call ok(stat, msg, 'nested array')
 
         call write_codecs(root, fmt)
+        if (fmt == 3) call write_sharded(root)
+        call zarr_consolidate_metadata(path, stat, msg)
+        call ok(stat, msg, 'consolidate ' // path)
     end subroutine write_store
+
+    !> Sharded arrays (v3), in group `sharded`: Zarr shape (5, 11, 13),
+    !> inner chunks (3, 4, 6) and shards (3, 8, 12), so most shards are
+    !> partial; each names its compressor in the attribute `codec`.
+    subroutine write_sharded(root)
+        type(zarr_group), intent(in) :: root  !! the root group (v3)
+        integer, parameter :: shards(3) = [12, 8, 3]
+        type(zarr_group) :: g
+        type(zarr_array) :: a
+        type(zarr_metadata) :: md
+        character(len=:), allocatable :: msg, config
+        integer(int32) :: box(4, 3, 2)
+        integer :: stat, i
+
+        call root%create_group('sharded', g, stat, msg)
+        call ok(stat, msg, 'sharded group')
+        call coded(g, 'plain', 'int32', 'none', compressors=zarr_no_codecs(), shards=shards)
+        call coded(g, 'zstd', 'float64', 'zstd', shards=shards)
+        call coded(g, 'crc32c', 'uint16', 'zstd', compressors=[zarr_zstd(), zarr_crc32c()], shards=shards)
+        call coded(g, 'transpose', 'int32', 'gzip', filters=[zarr_transpose([2, 0, 1])], &
+                   compressors=[zarr_gzip()], shards=shards)
+        call coded(g, 'blosc', 'float32', 'blosc', compressors=[zarr_blosc(cname='lz4', shuffle='shuffle')], &
+                   shards=shards)
+
+        ! the index at the start of each shard: the same array, its metadata
+        ! changed and created again in its place
+        call coded(g, 'start', 'int64', 'zstd', shards=shards)
+        call g%open_array('start', a, stat, msg)
+        call ok(stat, msg, 'open sharded/start')
+        md = a%metadata()
+        config = md%codecs(1)%configuration
+        i = index(config, '"end"')
+        if (i == 0) error stop 'interop_write: no "end" in the sharding configuration'
+        md%codecs(1)%configuration = config(:i - 1) // '"start"' // config(i + 5:)
+        call g%create_array('start', a, md, stat, msg, overwrite=.true.)
+        call ok(stat, msg, 'create sharded/start')
+        call write_formula(a, 'int64', 'start')
+
+        ! only Fortran elements (9:12, 3:5, 4:5) are written; the rest reads
+        ! as 7. They fall in one shard, and in 2 of its 4 inner chunks: only
+        ! those are stored.
+        call g%create_array('sparse', a, 'int32', [13, 11, 5], [6, 4, 3], stat, msg, &
+                            fill_value=7, shards=shards)
+        call ok(stat, msg, 'create sharded/sparse')
+        box = reshape([(i, i = 1, 24)], [4, 3, 2])
+        call a%write(box, stat, msg, start=[9_int64, 3_int64, 4_int64])
+        call ok(stat, msg, 'write sharded/sparse')
+    end subroutine write_sharded
+
+    !> A small hierarchy in a new ZIP archive, consolidated.
+    subroutine write_zip(path, fmt)
+        character(len=*), intent(in) :: path  !! file of the archive
+        integer, intent(in) :: fmt  !! Zarr format, 2 or 3
+        type(zarr_zip_store) :: z
+        type(zarr_group) :: root
+        type(zarr_array) :: a
+        character(len=:), allocatable :: msg
+        integer(int32) :: x(5, 7)
+        real(real64) :: y(6, 4)
+        integer :: stat, i
+
+        x = reshape([(i, i = 1, 35)], [5, 7])
+        y = reshape([(real(i, real64), i = 1, 24)], [6, 4])
+        call z%open(path, stat, msg, mode='w')
+        call ok(stat, msg, 'open ' // path)
+        call zarr_create_group(z, root, stat, msg, zarr_format=fmt)
+        call ok(stat, msg, 'create the group in ' // path)
+        call root%set_attribute('title', 'zip', stat, msg)
+        call root%create_array('a', a, 'int32', [5, 7], [2, 3], stat, msg, compressors=[zarr_zstd(level=1)])
+        call a%write(x, stat, msg)
+        call ok(stat, msg, path // ': a')
+        if (fmt == 3) then
+            call root%create_array('sub/b', a, 'float64', [6, 4], [2, 2], stat, msg, shards=[6, 2])
+        else
+            call root%create_array('sub/b', a, 'float64', [6, 4], [2, 2], stat, msg)
+        end if
+        call a%write(y, stat, msg)
+        call ok(stat, msg, path // ': sub/b')
+        call zarr_consolidate_metadata(z, stat, msg)
+        call ok(stat, msg, 'consolidate ' // path)
+        call z%close(stat, msg)
+        call ok(stat, msg, 'close ' // path)
+    end subroutine write_zip
 
     !> One array per codec and setting, in group `codecs`.
     subroutine write_codecs(root, fmt)
@@ -185,24 +279,36 @@ contains
 
     !> Create array `name` in `g` with the given codecs, Fortran shape
     !> (13, 11, 5) and chunks (6, 4, 3), filled with the formula.
-    subroutine coded(g, name, data_type, codec, filters, compressors)
+    subroutine coded(g, name, data_type, codec, filters, compressors, shards)
         type(zarr_group), intent(in) :: g  !! the group
         character(len=*), intent(in) :: name  !! array name
         character(len=*), intent(in) :: data_type  !! v3 data type name
         character(len=*), intent(in) :: codec  !! the compressor zarr-python should find (attribute `codec`)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors
+        integer, intent(in), optional :: shards(:)  !! shard shape, if sharded
         type(zarr_array) :: a
+        character(len=:), allocatable :: msg
+        integer :: stat
+
+        call g%create_array(name, a, data_type, [13, 11, 5], [6, 4, 3], stat, msg, &
+                            filters=filters, compressors=compressors, shards=shards)
+        call ok(stat, msg, 'create ' // name)
+        call a%set_attribute('codec', codec, stat, msg)
+        call write_formula(a, data_type, name)
+    end subroutine coded
+
+    !> Fill an array of Fortran shape (13, 11, 5) with the formula.
+    subroutine write_formula(a, data_type, name)
+        type(zarr_array), intent(in) :: a  !! the array
+        character(len=*), intent(in) :: data_type  !! its v3 data type name
+        character(len=*), intent(in) :: name  !! its name, for messages
         type(zarr_metadata) :: md
         integer(int8), allocatable :: buf(:)
         character(len=:), allocatable :: msg
         integer(int64) :: k
         integer :: stat, isz
 
-        call g%create_array(name, a, data_type, [13, 11, 5], [6, 4, 3], stat, msg, &
-                            filters=filters, compressors=compressors)
-        call ok(stat, msg, 'create codecs/' // name)
-        call a%set_attribute('codec', codec, stat, msg)
         md = a%metadata()
         isz = md%dtype%item_size
         allocate(buf(13 * 11 * 5 * isz))
@@ -210,8 +316,8 @@ contains
             buf((k - 1) * isz + 1 : k * isz) = element(data_type, k)
         end do
         call a%write_bytes([0_int64, 0_int64, 0_int64], [5_int64, 11_int64, 13_int64], buf, stat, msg)
-        call ok(stat, msg, 'write codecs/' // name)
-    end subroutine coded
+        call ok(stat, msg, 'write ' // name)
+    end subroutine write_formula
 
     !> Element `k` (1-based) of the formula, as native bytes of `data_type`.
     function element(data_type, k) result(b)
