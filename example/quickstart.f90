@@ -23,7 +23,8 @@ program quickstart
     call zarr_create_group('build/quickstart.zarr', root, stat, errmsg, overwrite=.true.)
     call stop_on_error('create group')
     call root%create_array('temperature', t, 'float64', shape(x), [90, 45], stat, errmsg, &
-                           dimension_names=['lon', 'lat'])
+                           dimension_names=['lon', 'lat'], &
+                           compressors=[zarr_blosc(cname='lz4', shuffle='shuffle')])   ! default: zstd
     call stop_on_error('create array')
     call t%write(x, stat, errmsg)
     call stop_on_error('write')

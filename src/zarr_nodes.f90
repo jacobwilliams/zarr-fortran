@@ -15,6 +15,7 @@ module zarr_nodes
     use zarr_layout
     use zarr_store_base
     use zarr_store_directory
+    use zarr_codec_pipeline, only: zarr_pipeline, zarr_pipeline_from_metadata, zarr_set_array_codecs
     implicit none
     private
 
@@ -71,8 +72,7 @@ module zarr_nodes
     type, extends(zarr_node), public :: zarr_array_core
         private
         logical :: write_empty = .false.
-        integer :: chunk_endian = ZARR_ENDIAN_NONE   !! byte order of the stored elements
-        logical :: order_f = .false.                 !! v2 chunks stored in Fortran order
+        type(zarr_pipeline) :: pipeline              !! the codecs of the chunks
         character(len=:), allocatable :: unsupported !! why the chunks cannot be read, if they cannot
     contains
         !> Shape, in Fortran order.
@@ -1042,77 +1042,17 @@ contains
         r = v(size(v):1:-1)
     end function reversed
 
-    !> Work out how chunks are stored from the metadata. Arrays whose chunks
-    !> need codecs other than `bytes` (v3) or a compressor or filters (v2)
-    !> still open, but reading and writing them is refused.
+    !> Build the codec pipeline from the metadata. Arrays whose codecs are
+    !> not supported still open, but reading and writing their chunks is
+    !> refused (with the reason).
     subroutine configure(a)
         class(zarr_array_core), intent(inout) :: a  !! the array
-        character(len=:), allocatable :: endian
-        integer :: i
-
-        if (allocated(a%unsupported)) deallocate(a%unsupported)
-        a%order_f = .false.
-        a%chunk_endian = ZARR_ENDIAN_NONE
-        if (a%md%zarr_format == 3) then
-            do i = 1, size(a%md%codecs)
-                if (a%md%codecs(i)%name /= 'bytes') then
-                    a%unsupported = 'codec "' // a%md%codecs(i)%name // '" is not supported yet'
-                    return
-                end if
-            end do
-            if (size(a%md%codecs) /= 1) then
-                a%unsupported = 'more than one bytes codec'
-                return
-            end if
-            if (allocated(a%md%codecs(1)%configuration)) &
-                endian = json_member_string(a%md%codecs(1)%configuration, 'endian')
-            if (allocated(endian)) then
-                select case (endian)
-                case ('little'); a%chunk_endian = ZARR_ENDIAN_LITTLE
-                case ('big');    a%chunk_endian = ZARR_ENDIAN_BIG
-                case default
-                    a%unsupported = 'bytes codec with endian "' // endian // '"'
-                end select
-            else if (a%md%dtype%component_size() > 1) then
-                a%unsupported = 'bytes codec without "endian" for a multi-byte data type'
-            end if
-        else
-            if (allocated(a%md%compressor)) then
-                a%unsupported = 'compressor "' // a%md%compressor%name // '" is not supported yet'
-            else if (allocated(a%md%filters)) then
-                if (size(a%md%filters) > 0) &
-                    a%unsupported = 'filter "' // a%md%filters(1)%name // '" is not supported yet'
-            end if
-            a%chunk_endian = a%md%dtype%endian
-            a%order_f = a%md%order == 'F' .and. size(a%md%shape) > 1
-        end if
-    end subroutine configure
-
-    !> String member `name` of the JSON object in `text`; unallocated if
-    !> there is none.
-    function json_member_string(text, name) result(s)
-        character(len=*), intent(in) :: text  !! a JSON object as text
-        character(len=*), intent(in) :: name  !! member name
-        character(len=:), allocatable :: s
-        type(json_core) :: json
-        type(json_value), pointer :: root, p
-        character(kind=json_CK, len=:), allocatable :: v
-        logical(json_LK) :: found
+        character(len=:), allocatable :: msg
         integer :: stat
-        call zarr_json_init(json)
-        call json%deserialize(root, text)
-        call zarr_json_check(json, 'codec configuration', stat)
-        if (stat == ZARR_OK) then
-            call json%get_child(root, name, p, found)
-            if (found) then
-                if (zarr_json_type(json, p) == json_string) then
-                    call json%get(p, v)
-                    s = v
-                end if
-            end if
-        end if
-        call json%destroy(root)
-    end function json_member_string
+        if (allocated(a%unsupported)) deallocate(a%unsupported)
+        call zarr_pipeline_from_metadata(a%md, a%pipeline, stat, msg)
+        if (stat /= ZARR_OK) a%unsupported = msg
+    end subroutine configure
 
     !> Store key of the chunk at grid position `coords`.
     function chunk_key(a, coords) result(key)
@@ -1133,14 +1073,6 @@ contains
         end if
     end function fill_chunk
 
-    !> True if stored elements are in the other byte order than the host's.
-    logical function needs_swap(a)
-        class(zarr_array_core), intent(in) :: a  !! the array
-        needs_swap = a%md%dtype%component_size() > 1 .and. &
-            ((a%chunk_endian == ZARR_ENDIAN_BIG .and. ZARR_LITTLE_ENDIAN_HOST) .or. &
-             (a%chunk_endian == ZARR_ENDIAN_LITTLE .and. .not. ZARR_LITTLE_ENDIAN_HOST))
-    end function needs_swap
-
     !> The decoded chunk at `coords`: native byte order, C order over the
     !> chunk shape. A missing chunk is all fill values.
     subroutine load_chunk(a, coords, chunk, stat, errmsg)
@@ -1151,8 +1083,6 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int8), allocatable :: raw(:)
         character(len=:), allocatable :: key, msg
-        integer(int64) :: n
-        integer :: r, i
 
         key = chunk_key(a, coords)
         call a%store%get(key, raw, stat, msg)
@@ -1164,20 +1094,8 @@ contains
             if (present(errmsg)) errmsg = msg
             return
         end if
-        n = product(a%md%chunks) * a%md%dtype%item_size
-        if (size(raw, kind=int64) /= n) then
-            call zarr_fail(stat, errmsg, ZARR_ERR_CORRUPT, 'chunk ' // a%store%describe(key) // ' has ' // &
-                itoa(size(raw, kind=int64)) // ' bytes instead of ' // itoa(n))
-            return
-        end if
-        if (needs_swap(a)) call zarr_byteswap(raw, a%md%dtype%component_size())
-        if (a%order_f) then
-            r = size(a%md%chunks)
-            allocate(chunk(n))
-            call zarr_permute(raw, reversed(a%md%chunks), [(i, i = r, 1, -1)], a%md%dtype%item_size, chunk)
-        else
-            call move_alloc(raw, chunk)
-        end if
+        call a%pipeline%decode(raw, chunk, stat, msg)
+        if (stat /= ZARR_OK .and. present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
     end subroutine load_chunk
 
     !> Encode and store a chunk (native byte order, C order), or delete it if
@@ -1185,13 +1103,12 @@ contains
     subroutine store_chunk(a, coords, chunk, fill, stat, errmsg)
         class(zarr_array_core), intent(in) :: a  !! the array
         integer(int64), intent(in) :: coords(:)  !! chunk position in the grid (Zarr order)
-        integer(int8), intent(inout) :: chunk(:)  !! the chunk, decoded (its bytes may be reordered)
+        integer(int8), intent(in) :: chunk(:)  !! the chunk, decoded
         integer(int8), intent(in) :: fill(:)  !! a whole chunk of fill values
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int8), allocatable :: encoded(:)
-        character(len=:), allocatable :: key
-        integer :: r, i
+        character(len=:), allocatable :: key, msg
 
         key = chunk_key(a, coords)
         if (.not. a%write_empty .and. allocated(a%md%fill_value)) then
@@ -1200,14 +1117,11 @@ contains
                 return
             end if
         end if
-        if (a%order_f) then
-            r = size(a%md%chunks)
-            allocate(encoded(size(chunk)))
-            call zarr_permute(chunk, a%md%chunks, [(i, i = r, 1, -1)], a%md%dtype%item_size, encoded)
-        else
-            encoded = chunk
+        call a%pipeline%encode(chunk, encoded, stat, msg)
+        if (stat /= ZARR_OK) then
+            if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+            return
         end if
-        if (needs_swap(a)) call zarr_byteswap(encoded, a%md%dtype%component_size())
         call a%store%set(key, encoded, stat, errmsg)
     end subroutine store_chunk
 
@@ -1357,7 +1271,7 @@ contains
     !> Metadata for a new array, from the arguments of `create_array` (shape,
     !> chunks and dimension names in Fortran order).
     subroutine new_array_metadata(zarr_format, data_type, shape, chunks, md, stat, errmsg, &
-                                  fill_value, dimension_names)
+                                  fill_value, dimension_names, filters, compressors)
         integer, intent(in) :: zarr_format  !! Zarr format: 2 or 3
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
         integer(int64), intent(in) :: shape(:)  !! shape in Fortran order
@@ -1367,6 +1281,8 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters (see `zarr_create_array`)
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (see `zarr_create_array`)
         integer :: i, r
 
         if (zarr_format /= 2 .and. zarr_format /= 3) then
@@ -1404,14 +1320,13 @@ contains
         if (zarr_format == 3) then
             md%key_encoding = ZARR_KEY_DEFAULT
             md%separator = '/'
-            allocate(md%codecs(1))
-            md%codecs(1)%name = 'bytes'
-            if (md%dtype%component_size() > 1) md%codecs(1)%configuration = '{"endian": "little"}'
         else
             md%key_encoding = ZARR_KEY_V2
             md%separator = '.'
             md%order = 'C'
         end if
+        call zarr_set_array_codecs(md, stat, errmsg, filters, compressors)
+        if (stat /= ZARR_OK) return
 
         if (present(dimension_names)) then
             if (size(dimension_names) /= r) then
@@ -1487,14 +1402,15 @@ contains
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'the metadata is not an array''s')
             return
         end if
+        ! Arrays whose chunks could not be written are not created.
+        call zarr_pipeline_from_metadata(md, a%pipeline, stat, errmsg)
+        if (stat /= ZARR_OK) return
         call clear_path(store, path, overwrite, stat, errmsg)
         if (stat /= ZARR_OK) return
         allocate(a%store, source=store)
         a%node_path = path
         a%md = md
         call write_metadata(a, stat, errmsg)
-        if (stat /= ZARR_OK) return
-        call configure(a)
     end subroutine init_array
 
     ! =========================================================================
@@ -1566,7 +1482,7 @@ contains
 
     !> Create an array from a data type, shape and chunk shape.
     subroutine group_create_array_i64(self, name, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, overwrite)
+                                      fill_value, dimension_names, overwrite, filters, compressors)
         class(zarr_group), intent(in) :: self  !! the group
         character(len=*), intent(in) :: name  !! path below this group, such as `a` or `a/b`
         class(zarr_array_core), intent(out) :: array  !! the array
@@ -1578,16 +1494,19 @@ contains
         class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
         type(zarr_metadata) :: md
         call new_array_metadata(self%md%zarr_format, data_type, shape, chunks, md, stat, errmsg, &
-                                fill_value, dimension_names)
+                                fill_value, dimension_names, &
+                                filters=filters, compressors=compressors)
         if (stat /= ZARR_OK) return
         call group_create_array_md(self, name, array, md, stat, errmsg, overwrite)
     end subroutine group_create_array_i64
 
     !> Create an array from a data type, shape and chunk shape.
     subroutine group_create_array_i32(self, name, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, overwrite)
+                                      fill_value, dimension_names, overwrite, filters, compressors)
         class(zarr_group), intent(in) :: self  !! the group
         character(len=*), intent(in) :: name  !! path below this group, such as `a` or `a/b`
         class(zarr_array_core), intent(out) :: array  !! the array
@@ -1599,8 +1518,10 @@ contains
         class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
         call group_create_array_i64(self, name, array, data_type, int(shape, int64), int(chunks, int64), &
-                                    stat, errmsg, fill_value, dimension_names, overwrite)
+                                    stat, errmsg, fill_value, dimension_names, overwrite, filters, compressors)
     end subroutine group_create_array_i32
 
     !> Names of the arrays and groups in this group, sorted; with
@@ -1734,10 +1655,17 @@ contains
     !> Create an array of data type `data_type` (a v3 name such as `float64`;
     !> it is also used for v2), with `shape` and `chunks` in Fortran order.
     !> The fill value defaults to zero (false for `bool`); dimension names
-    !> are in Fortran order, blank for none. New arrays are uncompressed for
-    !> now: v3 with the `bytes` codec, v2 without compressor.
+    !> are in Fortran order, blank for none.
+    !>
+    !> Codecs: `filters` are v3 array→array codecs (`zarr_transpose`) or v2
+    !> numcodecs filters (`zarr_delta`); `compressors` are bytes→bytes codecs
+    !> (`zarr_zstd`, `zarr_gzip`, `zarr_blosc`, `zarr_crc32c`, and for v2
+    !> `zarr_zlib` and `zarr_lz4`; at most one in v2). Without `compressors`,
+    !> chunks are compressed with `zstd` at its default level, as zarr-python
+    !> does; `compressors=zarr_no_codecs()` stores them uncompressed. v3
+    !> arrays store elements little-endian (the `bytes` codec).
     subroutine create_array_store_i64(store, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, zarr_format, overwrite)
+                                      fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
         class(zarr_store), intent(in) :: store  !! the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1749,18 +1677,21 @@ contains
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
         type(zarr_metadata) :: md
         integer :: fmt
         fmt = 3
         if (present(zarr_format)) fmt = zarr_format
-        call new_array_metadata(fmt, data_type, shape, chunks, md, stat, errmsg, fill_value, dimension_names)
+        call new_array_metadata(fmt, data_type, shape, chunks, md, stat, errmsg, fill_value, dimension_names, &
+                                filters=filters, compressors=compressors)
         if (stat /= ZARR_OK) return
         call init_array(store, '', md, array, stat, errmsg, overwrite)
     end subroutine create_array_store_i64
 
     !> As `create_array_store_i64`, with default-integer shapes.
     subroutine create_array_store_i32(store, array, data_type, shape, chunks, stat, errmsg, &
-                                      fill_value, dimension_names, zarr_format, overwrite)
+                                      fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
         class(zarr_store), intent(in) :: store  !! the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1772,13 +1703,15 @@ contains
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
         call create_array_store_i64(store, array, data_type, int(shape, int64), int(chunks, int64), stat, &
-                                    errmsg, fill_value, dimension_names, zarr_format, overwrite)
+                                    errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
     end subroutine create_array_store_i32
 
     !> Create an array in directory `path` (see `create_array_store_i64`).
     subroutine create_array_path_i64(path, array, data_type, shape, chunks, stat, errmsg, &
-                                     fill_value, dimension_names, zarr_format, overwrite)
+                                     fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
         character(len=*), intent(in) :: path  !! directory of the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1790,13 +1723,15 @@ contains
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
         call create_array_store_i64(zarr_directory_store(path), array, data_type, shape, chunks, stat, &
-                                    errmsg, fill_value, dimension_names, zarr_format, overwrite)
+                                    errmsg, fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
     end subroutine create_array_path_i64
 
     !> Create an array in directory `path` (see `create_array_store_i64`).
     subroutine create_array_path_i32(path, array, data_type, shape, chunks, stat, errmsg, &
-                                     fill_value, dimension_names, zarr_format, overwrite)
+                                     fill_value, dimension_names, zarr_format, overwrite, filters, compressors)
         character(len=*), intent(in) :: path  !! directory of the store
         class(zarr_array_core), intent(out) :: array  !! the new array (pass a `zarr_array` to get typed read and write)
         character(len=*), intent(in) :: data_type  !! data type by its v3 name, such as `int32` or `float64`
@@ -1808,9 +1743,11 @@ contains
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (default: `[zarr_zstd()]`)
         call create_array_store_i64(zarr_directory_store(path), array, data_type, int(shape, int64), &
                                     int(chunks, int64), stat, errmsg, fill_value, dimension_names, &
-                                    zarr_format, overwrite)
+                                    zarr_format, overwrite, filters, compressors)
     end subroutine create_array_path_i32
 
     ! =========================================================================

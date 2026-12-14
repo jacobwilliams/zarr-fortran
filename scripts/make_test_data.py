@@ -11,6 +11,11 @@ Fortran tests compute what to expect instead of storing it. For element i
     complex               (i + 1) - (i + 1)j
     every other type      i + 1, cast to the array's data type
 
+Arrays with "formula": "hash" in the index (unsigned integers only) hold
+instead fmix32(i + 1) & 0xFFFFFF (MurmurHash3's finalizer), cast to the
+data type: bytes that do not compress, except the high byte of uint32
+elements, so that compressors meet both kinds of data.
+
 index.json records, for every node, what zarr-python itself understood from
 the metadata (shape, chunks, data type, fill value, attributes, ...) and which
 chunk keys exist in the store, so the Fortran tests are driven by it. Values
@@ -30,6 +35,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import google_crc32c
 import numcodecs
 import numpy as np
 import zarr
@@ -41,6 +47,8 @@ from zarr.codecs import (
     TransposeCodec,
     ZstdCodec,
 )
+from zarr.codecs.numcodecs import LZ4 as NumcodecsLZ4
+from zarr.codecs.numcodecs import Zlib as NumcodecsZlib
 from zarr.storage import LocalStore
 
 ROOT: Path
@@ -61,12 +69,26 @@ V2_TYPESTR = {
 METADATA_FILES = {"zarr.json", ".zarray", ".zgroup", ".zattrs", ".zmetadata"}
 
 
-def values(shape, dtype):
+def fmix32(k):
+    """MurmurHash3's 32-bit finalizer, elementwise."""
+    h = k.astype(np.uint32)
+    h ^= h >> np.uint32(16)
+    h *= np.uint32(0x85EBCA6B)
+    h ^= h >> np.uint32(13)
+    h *= np.uint32(0xC2B2AE35)
+    h ^= h >> np.uint32(16)
+    return h
+
+
+def values(shape, dtype, formula=None):
     """The fixture formula (see the module docstring)."""
     dtype = np.dtype(dtype)
     n = int(np.prod(shape, dtype=np.int64))
     k = np.arange(n, dtype=np.int64) + 1
-    if dtype.kind == "b":
+    if formula == "hash":
+        assert dtype.kind == "u"
+        v = fmix32(k) & np.uint32(0xFFFFFF)
+    elif dtype.kind == "b":
         v = (k % 2) == 1
     elif dtype.kind == "c":
         v = k - 1j * k
@@ -93,13 +115,15 @@ def rel(path):
     return path.relative_to(ROOT).as_posix()
 
 
-def array(fmt, name, shape, chunks, dtype, *, fill=0, index_extra=None, **kwargs):
+def array(fmt, name, shape, chunks, dtype, *, fill=0, index_extra=None, formula=None, **kwargs):
     """Write one array fixture filled with the formula, and index it."""
     path = ROOT / f"v{fmt}" / f"{name}.zarr"
     a = zarr.create_array(store=LocalStore(path), shape=shape, chunks=chunks, dtype=dtype,
                           fill_value=fill, zarr_format=fmt, **kwargs)
     if a.size > 0:
-        a[...] = values(shape, a.dtype)
+        a[...] = values(shape, a.dtype, formula)
+    if formula:
+        index_extra = dict(index_extra or {}, formula=formula)
     add_array_entry(path, a, index_extra)
     return path
 
@@ -226,7 +250,7 @@ def v3_fixtures():
     array(3, "key_v2_zero_d", (), (), "int16", compressors=None,
           chunk_key_encoding={"name": "v2", "separator": "."})
 
-    # Codecs (metadata in Phase 1; the data is read from Phase 3 on).
+    # Codecs.
     array(3, "codec_zstd", (10, 10), (4, 4), "float64")  # zarr-python's default
     array(3, "codec_gzip", (10, 10), (4, 4), "int32", compressors=GzipCodec(level=5))
     array(3, "codec_blosc_lz4", (10, 10), (4, 4), "float32",
@@ -237,6 +261,7 @@ def v3_fixtures():
     array(3, "codec_transpose", (6, 5), (4, 3), "int32", filters=[TransposeCodec(order=(1, 0))],
           compressors=None)
     array(3, "sharding", (8, 8), (2, 2), "int32", shards=(4, 4))
+    codec_matrix_v3()
 
     # Extension fields: ignored when must_understand is false, rejected otherwise.
     metadata_only(3, "ext_must_understand_false", (2, 2), (2, 2), "int16",
@@ -288,12 +313,16 @@ def v2_fixtures():
     array(2, "attributes", (2, 3), (2, 2), "<i2", compressors=None,
           attributes={"_ARRAY_DIMENSIONS": ["y", "x"], "title": "fixture", "list": [1, 2.5, "x"]})
 
-    array(2, "codec_blosc_lz4", (10, 10), (4, 4), "<f4")  # zarr-python's default for v2
+    array(2, "codec_default", (10, 10), (4, 4), "<f4")  # zarr-python 3's default for v2: zstd
+    # zarr-python 2's default.
+    array(2, "codec_blosc_lz4", (10, 10), (4, 4), "<f4",
+          compressors=numcodecs.Blosc(cname="lz4", clevel=5, shuffle=numcodecs.Blosc.SHUFFLE))
     array(2, "codec_zlib", (10, 10), (4, 4), "<i4", compressors=numcodecs.Zlib(level=5))
     array(2, "codec_gzip", (10, 10), (4, 4), "<i4", compressors=numcodecs.GZip(level=5))
     array(2, "codec_zstd", (10, 10), (4, 4), "<f8", compressors=numcodecs.Zstd(level=3))
     array(2, "codec_delta_filter", (10, 10), (4, 4), "<i4",
           filters=[numcodecs.Delta(dtype="<i4")], compressors=numcodecs.Zlib(level=1))
+    codec_matrix_v2()
 
     g, path = group(2, "group", {"title": "root"})
     a = g.create_array("a", shape=(4,), chunks=(2,), dtype="<i4", fill_value=0, compressors=None)
@@ -308,14 +337,91 @@ def v2_fixtures():
     add_array_entry(path / "sub" / "b", b)
 
 
+# Blosc's inner compressors and shuffles, with the data types they run over.
+BLOSC_CNAMES = ["blosclz", "lz4", "lz4hc", "zlib", "zstd"]
+BLOSC_SHUFFLES = ["noshuffle", "shuffle", "bitshuffle"]
+MATRIX_TYPES = ["uint16", "int32", "float64", "uint8", "complex64"]
+
+
+def codec_matrix_v3():
+    """Every Blosc compressor and shuffle, and the corners of the frame format
+    and of the other codecs."""
+    for i, cname in enumerate(BLOSC_CNAMES):
+        for j, shuffle in enumerate(BLOSC_SHUFFLES):
+            t = MATRIX_TYPES[(i + j) % len(MATRIX_TYPES)]
+            array(3, f"codec_blosc_{shuffle}_{cname}", (40, 30), (16, 16), t,
+                  compressors=BloscCodec(cname=cname, clevel=5, shuffle=shuffle))
+    # Small forced blocks: several blocks, split and not, a leftover block,
+    # and bit shuffle of a block whose element count is not a multiple of 8.
+    for cname in ("lz4", "blosclz", "zstd"):
+        array(3, f"codec_blosc_{cname}_blocks", (31, 33), (15, 17), "int16",
+              compressors=BloscCodec(cname=cname, clevel=9, shuffle="bitshuffle", blocksize=256))
+    array(3, "codec_blosc_shuffle_blocks", (31, 33), (15, 17), "int32",
+          compressors=BloscCodec(cname="lz4", clevel=3, shuffle="shuffle", blocksize=512))
+    # Stored as it is: clevel 0, and chunks under 128 bytes.
+    array(3, "codec_blosc_clevel0", (20, 20), (8, 8), "float32",
+          compressors=BloscCodec(cname="lz4", clevel=0, shuffle="shuffle"))
+    array(3, "codec_blosc_tiny", (7, 5), (3, 2), "int64",
+          compressors=BloscCodec(cname="zstd", clevel=5, shuffle="shuffle"))
+    # Data that partly does not compress: splits stored as they are.
+    array(3, "codec_blosc_hash", (64, 64), (32, 32), "uint32", formula="hash",
+          compressors=BloscCodec(cname="lz4", clevel=5, shuffle="shuffle"))
+    array(3, "codec_blosc_hash_noshuffle", (64, 64), (32, 32), "uint32", formula="hash",
+          compressors=BloscCodec(cname="blosclz", clevel=5, shuffle="noshuffle"))
+    # Zstandard: checksums, several blocks per frame, data that does not compress.
+    array(3, "codec_zstd_checksum", (10, 10), (4, 4), "int32", compressors=ZstdCodec(level=5, checksum=True))
+    array(3, "codec_zstd_large", (128, 160), (128, 160), "float64", compressors=ZstdCodec(level=3))
+    array(3, "codec_zstd_hash", (256, 256), (256, 256), "uint32", formula="hash",
+          compressors=ZstdCodec(level=1))
+    # gzip: stored blocks (level 0) and the highest level.
+    array(3, "codec_gzip_level0", (10, 10), (4, 4), "uint16", compressors=GzipCodec(level=0))
+    array(3, "codec_gzip_level9", (30, 30), (16, 16), "float32", compressors=GzipCodec(level=9))
+    array(3, "codec_crc32c_gzip", (10, 10), (4, 4), "uint8", compressors=[GzipCodec(level=1), Crc32cCodec()])
+    array(3, "codec_transpose_rank3", (5, 6, 7), (2, 3, 4), "int16", filters=[TransposeCodec(order=(2, 0, 1))],
+          compressors=BloscCodec(cname="lz4", clevel=5, shuffle="shuffle"))
+    # numcodecs codecs under their v3 names.
+    array(3, "codec_numcodecs_zlib", (10, 10), (4, 4), "int32", compressors=NumcodecsZlib(level=5))
+    array(3, "codec_numcodecs_lz4", (10, 10), (4, 4), "float64", compressors=NumcodecsLZ4())
+
+
+def codec_matrix_v2():
+    """Blosc as numcodecs writes it (shuffle as a number, -1 automatic), the
+    other numcodecs compressors and filters, and order F with compression."""
+    for i, cname in enumerate(BLOSC_CNAMES):
+        for shuffle in (0, 1, 2):
+            t = MATRIX_TYPES[(i + shuffle) % len(MATRIX_TYPES)]
+            array(2, f"codec_blosc_{shuffle}_{cname}", (40, 30), (16, 16), t,
+                  compressors=numcodecs.Blosc(cname=cname, clevel=5, shuffle=shuffle))
+    array(2, "codec_blosc_autoshuffle", (40, 30), (16, 16), "|u1",
+          compressors=numcodecs.Blosc(cname="lz4", clevel=5, shuffle=numcodecs.Blosc.AUTOSHUFFLE))
+    array(2, "codec_blosc_blocks", (31, 33), (15, 17), "<i2",
+          compressors=numcodecs.Blosc(cname="lz4", clevel=9, shuffle=2, blocksize=256))
+    array(2, "codec_blosc_hash", (64, 64), (32, 32), "<u4", formula="hash",
+          compressors=numcodecs.Blosc(cname="zstd", clevel=1, shuffle=1))
+    array(2, "codec_lz4", (10, 10), (4, 4), "<i4", compressors=numcodecs.LZ4())
+    array(2, "codec_lz4_hash", (64, 64), (64, 64), "<u2", formula="hash", compressors=numcodecs.LZ4(acceleration=4))
+    array(2, "codec_zstd_checksum", (10, 10), (4, 4), "<i8", compressors=numcodecs.Zstd(level=2, checksum=True))
+    array(2, "codec_delta_float", (10, 10), (4, 4), "<f8",
+          filters=[numcodecs.Delta(dtype="<f8")], compressors=numcodecs.Zstd(level=1))
+    array(2, "codec_delta_big_endian", (10, 10), (4, 4), ">i2",
+          filters=[numcodecs.Delta(dtype=">i2")], compressors=numcodecs.GZip(level=1))
+    array(2, "codec_delta_uncompressed", (10, 10), (4, 4), "|u1", filters=[numcodecs.Delta(dtype="|u1")],
+          compressors=None)
+    array(2, "codec_order_f_blosc", (6, 7, 8), (4, 3, 5), "<f4", order="F",
+          compressors=numcodecs.Blosc(cname="lz4", clevel=5, shuffle=1))
+
+
 def zero_gzip_mtime():
     """gzip headers carry the time of writing (MTIME, bytes 4-7); set it to 0
-    ("not available", still valid gzip) so the fixtures are reproducible."""
+    ("not available", still valid gzip) so the fixtures are reproducible.
+    Chunks with a crc32c after the gzip member get their checksum again."""
     for path in ROOT.rglob("*"):
         if path.is_file() and path.name not in METADATA_FILES:
             data = bytearray(path.read_bytes())
             if data[:3] == b"\x1f\x8b\x08":
                 data[4:8] = bytes(4)
+                if "crc32c" in path.as_posix():
+                    data[-4:] = google_crc32c.value(bytes(data[:-4])).to_bytes(4, "little")
                 path.write_bytes(bytes(data))
 
 

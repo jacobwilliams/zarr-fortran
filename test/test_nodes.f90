@@ -31,19 +31,21 @@ contains
 
     ! ---- copies of the fixtures ---------------------------------------------
 
-    !> Copy every uncompressed array fixture and compare the chunks.
+    !> Copy every array fixture and compare the chunks: byte for byte when
+    !> uncompressed, by their decoded contents otherwise (zip-fortran's
+    !> compressors do not write the same bytes as zlib, libzstd or LZ4).
     subroutine test_copies()
-        type(json_file) :: index
+        type(json_file) :: listing
         type(json_core) :: json
         type(json_value), pointer :: nodes, node
         integer(json_IK) :: i, n
         logical(json_LK) :: found
         character(len=:), allocatable :: node_type, rel
 
-        call index%load(data_dir // 'index.json')
-        call index%get('nodes', nodes, found)
+        call listing%load(data_dir // 'index.json')
+        call listing%get('nodes', nodes, found)
         if (.not. found) return
-        call index%get_core(json)
+        call listing%get_core(json)
         call json%info(nodes, n_children=n)
         do i = 1, n
             call json%get_child(nodes, i, node)
@@ -52,13 +54,13 @@ contains
             call json%get(node, 'expect_error', node_type, found)
             if (found) cycle
             call json%get(node, 'node_type', node_type)
-            if (node_type /= 'array' .or. index_of_any(rel, [character(len=8) :: 'codec_', 'sharding'])) cycle
+            if (node_type /= 'array' .or. index(rel, 'sharding') > 0) cycle
             ! (its fill value was edited after zarr-python padded the edge chunks with 0)
             if (rel == 'v3/fill_hex_nan.zarr') cycle
-            call copy_fixture(json, node, rel)
+            call copy_fixture(json, node, rel, index(rel, 'codec_') > 0)
         end do
-        call check(n_copied >= 45, 'copies: every uncompressed fixture')
-        call index%destroy()
+        call check(n_copied >= 55, 'copies: every fixture')
+        call listing%destroy()
     end subroutine test_copies
 
     !> True if `s` contains any of `parts` (trailing blanks ignored).
@@ -74,15 +76,16 @@ contains
 
     !> Read a fixture, write it into a memory store with the same metadata,
     !> and compare every stored chunk with the fixture's file.
-    subroutine copy_fixture(json, node, rel)
+    subroutine copy_fixture(json, node, rel, compressed)
         type(json_core), intent(inout) :: json  !! JSON parser
         type(json_value), pointer :: node  !! index entry
         character(len=*), intent(in) :: rel  !! fixture path
-        type(zarr_array_core) :: src, dst
+        logical, intent(in) :: compressed  !! compare decoded chunks rather than bytes
+        type(zarr_array_core) :: src, dst, back
         type(zarr_memory_store) :: mem
         type(zarr_metadata) :: md
         type(json_value), pointer :: keys, k
-        integer(int8), allocatable :: buf(:), stored(:), file(:)
+        integer(int8), allocatable :: buf(:), stored(:), file(:), again(:)
         character(len=:), allocatable :: key, msg
         integer(json_IK) :: i, nk
         integer :: n_meta
@@ -117,6 +120,8 @@ contains
             call read_file_bytes(data_dir // rel // '/' // key, file)
             if (stat /= ZARR_OK) then
                 same = .false.
+            else if (compressed) then
+                continue
             else if (size(stored) /= size(file)) then
                 same = .false.
             else if (any(stored /= file)) then
@@ -124,6 +129,13 @@ contains
             end if
         end do
         call check(same, rel // ': chunks equal zarr-python''s')
+        if (compressed) then
+            ! The copy's chunks decode to the same data.
+            call zarr_open_array(mem, back, stat)
+            allocate(again(size(buf)))
+            call back%read_bytes(spread(0_int64, 1, src%rank()), md%shape, again, stat)
+            call check(stat == ZARR_OK .and. all(again == buf), rel // ': compressed copy reads back')
+        end if
         n_meta = merge(1, 2, md%zarr_format == 3)        ! zarr.json, or .zarray and .zattrs
         call assert_equal(mem%size(), int(nk) + n_meta, rel // ': no other chunks written')
         call mem%destroy()
@@ -590,7 +602,6 @@ contains
         type(zarr_metadata) :: md
         character(len=:), allocatable :: msg
         integer(int32) :: x(4)
-        integer(int8) :: two(2)
 
         mem = zarr_memory_store()
         call zarr_create_array(mem, a, 'int33', [4], [2], stat, msg)
@@ -645,42 +656,46 @@ contains
         call check(all(md%fill_value == transfer(1.0_real32, [0_int8])), 'fill: float from an integer')
         call mem%destroy()
 
-        ! a corrupt chunk
+        ! a corrupt chunk: uncompressed, then compressed
         mem = zarr_memory_store()
-        call zarr_create_array(mem, a, 'int32', [4], [2], stat)
+        call zarr_create_array(mem, a, 'int32', [4], [2], stat, compressors=zarr_no_codecs())
         call mem%set('c/1', [1_int8, 2_int8, 3_int8], stat)
         call a%read(x, stat, msg)
         call check(stat == ZARR_ERR_CORRUPT .and. index(msg, '3 bytes instead of 8') > 0, 'read: corrupt chunk')
         call a%write(x(1:1), stat, start=[4_int64])
         call assert_equal(stat, ZARR_ERR_CORRUPT, 'write: corrupt chunk under a partial write')
+        call zarr_create_array(mem, a, 'int32', [4], [2], stat, overwrite=.true.)
+        call mem%set('c/1', [1_int8, 2_int8, 3_int8], stat)
+        call a%read(x, stat, msg)
+        call check(stat == ZARR_ERR_CORRUPT .and. index(msg, 'c/1') > 0 .and. index(msg, 'zstd') > 0, &
+                   'read: corrupt compressed chunk')
         call mem%destroy()
 
-        ! codecs that are not supported yet: opening works, data does not
-        call zarr_open_array(data_dir // 'v3/codec_zstd.zarr', a, stat)
-        call assert_equal(stat, ZARR_OK, 'codecs: compressed array opens')
+        ! codecs that are not supported yet: opening works, data does not, and
+        ! arrays with them are not created
+        call zarr_open_array(data_dir // 'v3/sharding.zarr', a, stat)
+        call assert_equal(stat, ZARR_OK, 'codecs: sharded array opens')
+        call a%read(x, stat, msg, count=[2_int64, 2_int64])
+        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'sharding_indexed') > 0, 'codecs: reading is refused')
         md = a%metadata()
         mem = zarr_memory_store()
-        call zarr_create_array(mem, b, md, stat)
-        call b%write_bytes([0_int64, 0_int64], [1_int64, 1_int64], [(0_int8, stat = 1, 8)], stat, msg)
-        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'zstd') > 0, 'codecs: writing is refused')
-        call check(mem%size() == 1, 'codecs: and nothing was written')
+        call zarr_create_array(mem, b, md, stat, msg)
+        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'sharding') > 0, 'codecs: creating is refused')
+        call check(mem%size() == 0, 'codecs: and nothing was written')
         call mem%destroy()
 
-        ! v2 with a bytes codec missing its endianness
+        ! v3 with a bytes codec missing its endianness, or two of them
         mem = zarr_memory_store()
         call zarr_create_array(mem, a, 'int16', [2], [2], stat)
         md = a%metadata()
         deallocate(md%codecs(1)%configuration)
-        call zarr_create_array(mem, a, md, stat, overwrite=.true.)
-        two = 0
-        call a%read_bytes([0_int64], [1_int64], two, stat, msg)
-        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'endian') > 0, 'codecs: bytes without endian')
+        call zarr_create_array(mem, a, md, stat, msg, overwrite=.true.)
+        call check(stat == ZARR_ERR_METADATA .and. index(msg, 'endian') > 0, 'codecs: bytes without endian')
         md%codecs = [md%codecs(1), md%codecs(1)]
         md%codecs(1)%configuration = '{"endian": "little"}'
         md%codecs(2)%configuration = '{"endian": "little"}'
-        call zarr_create_array(mem, a, md, stat, overwrite=.true.)
-        call a%read_bytes([0_int64], [1_int64], two, stat, msg)
-        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'more than one') > 0, 'codecs: two bytes codecs')
+        call zarr_create_array(mem, a, md, stat, msg, overwrite=.true.)
+        call check(stat == ZARR_ERR_METADATA .and. index(msg, 'another') > 0, 'codecs: two bytes codecs')
         md%node_type = ZARR_NODE_GROUP
         call zarr_create_array(mem, a, md, stat, overwrite=.true.)
         call assert_equal(stat, ZARR_ERR_ARGUMENT, 'create: group metadata for an array')
@@ -688,14 +703,10 @@ contains
 
         ! v2: a filter; no .zattrs
         mem = zarr_memory_store()
-        call zarr_create_array(mem, a, 'int16', [2], [2], stat, zarr_format=2)
-        md = a%metadata()
-        allocate(md%filters(1))
-        md%filters(1)%name = 'delta'
-        md%filters(1)%configuration = '{"dtype": "<i2"}'
-        call zarr_create_array(mem, a, md, stat, overwrite=.true.)
-        call a%read_bytes([0_int64], [1_int64], two, stat, msg)
-        call check(stat == ZARR_ERR_UNSUPPORTED .and. index(msg, 'delta') > 0, 'codecs: v2 filter')
+        call zarr_create_array(mem, a, 'int16', [2], [2], stat, zarr_format=2, filters=[zarr_delta()])
+        call assert_equal(stat, ZARR_OK, 'v2: an array with a delta filter')
+        call a%write_bytes([0_int64], [2_int64], [5_int8, 0_int8, -7_int8, -1_int8], stat, msg)
+        call assert_equal(stat, ZARR_OK, 'v2: delta filter writes')
         call mem%delete('.zattrs', stat)
         call zarr_open_array(mem, a, stat)
         call assert_equal(stat, ZARR_OK, 'v2: an array without .zattrs opens')

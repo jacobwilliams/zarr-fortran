@@ -1,0 +1,23 @@
+{
+  "shape": [
+    64,
+    64
+  ],
+  "chunks": [
+    32,
+    32
+  ],
+  "dtype": "<u4",
+  "fill_value": 0,
+  "order": "C",
+  "filters": null,
+  "dimension_separator": ".",
+  "compressor": {
+    "id": "blosc",
+    "cname": "zstd",
+    "clevel": 1,
+    "shuffle": 1,
+    "blocksize": 0
+  },
+  "zarr_format": 2
+}

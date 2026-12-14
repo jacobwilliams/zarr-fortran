@@ -55,7 +55,7 @@ def check_store(path, fmt):
     check(attrs == {"title": "interop", "version": 3, "scale": 0.5, "flags": [1, 2, 3], "ok": True,
                     "nested": {"a": [1, None], "b": "x"}}, f"{tag}: group attributes {attrs}")
     members = sorted(k for k, _ in root.members())
-    check(members == sorted(TYPES + ["rank3", "scalar", "empty", "partial", "nested"]),
+    check(members == sorted(TYPES + ["rank3", "scalar", "empty", "partial", "nested", "codecs"]),
           f"{tag}: members {members}")
 
     for t in TYPES:
@@ -95,6 +95,38 @@ def check_store(path, fmt):
     a = sub["array"]
     check(a.fill_value == -1 and list(a[...]) == [1, 2, 3], f"{tag}/nested/deep/array: values")
     check(isinstance(root["nested"], zarr.Group), f"{tag}/nested: an intermediate group")
+
+    # Default codecs: zstd, as zarr-python's.
+    check(compressor_names(root["int32"]) == ["zstd"], f"{tag}/int32: default compressor")
+    check_codecs(root["codecs"], tag, fmt)
+
+
+def compressor_names(a):
+    """Names of the bytes-to-bytes codecs (v3) or the compressor (v2)."""
+    if a.metadata.zarr_format == 3:
+        names = [c.to_dict()["name"] for c in a.compressors]
+    else:
+        names = [a.metadata.compressor.codec_id] if a.metadata.compressor is not None else []
+    return [n.removeprefix("numcodecs.") for n in names]
+
+
+def check_codecs(g, tag, fmt):
+    """Every array of the `codecs` group: values, and the codec it names."""
+    names = sorted(k for k, _ in g.members())
+    check(len(names) >= 30, f"{tag}/codecs: {len(names)} arrays")
+    for name in names:
+        a = g[name]
+        what = f"{tag}/codecs/{name}"
+        want = a.attrs["codec"]
+        got = compressor_names(a)
+        check(want in got if want != "none" else got == [], f"{what}: compressor {got}, expected {want}")
+        check(a.shape == (5, 11, 13) and a.chunks == (3, 4, 6), f"{what}: shape and chunks")
+        try:
+            data = a[...]
+        except Exception as e:  # noqa: BLE001 - any failure to decode is the finding
+            check(False, f"{what}: zarr-python cannot read it: {e!r}")
+            continue
+        check(np.array_equal(data, values((5, 11, 13), a.dtype)), f"{what}: values")
 
 
 def main():

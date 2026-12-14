@@ -1,8 +1,9 @@
 !> Reading arrays, driven by test/data/index.json: every array fixture that
 !> zarr-python wrote reads with the values of the fixture formula (see
 !> scripts/make_test_data.py), as bytes and through the typed interface,
-!> whole and in parts. Compressed fixtures are refused until Phase 3. Then
-!> the Fortran view: reversed dimensions, 1-based start, and type checks.
+!> whole and in parts, whatever their codecs. Sharded fixtures are refused
+!> until Phase 4. Then the Fortran view: reversed dimensions, 1-based start,
+!> and type checks.
 program test_array
     use zarr
     use zarr_layout
@@ -68,6 +69,39 @@ contains
         end select
     end function formula
 
+    !> The "hash" formula: fmix32(i + 1) & 0xFFFFFF, cast to an unsigned type.
+    function hash_formula(data_type, i) result(b)
+        character(len=*), intent(in) :: data_type  !! v3 data type name (unsigned)
+        integer(int64), intent(in) :: i  !! linear index, 0-based
+        integer(int8), allocatable :: b(:)
+        integer(int64), parameter :: m32 = int(z'FFFFFFFF', int64)
+        integer(int64) :: h
+        h = iand(i + 1, m32)
+        h = ieor(h, shiftr(h, 16))
+        h = mul32(h, int(z'85EBCA6B', int64))
+        h = ieor(h, shiftr(h, 13))
+        h = mul32(h, int(z'C2B2AE35', int64))
+        h = ieor(h, shiftr(h, 16))
+        h = iand(h, int(z'FFFFFF', int64))
+        b = transfer(h, [0_int8])
+        select case (data_type)
+        case ('uint8');  b = b(1:1)
+        case ('uint16'); b = b(1:2)
+        case ('uint32'); b = b(1:4)
+        end select
+    end function hash_formula
+
+    !> a * b modulo 2**32, for a and b below 2**32 (without 64-bit overflow).
+    pure integer(int64) function mul32(a, b)
+        integer(int64), intent(in) :: a  !! first factor
+        integer(int64), intent(in) :: b  !! second factor
+        integer(int64), parameter :: m32 = int(z'FFFFFFFF', int64)
+        integer(int64) :: lo, hi
+        lo = iand(a, 65535_int64) * b
+        hi = iand(shiftr(a, 16) * b, 65535_int64)
+        mul32 = iand(lo + shiftl(hi, 16), m32)
+    end function mul32
+
     !> Bytes from hexadecimal digits (little-endian order, as in the index).
     function from_hex(s) result(b)
         character(len=*), intent(in) :: s  !! two digits per byte
@@ -98,7 +132,7 @@ contains
         type(json_value), pointer :: node  !! index entry
         type(zarr_array) :: a
         type(json_value), pointer :: w, range
-        character(len=:), allocatable :: rel, data_type, expect, fill_hex, msg
+        character(len=:), allocatable :: rel, data_type, expect, fill_hex, msg, fname
         integer(int64), allocatable :: shape(:), lo(:), hi(:), idx(:), start(:), count(:)
         integer(int8), allocatable :: want(:), got(:), fill(:)
         integer(int64) :: n, i
@@ -126,11 +160,11 @@ contains
         n = product(shape)
         isz = size(formula(data_type, 0_int64))
 
-        if (index(rel, 'codec_') > 0 .or. index(rel, 'sharding') > 0) then
+        if (index(rel, 'sharding') > 0) then
             allocate(got(n * isz))
             call a%read_bytes(spread(0_int64, 1, r), shape, got, stat, msg)
-            call assert_equal(stat, ZARR_ERR_UNSUPPORTED, rel // ': compressed chunks are refused for now')
-            call check(index(msg, 'not supported yet') > 0, rel // ': and the message says why')
+            call assert_equal(stat, ZARR_ERR_UNSUPPORTED, rel // ': sharded chunks are refused for now')
+            call check(index(msg, 'sharding_indexed') > 0, rel // ': and the message says why')
             return
         end if
         n_read = n_read + 1
@@ -158,11 +192,15 @@ contains
                 hi(d) = i
             end do
         end if
+        call json%get(node, 'formula', fname, found)
+        if (.not. found) fname = ''
         allocate(want(n * isz), idx(r))
         do i = 0, n - 1
             idx = unlinear(i, shape)
             inside = all(idx >= lo .and. idx < hi)
-            if (inside) then
+            if (inside .and. fname == 'hash') then
+                want(i * isz + 1:(i + 1) * isz) = hash_formula(data_type, i)
+            else if (inside) then
                 want(i * isz + 1:(i + 1) * isz) = formula(data_type, i)
             else
                 want(i * isz + 1:(i + 1) * isz) = fill
