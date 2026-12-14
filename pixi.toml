@@ -56,6 +56,9 @@ numpy = "*"
 
 [feature.py.tasks]
 test-data = { cmd = "python -I scripts/make_test_data.py test/data", description = "Regenerate the fixtures in test/data with zarr-python" }
+gen-typed = { cmd = "python -I scripts/gen_typed.py src/zarr_array_typed.f90", description = "Regenerate the typed read/write layer (src/zarr_array_typed.f90)" }
+interop = { cmd = "fpm run --example interop_write -- build/interop && python -I scripts/interop.py build/interop", description = "Write stores from Fortran and check them with zarr-python" }
+check-docs = { cmd = "python -I scripts/check_docs.py src test example", description = "Check that every procedure and argument has a FORD comment" }
 
 [feature.docs.dependencies]
 ford = "*"

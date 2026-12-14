@@ -18,10 +18,11 @@ contains
 
     !> Parse the JSON value `value` as the fill value of `type_name`.
     subroutine parse(value, type_name, zarr_format, fill, stat)
-        character(len=*), intent(in) :: value, type_name
-        integer, intent(in) :: zarr_format
-        integer(int8), allocatable, intent(out) :: fill(:)
-        integer, intent(out) :: stat
+        character(len=*), intent(in) :: value  !! fill value as JSON text
+        character(len=*), intent(in) :: type_name  !! v3 data type name
+        integer, intent(in) :: zarr_format  !! Zarr format: 2 or 3
+        integer(int8), allocatable, intent(out) :: fill(:)  !! the fill value, native bytes
+        integer, intent(out) :: stat  !! status code
         type(json_core) :: json
         type(json_value), pointer :: root, p
         type(zarr_dtype) :: dt
@@ -35,10 +36,11 @@ contains
 
     !> Parse and expect success with these native bytes (given little-endian).
     subroutine ok(value, type_name, le_bytes, name, zarr_format)
-        character(len=*), intent(in) :: value, type_name
-        integer, intent(in) :: le_bytes(:)
-        character(len=*), intent(in) :: name
-        integer, intent(in), optional :: zarr_format
+        character(len=*), intent(in) :: value  !! fill value as JSON text
+        character(len=*), intent(in) :: type_name  !! v3 data type name
+        integer, intent(in) :: le_bytes(:)  !! expected bytes, little-endian
+        character(len=*), intent(in) :: name  !! check name
+        integer, intent(in), optional :: zarr_format  !! Zarr format (default 3)
         integer(int8), allocatable :: fill(:), want(:)
         integer :: stat, fmt
         fmt = 3
@@ -51,11 +53,13 @@ contains
         call assert_equal(fill, want, name)
     end subroutine ok
 
+    !> A fill value that must be refused with `code`.
     subroutine fails(value, type_name, code, name, zarr_format)
-        character(len=*), intent(in) :: value, type_name
-        integer, intent(in) :: code
-        character(len=*), intent(in) :: name
-        integer, intent(in), optional :: zarr_format
+        character(len=*), intent(in) :: value  !! fill value as JSON text
+        character(len=*), intent(in) :: type_name  !! v3 data type name
+        integer, intent(in) :: code  !! expected status code
+        character(len=*), intent(in) :: name  !! check name
+        integer, intent(in), optional :: zarr_format  !! Zarr format (default 3)
         integer(int8), allocatable :: fill(:)
         integer :: stat, fmt
         fmt = 3
@@ -64,6 +68,7 @@ contains
         call assert_equal(stat, code, name)
     end subroutine fails
 
+    !> Integer fill values and their ranges.
     subroutine test_integers()
         call ok('127', 'int8', [127], 'int8 max')
         call ok('-128', 'int8', [128], 'int8 min')
@@ -89,12 +94,14 @@ contains
         call fails('true', 'int32', ZARR_ERR_METADATA, 'boolean rejected for an integer type')
     end subroutine test_integers
 
+    !> Boolean fill values.
     subroutine test_bool()
         call ok('true', 'bool', [1], 'true')
         call ok('false', 'bool', [0], 'false')
         call fails('1', 'bool', ZARR_ERR_METADATA, 'number rejected for bool')
     end subroutine test_bool
 
+    !> Float fill values in every JSON form.
     subroutine test_floats()
         call ok('0.1', 'float64', [154, 153, 153, 153, 153, 153, 185, 63], 'float64 0.1')
         call ok('0.1', 'float32', [205, 204, 204, 61], 'float32 0.1')
@@ -120,6 +127,7 @@ contains
         call ok('"NaN"', 'float32', [0, 0, 192, 127], 'NaN in v2', zarr_format=2)
     end subroutine test_floats
 
+    !> Complex fill values.
     subroutine test_complex()
         call ok('[1.5, -2.0]', 'complex64', [0, 0, 192, 63, 0, 0, 0, 192], 'complex64')
         call ok('[1.5, "NaN"]', 'complex128', [0, 0, 0, 0, 0, 0, 248, 63, 0, 0, 0, 0, 0, 0, 248, 127], &
@@ -131,11 +139,12 @@ contains
 
     !> Write the fill value of `type_name` given as native bytes; compare the JSON text.
     subroutine written(type_name, le_bytes, zarr_format, want, name, code)
-        character(len=*), intent(in) :: type_name
-        integer, intent(in) :: le_bytes(:)
-        integer, intent(in) :: zarr_format
-        character(len=*), intent(in) :: want, name
-        integer, intent(in), optional :: code
+        character(len=*), intent(in) :: type_name  !! v3 data type name
+        integer, intent(in) :: le_bytes(:)  !! fill value bytes, little-endian
+        integer, intent(in) :: zarr_format  !! Zarr format: 2 or 3
+        character(len=*), intent(in) :: want  !! JSON text expected for the fill_value member
+        character(len=*), intent(in) :: name  !! check name
+        integer, intent(in), optional :: code  !! expected status code (default `ZARR_OK`)
         type(json_core) :: json
         type(json_value), pointer :: root, p
         type(zarr_dtype) :: dt
@@ -160,6 +169,7 @@ contains
         call json%destroy(root)
     end subroutine written
 
+    !> Fill values written back to JSON.
     subroutine test_writing()
         call written('float64', [0, 0, 0, 0, 0, 0, 248, 127], 3, '"NaN"', 'canonical NaN')
         call written('float32', [1, 0, 192, 127], 3, '"0x7fc00001"', 'NaN payload as hex (v3)')
@@ -194,8 +204,10 @@ contains
         call round_trip('false', 'bool')
     end subroutine test_round_trips
 
+    !> A fill value parsed, written and parsed again is unchanged.
     subroutine round_trip(value, type_name)
-        character(len=*), intent(in) :: value, type_name
+        character(len=*), intent(in) :: value  !! fill value as JSON text
+        character(len=*), intent(in) :: type_name  !! v3 data type name
         type(json_core) :: json
         type(json_value), pointer :: root, p
         type(zarr_dtype) :: dt

@@ -72,10 +72,10 @@ contains
 
     !> Parse a v3 `zarr.json` (array or group).
     subroutine zarr_parse_v3(text, md, stat, errmsg)
-        character(len=*), intent(in) :: text
-        type(zarr_metadata), intent(out) :: md
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        character(len=*), intent(in) :: text  !! text of `zarr.json`
+        type(zarr_metadata), intent(out) :: md  !! the metadata
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         type(json_core) :: json
         type(json_value), pointer :: root
@@ -88,6 +88,7 @@ contains
 
     contains
 
+        !> The work, in a contained procedure so that the JSON is always destroyed.
         subroutine body()
             type(json_value), pointer :: p, q, sep
             character(len=:), allocatable :: s
@@ -223,10 +224,10 @@ contains
 
     !> Write `md` as the text of a v3 `zarr.json`.
     subroutine zarr_write_v3(md, text, stat, errmsg)
-        type(zarr_metadata), intent(in) :: md
-        character(len=:), allocatable, intent(out) :: text
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(zarr_metadata), intent(in) :: md  !! the metadata
+        character(len=:), allocatable, intent(out) :: text  !! text of `zarr.json`
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         type(json_core) :: json
         type(json_value), pointer :: root
@@ -242,6 +243,7 @@ contains
 
     contains
 
+        !> The work, in a contained procedure so that the JSON is always destroyed.
         subroutine body()
             type(json_value), pointer :: p, q, r
             integer :: i
@@ -334,12 +336,12 @@ contains
     !> arrays, an `_ARRAY_DIMENSIONS` attribute (xarray's convention) becomes
     !> the dimension names.
     subroutine zarr_parse_v2(node_type, text, attrs, md, stat, errmsg)
-        integer, intent(in) :: node_type
-        character(len=*), intent(in) :: text
-        character(len=*), intent(in), optional :: attrs
-        type(zarr_metadata), intent(out) :: md
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        integer, intent(in) :: node_type  !! `ZARR_NODE_ARRAY` (`text` is `.zarray`) or `ZARR_NODE_GROUP` (`.zgroup`)
+        character(len=*), intent(in) :: text  !! text of `.zarray` or `.zgroup`
+        character(len=*), intent(in), optional :: attrs  !! text of `.zattrs`, if there is one
+        type(zarr_metadata), intent(out) :: md  !! the metadata
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         type(json_core) :: json
         type(json_value), pointer :: root, aroot
@@ -357,6 +359,7 @@ contains
 
     contains
 
+        !> The work, in a contained procedure so that the JSON is always destroyed.
         subroutine body()
             type(json_value), pointer :: p
             character(len=:), allocatable :: s
@@ -441,6 +444,7 @@ contains
             end if
         end subroutine body
 
+        !> Parse `.zattrs`, taking `_ARRAY_DIMENSIONS` out as dimension names.
         subroutine attributes()
             type(json_value), pointer :: p
             integer :: ndim
@@ -471,10 +475,11 @@ contains
     !> document, `attrs` the `.zattrs` document (dimension names go into its
     !> `_ARRAY_DIMENSIONS` when every dimension has one).
     subroutine zarr_write_v2(md, text, attrs, stat, errmsg)
-        type(zarr_metadata), intent(in) :: md
-        character(len=:), allocatable, intent(out) :: text, attrs
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(zarr_metadata), intent(in) :: md  !! the metadata
+        character(len=:), allocatable, intent(out) :: text  !! text of `.zarray` or `.zgroup`
+        character(len=:), allocatable, intent(out) :: attrs  !! text of `.zattrs`
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         type(json_core) :: json
         type(json_value), pointer :: root, aroot
@@ -493,6 +498,7 @@ contains
 
     contains
 
+        !> The work, in a contained procedure so that the JSON is always destroyed.
         subroutine body()
             type(json_value), pointer :: p, q
             integer :: i
@@ -549,9 +555,9 @@ contains
 
     !> Shape and chunk shape are consistent and the data type is set.
     subroutine check_array(md, stat, errmsg)
-        type(zarr_metadata), intent(in) :: md
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(zarr_metadata), intent(in) :: md  !! array metadata
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         stat = ZARR_OK
         if (.not. allocated(md%shape) .or. .not. allocated(md%chunks)) then
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'array metadata needs a shape and a chunk shape')
@@ -564,11 +570,12 @@ contains
         end if
     end subroutine check_array
 
+    !> Check a key separator (`/` or `.`) and set it.
     subroutine set_separator(s, separator, stat, errmsg)
-        character(len=*), intent(in) :: s
-        character(len=1), intent(inout) :: separator
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        character(len=*), intent(in) :: s  !! the separator as given
+        character(len=1), intent(inout) :: separator  !! the separator, set if `s` is valid
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         stat = ZARR_OK
         if (s == '/' .or. s == '.') then
             separator = s
@@ -581,10 +588,10 @@ contains
     !> not an object or has no such member. (json-fortran's `get_child` by name
     !> raises an exception for a missing member unless `found` is passed.)
     subroutine child(json, obj, name, c)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: obj
-        character(len=*), intent(in) :: name
-        type(json_value), pointer :: c
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: obj  !! JSON object
+        character(len=*), intent(in) :: name  !! member name
+        type(json_value), pointer :: c  !! the member; null if there is none
         logical(json_LK) :: found
         nullify(c)
         if (.not. associated(obj)) return
@@ -595,13 +602,13 @@ contains
 
     !> Pointer to member `name` of object `obj`; an error if it is missing.
     subroutine get_member(json, obj, name, p, stat, errmsg, context)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: obj
-        character(len=*), intent(in) :: name
-        type(json_value), pointer :: p
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
-        character(len=*), intent(in), optional :: context
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: obj  !! JSON object
+        character(len=*), intent(in) :: name  !! member name
+        type(json_value), pointer :: p  !! the member
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        character(len=*), intent(in), optional :: context  !! what is being read, for error messages
         stat = ZARR_OK
         nullify(p)
         call child(json, obj, name, p)
@@ -614,13 +621,14 @@ contains
         end if
     end subroutine get_member
 
+    !> An integer member of an object.
     subroutine member_int(json, obj, name, v, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: obj
-        character(len=*), intent(in) :: name
-        integer(int64), intent(out) :: v
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: obj  !! JSON object
+        character(len=*), intent(in) :: name  !! member name
+        integer(int64), intent(out) :: v  !! its value
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: p
         integer(json_IK) :: ival
         v = 0
@@ -634,14 +642,15 @@ contains
         v = int(ival, int64)
     end subroutine member_int
 
+    !> A string member of an object.
     subroutine member_string(json, obj, name, s, stat, errmsg, context)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: obj
-        character(len=*), intent(in) :: name
-        character(len=:), allocatable, intent(out) :: s
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
-        character(len=*), intent(in), optional :: context
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: obj  !! JSON object
+        character(len=*), intent(in) :: name  !! member name
+        character(len=:), allocatable, intent(out) :: s  !! its value
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        character(len=*), intent(in), optional :: context  !! what is being read, for error messages
         type(json_value), pointer :: p
         s = ''
         call get_member(json, obj, name, p, stat, errmsg, context)
@@ -649,13 +658,14 @@ contains
         call string_value(json, p, name, s, stat, errmsg)
     end subroutine member_string
 
+    !> The string a JSON value holds; an error if it is not a string.
     subroutine string_value(json, p, what, s, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: p
-        character(len=*), intent(in) :: what
-        character(len=:), allocatable, intent(out) :: s
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: p  !! a JSON value
+        character(len=*), intent(in) :: what  !! what the value is, for error messages
+        character(len=:), allocatable, intent(out) :: s  !! the string
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         stat = ZARR_OK
         if (zarr_json_type(json, p) /= json_string) then
             s = ''
@@ -667,13 +677,13 @@ contains
 
     !> Member `name`: an array of integers, each at least `min_value`.
     subroutine member_int_vector(json, obj, name, min_value, v, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: obj
-        character(len=*), intent(in) :: name
-        integer(int64), intent(in) :: min_value
-        integer(int64), allocatable, intent(out) :: v(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: obj  !! JSON object
+        character(len=*), intent(in) :: name  !! member name
+        integer(int64), intent(in) :: min_value  !! smallest value allowed
+        integer(int64), allocatable, intent(out) :: v(:)  !! the integers
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: p, c
         integer(json_IK) :: n, i, ival
         call get_member(json, obj, name, p, stat, errmsg)
@@ -701,12 +711,12 @@ contains
 
     !> Member `name`, if present, as JSON object text.
     subroutine optional_object(json, obj, name, text, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: obj
-        character(len=*), intent(in) :: name
-        character(len=:), allocatable, intent(out) :: text
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: obj  !! JSON object
+        character(len=*), intent(in) :: name  !! member name
+        character(len=:), allocatable, intent(out) :: text  !! the object as JSON text; unallocated if there is no member
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: p
         stat = ZARR_OK
         call child(json, obj, name, p)
@@ -722,13 +732,13 @@ contains
     !> `must_understand` (v3), each must be an object with
     !> `"must_understand": false`; anything else is an unsupported extension.
     subroutine extra_members(json, obj, known, must_understand, text, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: obj
-        character(len=*), intent(in) :: known(:)
-        logical, intent(in) :: must_understand
-        character(len=:), allocatable, intent(out) :: text
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: obj  !! JSON object
+        character(len=*), intent(in) :: known(:)  !! names of the members the format defines
+        logical, intent(in) :: must_understand  !! apply v3's rule: other members need `must_understand: false`
+        character(len=:), allocatable, intent(out) :: text  !! the other members as a JSON object; unallocated if there are none
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: c, flag, extra, copy
         integer(json_IK) :: i, n
         character(kind=json_CK, len=:), allocatable :: name
@@ -771,12 +781,12 @@ contains
     !> A list of codecs: v3 objects `{name, configuration}` (or bare names), or
     !> with `v2` numcodecs objects `{id, ...}`.
     subroutine codec_list(json, p, v2, codecs, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: p
-        logical, intent(in) :: v2
-        type(zarr_codec_spec), allocatable, intent(out) :: codecs(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: p  !! JSON array of codecs
+        logical, intent(in) :: v2  !! v2 codecs (named by `id`) rather than v3 (`name`, `configuration`)
+        type(zarr_codec_spec), allocatable, intent(out) :: codecs(:)  !! the codecs
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: c, q
         integer(json_IK) :: i, n
         character(len=:), allocatable :: s
@@ -815,11 +825,11 @@ contains
     !> A numcodecs object `{"id": ..., ...}`: the id, and the other members as
     !> the configuration.
     subroutine v2_codec(json, p, codec, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: p
-        type(zarr_codec_spec), intent(out) :: codec
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: p  !! JSON object of a v2 codec
+        type(zarr_codec_spec), intent(out) :: codec  !! the codec
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: copy, id
         character(len=:), allocatable :: s
         if (zarr_json_type(json, p) /= json_object) then
@@ -838,12 +848,12 @@ contains
 
     !> Add a numcodecs object `{"id": ..., ...}` named `name` to `parent`.
     subroutine v2_codec_object(json, parent, name, codec, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: parent
-        character(len=*), intent(in) :: name
-        type(zarr_codec_spec), intent(in) :: codec
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: parent  !! JSON object or array to add to
+        character(len=*), intent(in) :: name  !! member name (empty in an array)
+        type(zarr_codec_spec), intent(in) :: codec  !! the codec
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: p
         call json%create_object(p, name)
         call json%add(p, 'id', codec%name)
@@ -853,12 +863,12 @@ contains
 
     !> The dimension names, from an array of strings or nulls with one entry per dimension.
     subroutine dimension_names(json, p, ndim, names, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: p
-        integer, intent(in) :: ndim
-        type(zarr_dimension_name), allocatable, intent(out) :: names(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: p  !! JSON array of names and nulls
+        integer, intent(in) :: ndim  !! number of dimensions of the array
+        type(zarr_dimension_name), allocatable, intent(out) :: names(:)  !! the names
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: c
         integer(json_IK) :: i, n
         character(len=:), allocatable :: s
@@ -887,9 +897,9 @@ contains
 
     !> `p` is an array of exactly `n` strings.
     function all_strings(json, p, n) result(ok)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: p
-        integer, intent(in) :: n
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: p  !! a JSON value
+        integer, intent(in) :: n  !! number of strings wanted
         logical :: ok
         type(json_value), pointer :: c
         integer(json_IK) :: i, m
@@ -906,12 +916,12 @@ contains
 
     !> Add member `name` holding the JSON object in `text` (`{}` if unallocated).
     subroutine add_object_text(json, parent, name, text, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: parent
-        character(len=*), intent(in) :: name
-        character(len=:), allocatable, intent(in) :: text
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: parent  !! JSON object to add to
+        character(len=*), intent(in) :: name  !! member name
+        character(len=:), allocatable, intent(in) :: text  !! JSON object as text; unallocated for `{}`
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: p
         stat = ZARR_OK
         if (.not. allocated(text)) then
@@ -930,11 +940,11 @@ contains
 
     !> Add every member of the JSON object in `text` (if allocated) to `parent`.
     subroutine add_members_text(json, parent, text, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: parent
-        character(len=:), allocatable, intent(in) :: text
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: parent  !! JSON object to add to
+        character(len=:), allocatable, intent(in) :: text  !! JSON object as text whose members are added; may be unallocated
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: tmp, c, copy
         integer(json_IK) :: i, n
         stat = ZARR_OK

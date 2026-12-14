@@ -852,6 +852,90 @@
       "dimension_names": null
     },
     {
+      "path": "v2/partial_write.zarr",
+      "zarr_format": 2,
+      "node_type": "array",
+      "shape": [
+        5,
+        7
+      ],
+      "chunks": [
+        2,
+        3
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "2a000000",
+      "attributes": {},
+      "chunk_keys": [
+        "0.0",
+        "0.1",
+        "1.0",
+        "1.1"
+      ],
+      "typestr": "<i4",
+      "order": "C",
+      "dimension_names": null,
+      "written": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          5
+        ]
+      ]
+    },
+    {
+      "path": "v2/rank4_order_f.zarr",
+      "zarr_format": 2,
+      "node_type": "array",
+      "shape": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "chunks": [
+        1,
+        2,
+        3,
+        2
+      ],
+      "data_type": "int16",
+      "fill_value_hex": "0000",
+      "attributes": {},
+      "chunk_keys": [
+        "0.0.0.0",
+        "0.0.0.1",
+        "0.0.0.2",
+        "0.0.1.0",
+        "0.0.1.1",
+        "0.0.1.2",
+        "0.1.0.0",
+        "0.1.0.1",
+        "0.1.0.2",
+        "0.1.1.0",
+        "0.1.1.1",
+        "0.1.1.2",
+        "1.0.0.0",
+        "1.0.0.1",
+        "1.0.0.2",
+        "1.0.1.0",
+        "1.0.1.1",
+        "1.0.1.2",
+        "1.1.0.0",
+        "1.1.0.1",
+        "1.1.0.2",
+        "1.1.1.0",
+        "1.1.1.1",
+        "1.1.1.2"
+      ],
+      "typestr": "<i2",
+      "order": "F",
+      "dimension_names": null
+    },
+    {
       "path": "v2/zero_d.zarr",
       "zarr_format": 2,
       "node_type": "array",
@@ -1988,6 +2072,72 @@
       "attributes": {},
       "chunk_keys": [
         "0"
+      ],
+      "dimension_names": null
+    },
+    {
+      "path": "v3/partial_write.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        5,
+        7
+      ],
+      "chunks": [
+        2,
+        3
+      ],
+      "data_type": "int32",
+      "fill_value_hex": "2a000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0",
+        "c/0/1",
+        "c/1/0",
+        "c/1/1"
+      ],
+      "dimension_names": null,
+      "written": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          5
+        ]
+      ]
+    },
+    {
+      "path": "v3/rank3.zarr",
+      "zarr_format": 3,
+      "node_type": "array",
+      "shape": [
+        3,
+        4,
+        5
+      ],
+      "chunks": [
+        2,
+        3,
+        2
+      ],
+      "data_type": "float32",
+      "fill_value_hex": "00000000",
+      "attributes": {},
+      "chunk_keys": [
+        "c/0/0/0",
+        "c/0/0/1",
+        "c/0/0/2",
+        "c/0/1/0",
+        "c/0/1/1",
+        "c/0/1/2",
+        "c/1/0/0",
+        "c/1/0/1",
+        "c/1/0/2",
+        "c/1/1/0",
+        "c/1/1/1",
+        "c/1/1/2"
       ],
       "dimension_names": null
     },

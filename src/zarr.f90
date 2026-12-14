@@ -1,13 +1,21 @@
 !> Zarr for modern Fortran: umbrella module.
 !>
-!> Programs need only `use zarr`. So far it provides the building blocks:
-!> status codes, data types, array and group metadata (v2 and v3), and chunk
-!> grid geometry. See PLAN.md in the repository for what comes next.
+!> Programs need only `use zarr`: groups (`zarr_group`) and arrays
+!> (`zarr_array`, with typed `read` and `write`), opened or created with
+!> `zarr_open_group`, `zarr_create_group`, `zarr_open_array` and
+!> `zarr_create_array` at a path or in a store (`zarr_directory_store`,
+!> `zarr_memory_store`), plus the building blocks below them: status codes,
+!> data types, metadata (v2 and v3) and chunk grid geometry.
 module zarr
     use zarr_kinds
     use zarr_data_types
     use zarr_meta
     use zarr_chunk_grid
+    use zarr_store_base
+    use zarr_store_directory
+    use zarr_store_memory
+    use zarr_nodes
+    use zarr_array_typed
     implicit none
     public
 

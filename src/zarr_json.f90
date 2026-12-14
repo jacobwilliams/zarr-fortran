@@ -23,7 +23,7 @@ module zarr_json
     public :: json_core, json_value, json_IK, json_RK, json_LK, json_CK
     public :: json_null, json_object, json_array, json_logical, json_integer, json_real, json_string
 
-    public :: zarr_json_init, zarr_json_check, zarr_json_type
+    public :: zarr_json_init, zarr_json_check, zarr_json_type, zarr_json_compact
     public :: zarr_fill_from_json, zarr_fill_to_json
     public :: zarr_int_to_bytes, zarr_bytes_to_int
 
@@ -32,18 +32,46 @@ contains
     !> Settings every parser and writer in the library uses. Integers that do
     !> not fit in 64 bits are read as reals (rather than failing the whole
     !> document), so callers can report them precisely.
-    subroutine zarr_json_init(json)
-        type(json_core), intent(inout) :: json
-        call json%initialize(strict_integer_type_checking=.false., spaces_per_tab=2_json_IK)
+    subroutine zarr_json_init(json, compact)
+        type(json_core), intent(inout) :: json  !! parser to set up
+        logical, intent(in), optional :: compact  !! write without spaces or newlines (default: indented)
+        logical :: no_space
+        no_space = .false.
+        if (present(compact)) no_space = compact
+        if (no_space) then
+            call json%initialize(strict_integer_type_checking=.false., no_whitespace=.true.)
+        else
+            call json%initialize(strict_integer_type_checking=.false., spaces_per_tab=2_json_IK)
+        end if
     end subroutine zarr_json_init
+
+    !> JSON text written again without spaces or newlines (unchanged if it
+    !> does not parse).
+    function zarr_json_compact(text) result(compact)
+        character(len=*), intent(in) :: text  !! JSON text
+        character(len=:), allocatable :: compact
+        type(json_core) :: json
+        type(json_value), pointer :: p
+        character(kind=json_CK, len=:), allocatable :: out
+        call zarr_json_init(json, compact=.true.)
+        call json%deserialize(p, text)
+        if (json%failed()) then
+            call json%clear_exceptions()
+            compact = text
+        else
+            call json%serialize(p, out)
+            compact = out
+        end if
+        call json%destroy(p)
+    end function zarr_json_compact
 
     !> If json-fortran reported an error, clear it and return it as
     !> `ZARR_ERR_METADATA` with `context` in front of the message.
     subroutine zarr_json_check(json, context, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        character(len=*), intent(in) :: context
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! parser to check, whose exception is then cleared
+        character(len=*), intent(in) :: context  !! what was being parsed or written, for the message
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         logical(json_LK) :: ok
         character(kind=json_CK, len=:), allocatable :: msg
         stat = ZARR_OK
@@ -55,16 +83,17 @@ contains
 
     !> JSON type of a value (`json_null`, `json_object`, ...).
     function zarr_json_type(json, p) result(t)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer, intent(in) :: p
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer, intent(in) :: p  !! a JSON value
         integer :: t
         integer(json_IK) :: var_type
         call json%info(p, var_type=var_type)
         t = int(var_type)
     end function zarr_json_type
 
+    !> The first line of a message (json-fortran's can be long).
     pure function first_line(s) result(r)
-        character(len=*), intent(in) :: s
+        character(len=*), intent(in) :: s  !! text
         character(len=:), allocatable :: r
         integer :: i
         i = index(s, new_line('a'))
@@ -81,13 +110,13 @@ contains
     !> one element. `zarr_format` selects which forms are allowed (v3 adds hex
     !> bit patterns for floats). `null` must be handled by the caller (v2 only).
     subroutine zarr_fill_from_json(json, p, dt, zarr_format, fill, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer, intent(in) :: p
-        type(zarr_dtype), intent(in) :: dt
-        integer, intent(in) :: zarr_format
-        integer(int8), allocatable, intent(out) :: fill(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer, intent(in) :: p  !! the JSON fill value
+        type(zarr_dtype), intent(in) :: dt  !! the data type
+        integer, intent(in) :: zarr_format  !! Zarr format: 2 or 3 (hex forms are v3 only)
+        integer(int8), allocatable, intent(out) :: fill(:)  !! the fill value: one element in native byte order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         type(json_value), pointer :: part
         integer(int8), allocatable :: re(:), im(:)
@@ -126,21 +155,23 @@ contains
 
     contains
 
+        !> Report a fill value of the wrong form.
         subroutine bad(what)
-            character(len=*), intent(in) :: what
+            character(len=*), intent(in) :: what  !! what the fill value must be
             call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, &
                 'fill_value for ' // dt%name() // ' must be ' // what)
         end subroutine bad
 
     end subroutine zarr_fill_from_json
 
+    !> Fill value of an integer data type, checked against its range.
     subroutine integer_fill(json, p, dt, fill, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer, intent(in) :: p
-        type(zarr_dtype), intent(in) :: dt
-        integer(int8), allocatable, intent(out) :: fill(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer, intent(in) :: p  !! the JSON fill value
+        type(zarr_dtype), intent(in) :: dt  !! an integer data type
+        integer(int8), allocatable, intent(out) :: fill(:)  !! the fill value: one element in native byte order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         integer(json_IK) :: ival
         real(json_RK) :: rval
@@ -196,12 +227,13 @@ contains
     !> One IEEE float of `size` bytes (2, 4 or 8) from a number, "NaN",
     !> "Infinity", "-Infinity", or (v3) a hex bit pattern "0x...".
     subroutine float_fill(json, p, size, zarr_format, fill, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer, intent(in) :: p
-        integer, intent(in) :: size, zarr_format
-        integer(int8), allocatable, intent(out) :: fill(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer, intent(in) :: p  !! the JSON fill value
+        integer, intent(in) :: size  !! size of the float: 2, 4 or 8 bytes
+        integer, intent(in) :: zarr_format  !! Zarr format: 2 or 3 (hex forms are v3 only)
+        integer(int8), allocatable, intent(out) :: fill(:)  !! the float in native byte order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         integer(json_IK) :: ival
         real(json_RK) :: x
@@ -245,8 +277,8 @@ contains
 
     !> Bytes of a finite double converted to a float of `size` bytes.
     function finite_bytes(x, size) result(b)
-        real(real64), intent(in) :: x
-        integer, intent(in) :: size
+        real(real64), intent(in) :: x  !! a finite value
+        integer, intent(in) :: size  !! size of the float: 2, 4 or 8 bytes
         integer(int8), allocatable :: b(:)
         select case (size)
         case (2)
@@ -264,10 +296,11 @@ contains
         end select
     end function finite_bytes
 
+    !> Value of up to 16 hexadecimal digits; `stat` is nonzero if invalid.
     pure subroutine parse_hex(s, bits, stat)
-        character(len=*), intent(in) :: s
-        integer(int64), intent(out) :: bits
-        integer, intent(out) :: stat
+        character(len=*), intent(in) :: s  !! hexadecimal digits, without `0x`
+        integer(int64), intent(out) :: bits  !! their value
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         integer :: i, d
         bits = 0
         stat = ZARR_ERR_METADATA
@@ -282,7 +315,7 @@ contains
 
     !> Canonical quiet NaN (as NumPy's `nan`) for a float of `size` bytes.
     pure function nan_bits(size) result(bits)
-        integer, intent(in) :: size
+        integer, intent(in) :: size  !! size of the float: 2, 4 or 8 bytes
         integer(int64) :: bits
         select case (size)
         case (2);     bits = int(z'7E00', int64)
@@ -291,9 +324,10 @@ contains
         end select
     end function nan_bits
 
+    !> Bits of an infinity of `size` bytes.
     pure function inf_bits(size, negative) result(bits)
-        integer, intent(in) :: size
-        logical, intent(in) :: negative
+        integer, intent(in) :: size  !! size of the float: 2, 4 or 8 bytes
+        logical, intent(in) :: negative  !! minus infinity rather than plus
         integer(int64) :: bits
         select case (size)
         case (2);     bits = int(z'7C00', int64)
@@ -308,13 +342,13 @@ contains
     !> Add member `fill_value` to object `parent`: `fill` holds the native bytes
     !> of one element, or is unallocated for v2's `null`.
     subroutine zarr_fill_to_json(json, parent, dt, zarr_format, fill, stat, errmsg)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer, intent(in) :: parent
-        type(zarr_dtype), intent(in) :: dt
-        integer, intent(in) :: zarr_format
-        integer(int8), allocatable, intent(in) :: fill(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer, intent(in) :: parent  !! JSON object to add the `fill_value` member to
+        type(zarr_dtype), intent(in) :: dt  !! the data type
+        integer, intent(in) :: zarr_format  !! Zarr format: 2 or 3 (hex forms are v3 only)
+        integer(int8), allocatable, intent(in) :: fill(:)  !! the fill value in native byte order; unallocated for null
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         type(json_value), pointer :: arr
         integer :: half
@@ -352,10 +386,11 @@ contains
 
     contains
 
+        !> Add a float fill value as a JSON number or string.
         subroutine add_float(p, name, b)
-            type(json_value), pointer, intent(in) :: p
-            character(len=*), intent(in) :: name
-            integer(int8), intent(in) :: b(:)
+            type(json_value), pointer, intent(in) :: p  !! JSON object or array to add to
+            character(len=*), intent(in) :: name  !! member name (empty in an array)
+            integer(int8), intent(in) :: b(:)  !! the float in native byte order
             integer(int64) :: bits, expo_mask, mant_mask, sign_bit
             integer :: nb
             nb = size(b)
@@ -395,9 +430,10 @@ contains
 
     end subroutine zarr_fill_to_json
 
+    !> The low `n` hexadecimal digits of `bits`, lower case.
     pure function hex_digits(bits, n) result(s)
-        integer(int64), intent(in) :: bits
-        integer, intent(in) :: n
+        integer(int64), intent(in) :: bits  !! the value
+        integer, intent(in) :: n  !! number of digits
         character(len=n) :: s
         character(len=*), parameter :: digits = '0123456789abcdef'
         integer :: i, d
@@ -411,8 +447,8 @@ contains
 
     !> The low `n` bytes of `v`, in native byte order.
     pure function zarr_int_to_bytes(v, n) result(b)
-        integer(int64), intent(in) :: v
-        integer, intent(in) :: n
+        integer(int64), intent(in) :: v  !! the integer
+        integer, intent(in) :: n  !! number of bytes: 1, 2, 4 or 8
         integer(int8) :: b(n)
         integer(int8) :: all(8)
         all = transfer(v, all)
@@ -425,8 +461,8 @@ contains
 
     !> Integer from 1 to 8 native-order bytes, sign- or zero-extended.
     pure function zarr_bytes_to_int(b, signed) result(v)
-        integer(int8), intent(in) :: b(:)
-        logical, intent(in) :: signed
+        integer(int8), intent(in) :: b(:)  !! 1, 2, 4 or 8 bytes in native byte order
+        logical, intent(in) :: signed  !! sign-extend (otherwise zero-extend)
         integer(int64) :: v
         integer(int8) :: all(8)
         integer :: n

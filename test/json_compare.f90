@@ -14,8 +14,9 @@ contains
 
     !> True if the two texts parse to equal JSON values; `why` says where they differ.
     function json_text_equal(a, b, why) result(same)
-        character(len=*), intent(in) :: a, b
-        character(len=:), allocatable, intent(out) :: why
+        character(len=*), intent(in) :: a  !! first JSON text
+        character(len=*), intent(in) :: b  !! second JSON text
+        character(len=:), allocatable, intent(out) :: why  !! where they differ (empty if equal)
         logical :: same
         type(json_core) :: json
         type(json_value), pointer :: pa, pb
@@ -34,11 +35,13 @@ contains
         call json%destroy(pb)
     end function json_text_equal
 
+    !> Compare two JSON values recursively; on a difference, say where in `why`.
     recursive function equal(json, a, b, path, why) result(same)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: a, b
-        character(len=*), intent(in) :: path
-        character(len=:), allocatable, intent(inout) :: why
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: a  !! first value
+        type(json_value), pointer :: b  !! second value
+        character(len=*), intent(in) :: path  !! where in the document the values are, for `why`
+        character(len=:), allocatable, intent(inout) :: why  !! where they differ, set on the first difference
         logical :: same
         integer(json_IK) :: ta, tb, na, nb, i
         type(json_value), pointer :: ca, cb
@@ -100,8 +103,9 @@ contains
         if (.not. same .and. len(why) == 0) why = path // ': different values'
     end function equal
 
+    !> Decimal digits of an integer.
     pure function itoa(i) result(s)
-        integer, intent(in) :: i
+        integer, intent(in) :: i  !! the integer
         character(len=:), allocatable :: s
         character(len=12) :: buf
         write(buf, '(i0)') i

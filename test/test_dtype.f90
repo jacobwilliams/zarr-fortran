@@ -13,6 +13,7 @@ program test_dtype
 
 contains
 
+    !> v3 names to data types and back.
     subroutine test_names()
         character(len=10), parameter :: names(14) = [character(len=10) :: 'bool', 'int8', 'int16', &
             'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float16', 'float32', 'float64', &
@@ -39,6 +40,7 @@ contains
         call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'names are case-sensitive')
     end subroutine test_names
 
+    !> v2 type strings to data types and back.
     subroutine test_typestrs()
         type(zarr_dtype) :: dt
         integer :: stat
@@ -73,9 +75,11 @@ contains
         call assert_equal(stat, ZARR_ERR_METADATA, 'invalid byte order character')
     end subroutine test_typestrs
 
+    !> One type string and what it must give.
     subroutine typestr_case(s, name, endian)
-        character(len=*), intent(in) :: s, name
-        integer, intent(in) :: endian
+        character(len=*), intent(in) :: s  !! v2 type string
+        character(len=*), intent(in) :: name  !! v3 name it must give
+        integer, intent(in) :: endian  !! byte order it must give
         type(zarr_dtype) :: dt
         integer :: stat
         call zarr_dtype_from_typestr(s, dt, stat)
@@ -85,6 +89,7 @@ contains
         call assert_equal(dt%typestr(), s, 'typestr ' // s // ' round trip')
     end subroutine typestr_case
 
+    !> Byte swapping in units of 2, 4 and 8.
     subroutine test_byteswap()
         integer(int8) :: b(8)
         b = int([1, 2, 3, 4, 5, 6, 7, 8], int8)
@@ -123,10 +128,11 @@ contains
         call check(zarr_real32_to_half(0.5_real32) == int(z'3800', int16), 'real32 to float16')
     end subroutine test_half_known
 
+    !> One float64 to float16 conversion.
     subroutine half_case(x, bits, name)
-        real(real64), intent(in) :: x
-        integer, intent(in) :: bits
-        character(len=*), intent(in) :: name
+        real(real64), intent(in) :: x  !! value to convert
+        integer, intent(in) :: bits  !! expected float16 bits
+        character(len=*), intent(in) :: name  !! check name
         integer :: got
         got = iand(int(zarr_real64_to_half(x)), 65535)
         call assert_equal(got, bits, 'float16 ' // name)

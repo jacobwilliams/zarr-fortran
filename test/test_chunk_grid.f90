@@ -14,6 +14,7 @@ program test_chunk_grid
 
 contains
 
+    !> Chunk keys in every encoding.
     subroutine test_keys()
         integer(int64), allocatable :: none(:)
         allocate(none(0))
@@ -28,12 +29,14 @@ contains
             'c/9223372036854775807', 'largest index')
     end subroutine test_keys
 
+    !> Number of chunks along each dimension.
     subroutine test_grid_shape()
         call check(all(zarr_grid_shape([5_int64, 7_int64, 0_int64], [2_int64, 7_int64, 3_int64]) == &
             [3_int64, 1_int64, 0_int64]), 'chunks per dimension, with an edge chunk and an empty dimension')
         call check(all(zarr_grid_shape([2_int64**40], [3_int64]) == [(2_int64**40 + 2) / 3]), 'large extent')
     end subroutine test_grid_shape
 
+    !> Valid and invalid selections.
     subroutine test_selection_checks()
         integer :: stat
         character(len=:), allocatable :: msg
@@ -54,6 +57,7 @@ contains
         call assert_equal(stat, ZARR_ERR_SELECTION, 'past the end without overflow')
     end subroutine test_selection_checks
 
+    !> The iterator on small hand-checked cases.
     subroutine test_iterator_examples()
         type(zarr_chunk_iterator) :: it
         type(zarr_chunk_overlap) :: ov
@@ -108,8 +112,10 @@ contains
         call brute([3_int64, 4_int64], [10_int64, 10_int64])
     end subroutine test_iterator_brute_force
 
+    !> Every selection of a small array against a brute-force answer.
     subroutine brute(shape, chunks)
-        integer(int64), intent(in) :: shape(:), chunks(:)
+        integer(int64), intent(in) :: shape(:)  !! array shape (Zarr order)
+        integer(int64), intent(in) :: chunks(:)  !! chunk shape (Zarr order)
         integer(int64), allocatable :: start(:), count(:)
         integer :: errors, n_sel
         character(len=40) :: name
@@ -133,8 +139,8 @@ contains
 
     !> Advance a multi-index in C order with exclusive limits; false after the last.
     logical function odometer(idx, limit)
-        integer(int64), intent(inout) :: idx(:)
-        integer(int64), intent(in) :: limit(:)
+        integer(int64), intent(inout) :: idx(:)  !! multi-index, advanced in C order
+        integer(int64), intent(in) :: limit(:)  !! extent of each index
         integer :: d
         odometer = .false.
         do d = size(idx), 1, -1
@@ -147,9 +153,13 @@ contains
         end do
     end function odometer
 
+    !> One selection: the iterator against element-by-element bookkeeping.
     subroutine one(shape, chunks, start, count, errors)
-        integer(int64), intent(in) :: shape(:), chunks(:), start(:), count(:)
-        integer, intent(inout) :: errors
+        integer(int64), intent(in) :: shape(:)  !! array shape (Zarr order)
+        integer(int64), intent(in) :: chunks(:)  !! chunk shape (Zarr order)
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based
+        integer(int64), intent(in) :: count(:)  !! extent of the selection
+        integer, intent(inout) :: errors  !! incremented for every difference from the brute-force answer
         type(zarr_chunk_iterator) :: it
         type(zarr_chunk_overlap) :: ov
         integer, allocatable :: hits(:)

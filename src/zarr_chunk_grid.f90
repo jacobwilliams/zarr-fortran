@@ -40,7 +40,8 @@ contains
 
     !> Number of chunks along each dimension.
     pure function zarr_grid_shape(shape, chunks) result(n)
-        integer(int64), intent(in) :: shape(:), chunks(:)
+        integer(int64), intent(in) :: shape(:)  !! array shape (Zarr order)
+        integer(int64), intent(in) :: chunks(:)  !! chunk shape (Zarr order)
         integer(int64) :: n(size(shape))
         n = (shape + chunks - 1) / chunks
     end function zarr_grid_shape
@@ -49,9 +50,9 @@ contains
     !> `c/1/2` (v3 default encoding, `c` for 0-d arrays) or `1.2` (v2
     !> encoding, `0` for 0-d arrays), with the given separator.
     pure function zarr_chunk_key(coords, key_encoding, separator) result(key)
-        integer(int64), intent(in) :: coords(:)
-        integer, intent(in) :: key_encoding
-        character(len=1), intent(in) :: separator
+        integer(int64), intent(in) :: coords(:)  !! chunk position in the grid (Zarr order)
+        integer, intent(in) :: key_encoding  !! `ZARR_KEY_DEFAULT` or `ZARR_KEY_V2`
+        character(len=1), intent(in) :: separator  !! separator between the parts of the key
         character(len=:), allocatable :: key
         integer :: i
         if (key_encoding == ZARR_KEY_V2) then
@@ -71,8 +72,9 @@ contains
         end if
     end function zarr_chunk_key
 
+    !> Decimal digits of an integer.
     pure function to_string(v) result(s)
-        integer(int64), intent(in) :: v
+        integer(int64), intent(in) :: v  !! the integer
         character(len=:), allocatable :: s
         character(len=20) :: buf
         write(buf, '(i0)') v
@@ -82,9 +84,11 @@ contains
     !> A selection fits the array: same rank, non-negative start and count,
     !> and `start + count <= shape`.
     pure subroutine zarr_check_selection(shape, start, count, stat, errmsg)
-        integer(int64), intent(in) :: shape(:), start(:), count(:)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        integer(int64), intent(in) :: shape(:)  !! array shape (Zarr order)
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based (Zarr order)
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         stat = ZARR_OK
         if (size(start) /= size(shape) .or. size(count) /= size(shape)) then
             call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'selection rank differs from the array rank')
@@ -100,8 +104,11 @@ contains
     !> be valid (see `zarr_check_selection`). An empty selection touches none;
     !> a 0-d array has one chunk.
     pure subroutine iterator_init(self, shape, chunks, start, count)
-        class(zarr_chunk_iterator), intent(inout) :: self
-        integer(int64), intent(in) :: shape(:), chunks(:), start(:), count(:)
+        class(zarr_chunk_iterator), intent(inout) :: self  !! the iterator
+        integer(int64), intent(in) :: shape(:)  !! array shape (Zarr order)
+        integer(int64), intent(in) :: chunks(:)  !! chunk shape (Zarr order)
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based (Zarr order)
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
         self%shape = shape
         self%chunks = chunks
         self%start = start
@@ -116,8 +123,8 @@ contains
     !> The next chunk the selection touches, and the part of it covered.
     !> Returns false when there are no more.
     function iterator_next(self, overlap) result(found)
-        class(zarr_chunk_iterator), intent(inout) :: self
-        type(zarr_chunk_overlap), intent(inout) :: overlap
+        class(zarr_chunk_iterator), intent(inout) :: self  !! the iterator
+        type(zarr_chunk_overlap), intent(inout) :: overlap  !! the next chunk and the part of it the selection covers
         logical :: found
         integer(int64), allocatable :: lo(:), hi(:), chunk_lo(:), chunk_hi(:)
         integer :: d

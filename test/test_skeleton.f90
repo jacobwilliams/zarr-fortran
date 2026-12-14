@@ -93,8 +93,9 @@ contains
         if (unpacked%n == size(data)) call assert_equal(unpacked%data(1:unpacked%n), data, 'zstd round trip')
     end subroutine test_zstd_round_trip
 
+    !> An int32 from four little-endian bytes.
     pure function little_endian_int32(b) result(v)
-        integer(int8), intent(in) :: b(:)
+        integer(int8), intent(in) :: b(:)  !! four bytes, little-endian
         integer(int32), allocatable :: v(:)
         integer :: i, k
         allocate(v(size(b) / 4))

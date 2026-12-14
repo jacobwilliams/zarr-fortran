@@ -60,7 +60,7 @@ contains
 
     !> The v3 name of a core data type (`int32`, `float64`, ...).
     pure function dtype_name(self) result(name)
-        class(zarr_dtype), intent(in) :: self
+        class(zarr_dtype), intent(in) :: self  !! the data type
         character(len=:), allocatable :: name
         integer :: i
         name = ''
@@ -75,7 +75,7 @@ contains
     !> The v2 typestr (`<i4`, `|b1`, ...). Single-byte types use `|`; others
     !> use their byte order, little-endian if none is set.
     pure function dtype_typestr(self) result(s)
-        class(zarr_dtype), intent(in) :: self
+        class(zarr_dtype), intent(in) :: self  !! the data type
         character(len=:), allocatable :: s
         integer :: i
         character(len=1) :: order
@@ -98,7 +98,7 @@ contains
     !> Size in bytes of the unit that byte order applies to: the element, or
     !> each of its two parts for complex types.
     elemental function dtype_component_size(self) result(n)
-        class(zarr_dtype), intent(in) :: self
+        class(zarr_dtype), intent(in) :: self  !! the data type
         integer :: n
         n = self%item_size
         if (self%kind == ZARR_KIND_COMPLEX) n = self%item_size / 2
@@ -107,10 +107,10 @@ contains
     !> Data type from its v3 name. Names outside the core set are reported as
     !> `ZARR_ERR_UNSUPPORTED`.
     pure subroutine zarr_dtype_from_name(name, dt, stat, errmsg)
-        character(len=*), intent(in) :: name
-        type(zarr_dtype), intent(out) :: dt
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        character(len=*), intent(in) :: name  !! v3 data type name, such as `int32`
+        type(zarr_dtype), intent(out) :: dt  !! the data type
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer :: i
         stat = ZARR_OK
         do i = 1, size(CORE_TYPES)
@@ -127,10 +127,10 @@ contains
     !> not core Zarr types (strings, datetimes, structured, ...) are reported
     !> as `ZARR_ERR_UNSUPPORTED`; anything else as `ZARR_ERR_METADATA`.
     pure subroutine zarr_dtype_from_typestr(s, dt, stat, errmsg)
-        character(len=*), intent(in) :: s
-        type(zarr_dtype), intent(out) :: dt
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
+        character(len=*), intent(in) :: s  !! v2 type string, such as `<i4`
+        type(zarr_dtype), intent(out) :: dt  !! the data type
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer :: i
         stat = ZARR_OK
         if (len(s) < 3) then
@@ -166,8 +166,8 @@ contains
 
     !> Reverse the byte order of every `unit`-byte group of `b`, in place.
     pure subroutine zarr_byteswap(b, unit)
-        integer(int8), intent(inout) :: b(:)
-        integer, intent(in) :: unit
+        integer(int8), intent(inout) :: b(:)  !! the bytes, swapped in place
+        integer, intent(in) :: unit  !! size of each value whose bytes are reversed
         integer(int64) :: i
         if (unit <= 1) return
         do i = 1, size(b, kind=int64) - unit + 1, unit
@@ -177,7 +177,7 @@ contains
 
     !> Value of IEEE 754 half-precision bits (exact: every float16 is a float32).
     elemental function zarr_half_to_real32(h) result(x)
-        integer(int16), intent(in) :: h
+        integer(int16), intent(in) :: h  !! bits of a float16
         real(real32) :: x
         integer(int32) :: bits, sign, expo, mant, f
         bits = iand(int(h, int32), 65535_int32)
@@ -202,7 +202,7 @@ contains
     !> NumPy converts float64 to float16). Overflow gives infinity; NaN stays
     !> NaN (quiet, with the top bits of its payload).
     elemental function zarr_real64_to_half(x) result(h)
-        real(real64), intent(in) :: x
+        real(real64), intent(in) :: x  !! value to convert
         integer(int16) :: h
         integer(int64) :: f, sign, expo, mant, e, m, hm, rem, half, shift, r
         f = transfer(x, 0_int64)
@@ -246,7 +246,7 @@ contains
 
     !> Half-precision bits of a float32 (exactly as from the same double).
     elemental function zarr_real32_to_half(x) result(h)
-        real(real32), intent(in) :: x
+        real(real32), intent(in) :: x  !! value to convert
         integer(int16) :: h
         h = zarr_real64_to_half(real(x, real64))
     end function zarr_real32_to_half

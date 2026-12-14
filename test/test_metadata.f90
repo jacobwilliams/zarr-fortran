@@ -24,6 +24,7 @@ contains
 
     ! ---- fixtures ------------------------------------------------------------
 
+    !> Visit every node of the index.
     subroutine test_fixtures()
         type(json_file) :: index
         type(json_core) :: json
@@ -46,9 +47,10 @@ contains
         call index%destroy()
     end subroutine test_fixtures
 
+    !> Check one fixture against its index entry.
     subroutine fixture(json, node)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: node
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: node  !! index entry of the fixture
 
         type(zarr_metadata) :: md
         character(len=:), allocatable :: path, rel, node_type, expect, msg, want, got, why
@@ -138,16 +140,18 @@ contains
         end if
     end subroutine fixture
 
+    !> `ZARR_NODE_ARRAY` or `ZARR_NODE_GROUP` from its name.
     integer function node_kind(node_type)
-        character(len=*), intent(in) :: node_type
+        character(len=*), intent(in) :: node_type  !! `array` or `group`
         node_kind = merge(ZARR_NODE_ARRAY, ZARR_NODE_GROUP, node_type == 'array')
     end function node_kind
 
+    !> Array fields of the metadata against the index entry.
     subroutine array_fields(json, node, rel, md)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: node
-        character(len=*), intent(in) :: rel
-        type(zarr_metadata), intent(in) :: md
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: node  !! index entry of the fixture
+        character(len=*), intent(in) :: rel  !! fixture path, for messages
+        type(zarr_metadata), intent(in) :: md  !! its parsed metadata
 
         integer(json_IK), allocatable :: ivec(:)
         character(len=:), allocatable :: s
@@ -213,10 +217,10 @@ contains
     !> each is found once. (A grid chunk can be missing from the store: chunks
     !> that equal the fill value are not written, which happens for bool.)
     subroutine chunk_keys(json, node, rel, md)
-        type(json_core), intent(inout) :: json
-        type(json_value), pointer :: node
-        character(len=*), intent(in) :: rel
-        type(zarr_metadata), intent(in) :: md
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: node  !! index entry of the fixture
+        character(len=*), intent(in) :: rel  !! fixture path, for messages
+        type(zarr_metadata), intent(in) :: md  !! its parsed metadata
 
         character(kind=json_CK, len=:), allocatable :: stored(:)
         integer(json_IK), allocatable :: ilen(:)
@@ -241,14 +245,16 @@ contains
         call assert_equal(hits, size(stored), rel // ': every stored chunk is a grid chunk')
     end subroutine chunk_keys
 
+    !> Make one element little-endian, as the index gives fill values.
     subroutine to_little_endian(b, dt)
-        integer(int8), intent(inout) :: b(:)
-        type(zarr_dtype), intent(in) :: dt
+        integer(int8), intent(inout) :: b(:)  !! one element in native byte order, made little-endian
+        type(zarr_dtype), intent(in) :: dt  !! its data type
         call zarr_byteswap(b, dt%component_size())
     end subroutine to_little_endian
 
+    !> The text with spaces replaced, for names in messages.
     pure function replace_spaces(s) result(r)
-        character(len=*), intent(in) :: s
+        character(len=*), intent(in) :: s  !! text
         character(len=:), allocatable :: r
         integer :: i
         r = ''
@@ -262,7 +268,8 @@ contains
     !> A valid v3 array document with `member` replaced (or added) by `value`;
     !> an empty `value` removes the member.
     function v3_doc(member, value) result(doc)
-        character(len=*), intent(in) :: member, value
+        character(len=*), intent(in) :: member  !! member to replace or add
+        character(len=*), intent(in) :: value  !! its JSON value
         character(len=:), allocatable :: doc
         character(len=*), parameter :: names(9) = [character(len=20) :: 'zarr_format', 'node_type', &
             'shape', 'data_type', 'chunk_grid', 'chunk_key_encoding', 'fill_value', 'codecs', 'attributes']
@@ -287,10 +294,12 @@ contains
         doc = doc(1:len(doc)-2) // '}'
     end function v3_doc
 
+    !> A changed zarr.json that must be refused with `code`.
     subroutine v3_case(member, value, code, name)
-        character(len=*), intent(in) :: member, value
-        integer, intent(in) :: code
-        character(len=*), intent(in) :: name
+        character(len=*), intent(in) :: member  !! member to replace or add
+        character(len=*), intent(in) :: value  !! its JSON value
+        integer, intent(in) :: code  !! expected status code
+        character(len=*), intent(in) :: name  !! check name
         type(zarr_metadata) :: md
         integer :: stat
         character(len=:), allocatable :: msg
@@ -299,6 +308,7 @@ contains
         if (stat /= code .and. allocated(msg)) write(*, '(4x,a)') msg
     end subroutine v3_case
 
+    !> Invalid v3 documents.
     subroutine test_invalid_v3()
         type(zarr_metadata) :: md
         integer :: stat
@@ -357,11 +367,12 @@ contains
         call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'v3: group with array members')
     end subroutine test_invalid_v3
 
+    !> A .zarray that must be refused with `code`.
     subroutine v2_case(zarray, code, name, attrs)
-        character(len=*), intent(in) :: zarray
-        integer, intent(in) :: code
-        character(len=*), intent(in) :: name
-        character(len=*), intent(in), optional :: attrs
+        character(len=*), intent(in) :: zarray  !! text of .zarray
+        integer, intent(in) :: code  !! expected status code
+        character(len=*), intent(in) :: name  !! check name
+        character(len=*), intent(in), optional :: attrs  !! text of .zattrs, if any
         type(zarr_metadata) :: md
         integer :: stat
         character(len=:), allocatable :: msg
@@ -370,9 +381,11 @@ contains
         if (stat /= code .and. allocated(msg)) write(*, '(4x,a)') msg
     end subroutine v2_case
 
+    !> A .zarray document with the given dtype and order.
     function v2_doc(dtype, order, extra) result(doc)
-        character(len=*), intent(in) :: dtype, order
-        character(len=*), intent(in), optional :: extra
+        character(len=*), intent(in) :: dtype  !! v2 type string
+        character(len=*), intent(in) :: order  !! C or F
+        character(len=*), intent(in), optional :: extra  !! more members, as JSON text starting with a comma
         character(len=:), allocatable :: doc
         doc = '{"zarr_format": 2, "shape": [4, 5], "chunks": [2, 2], "dtype": ' // dtype // &
             ', "fill_value": 0, "order": ' // order // ', "compressor": null, "filters": null'
@@ -380,6 +393,7 @@ contains
         doc = doc // '}'
     end function v2_doc
 
+    !> Invalid v2 documents.
     subroutine test_invalid_v2()
         type(zarr_metadata) :: md
         integer :: stat
@@ -488,6 +502,7 @@ contains
         call assert_equal(stat, ZARR_ERR_METADATA, 'invalid attribute JSON is reported')
     end subroutine test_conversion
 
+    !> Error messages name what is wrong.
     subroutine test_error_messages()
         integer :: code, other
         logical :: distinct

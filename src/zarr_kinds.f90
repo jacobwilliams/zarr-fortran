@@ -23,13 +23,18 @@ module zarr_kinds
     integer, parameter, public :: ZARR_ERR_TYPE        = 9   !! wrong data type, or value out of range
     integer, parameter, public :: ZARR_ERR_ARGUMENT    = 10  !! invalid argument
 
-    public :: zarr_error_message, zarr_fail
+    public :: zarr_error_message, zarr_fail, zarr_sort_strings
+
+    !> A string of any length, for lists of names and keys.
+    type, public :: zarr_string
+        character(len=:), allocatable :: s
+    end type zarr_string
 
 contains
 
     !> Human-readable text for a status code.
     pure function zarr_error_message(stat) result(msg)
-        integer, intent(in) :: stat
+        integer, intent(in) :: stat  !! a status code
         character(len=:), allocatable :: msg
         select case (stat)
         case (ZARR_OK);              msg = 'success'
@@ -49,12 +54,30 @@ contains
 
     !> Set `stat` to `code` and, if present, `errmsg` to `message`.
     pure subroutine zarr_fail(stat, errmsg, code, message)
-        integer, intent(out) :: stat
-        character(len=:), allocatable, intent(inout), optional :: errmsg
-        integer, intent(in) :: code
-        character(len=*), intent(in) :: message
+        integer, intent(out) :: stat  !! set to `code`
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! set to `message`, if present
+        integer, intent(in) :: code  !! the error code
+        character(len=*), intent(in) :: message  !! the error message
         stat = code
         if (present(errmsg)) errmsg = message
     end subroutine zarr_fail
+
+    !> Sort strings in place, by byte value (insertion sort: the lists are
+    !> directory listings, normally short).
+    pure subroutine zarr_sort_strings(list)
+        type(zarr_string), intent(inout) :: list(:)  !! strings to sort
+        type(zarr_string) :: t
+        integer :: i, j
+        do i = 2, size(list)
+            call move_alloc(list(i)%s, t%s)
+            j = i - 1
+            do while (j >= 1)
+                if (llt(list(j)%s, t%s)) exit
+                call move_alloc(list(j)%s, list(j + 1)%s)
+                j = j - 1
+            end do
+            call move_alloc(t%s, list(j + 1)%s)
+        end do
+    end subroutine zarr_sort_strings
 
 end module zarr_kinds

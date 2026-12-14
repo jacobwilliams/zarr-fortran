@@ -66,7 +66,7 @@ jobs:
         run: pixi run test-checked
 
   generated:
-    name: fixtures are up to date
+    name: generated files are up to date, code is documented
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -78,10 +78,28 @@ jobs:
           cache: true
       - name: Fixtures (zarr-python)
         run: pixi run -e py test-data
+      - name: Typed layer
+        run: pixi run -e py gen-typed
       - name: Nothing changed
         run: |
-          git add --intent-to-add --all test/data
-          git diff --exit-code -- test/data
+          git add --intent-to-add --all test/data src/zarr_array_typed.f90
+          git diff --exit-code -- test/data src/zarr_array_typed.f90
+      - name: Every procedure and argument documented
+        run: pixi run -e py check-docs
+
+  interop:
+    name: interop with zarr-python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.80.0
+          environments: py
+          locked: true
+          cache: true
+      - name: Fortran writes, zarr-python checks
+        run: pixi run -e py interop
 
   docs:
     name: API reference (FORD)

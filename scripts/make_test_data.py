@@ -16,7 +16,9 @@ the metadata (shape, chunks, data type, fill value, attributes, ...) and which
 chunk keys exist in the store, so the Fortran tests are driven by it. Values
 never equal the fill value except in bool arrays, so every chunk is stored
 except all-False bool chunks (zarr-python does not write chunks that equal
-the fill value). Fixtures
+the fill value). Arrays with "written" in the index had only that box written
+(Zarr order, [start, stop) per dimension); the rest reads as the fill value,
+and chunks outside it are not stored. Fixtures
 that zarr-fortran must reject carry "expect_error".
 
 The output directories and index.json are deleted and written again, so the
@@ -100,6 +102,16 @@ def array(fmt, name, shape, chunks, dtype, *, fill=0, index_extra=None, **kwargs
         a[...] = values(shape, a.dtype)
     add_array_entry(path, a, index_extra)
     return path
+
+
+def partial(fmt, name, shape, chunks, dtype, box, *, fill, **kwargs):
+    """An array of which only `box` ((start, stop) per dimension) is written."""
+    path = ROOT / f"v{fmt}" / f"{name}.zarr"
+    a = zarr.create_array(store=LocalStore(path), shape=shape, chunks=chunks, dtype=dtype,
+                          fill_value=fill, zarr_format=fmt, **kwargs)
+    sel = tuple(slice(lo, hi) for lo, hi in box)
+    a[sel] = values(shape, a.dtype)[sel]
+    add_array_entry(path, a, {"written": [list(b) for b in box]})
 
 
 def add_array_entry(path, a, extra=None):
@@ -195,6 +207,8 @@ def v3_fixtures():
     array(3, "zero_d", (), (), "float64", compressors=None)
     array(3, "zero_length", (0, 3), (2, 2), "int16", compressors=None)
     array(3, "single_element_chunks", (2, 3), (1, 1), "uint8", compressors=None)
+    array(3, "rank3", (3, 4, 5), (2, 3, 2), "float32", compressors=None)
+    partial(3, "partial_write", (5, 7), (2, 3), "int32", ((1, 3), (2, 5)), fill=42, compressors=None)
 
     # Names and attributes.
     array(3, "dimension_names", (2, 3), (2, 2), "int16", compressors=None, dimension_names=["y", None])
@@ -266,6 +280,8 @@ def v2_fixtures():
     array(2, "fill_tenth", (3, 4), (2, 2), "<f8", fill=0.1, compressors=None)
 
     array(2, "zero_d", (), (), "<f8", compressors=None)
+    array(2, "rank4_order_f", (2, 3, 4, 5), (1, 2, 3, 2), "<i2", order="F", compressors=None)
+    partial(2, "partial_write", (5, 7), (2, 3), "<i4", ((1, 3), (2, 5)), fill=42, compressors=None)
     array(2, "zero_length", (0, 3), (2, 2), "<i2", compressors=None)
     array(2, "dimension_separator_slash", (3, 4), (2, 2), "<i2", compressors=None,
           chunk_key_encoding={"name": "v2", "separator": "/"})

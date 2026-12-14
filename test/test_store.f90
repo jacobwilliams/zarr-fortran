@@ -1,0 +1,259 @@
+!> Stores (memory and directory) through the common interface, and the
+!> operating-system layer (listing and deleting directories).
+program test_store
+    use zarr
+    use zarr_os
+    use zarr_assert
+    implicit none
+
+    character(len=*), parameter :: scratch = 'build/test-zarr-fortran/test_store'
+    type(zarr_memory_store) :: mem
+    integer :: stat
+
+    call zarr_remove_tree(scratch, stat)
+    call assert_equal(stat, ZARR_OK, 'scratch directory cleared')
+
+    mem = zarr_memory_store()
+    call common_behaviour(mem, 'memory')
+    call memory_only()
+    call common_behaviour(zarr_directory_store(scratch // '/dir'), 'directory')
+    call directory_only()
+    call os_layer()
+    call key_helpers()
+    call mem%destroy()
+    call zarr_remove_tree(scratch, stat)
+    call assert_summary()
+
+contains
+
+    !> Bytes 1, 2, ..., n.
+    function bytes(n) result(b)
+        integer, intent(in) :: n  !! how many
+        integer(int8), allocatable :: b(:)
+        integer :: i
+        b = [(int(i, int8), i = 1, n)]
+    end function bytes
+
+    !> Names of a list of strings joined with commas.
+    function joined(list) result(s)
+        type(zarr_string), intent(in) :: list(:)  !! the strings
+        character(len=:), allocatable :: s
+        integer :: i
+        s = ''
+        do i = 1, size(list)
+            if (i > 1) s = s // ','
+            s = s // list(i)%s
+        end do
+    end function joined
+
+    !> What every store must do.
+    subroutine common_behaviour(store, label)
+        class(zarr_store), intent(in) :: store  !! an empty store
+        character(len=*), intent(in) :: label  !! store name for messages
+        integer(int8), allocatable :: v(:)
+        type(zarr_string), allocatable :: keys(:), prefixes(:)
+        character(len=:), allocatable :: msg
+        integer :: stat
+
+        call store%get('missing', v, stat, msg)
+        call assert_equal(stat, ZARR_ERR_NOT_FOUND, label // ': missing key')
+        call check(index(msg, 'missing') > 0, label // ': message names the key')
+        call check(.not. store%exists('missing'), label // ': missing key does not exist')
+
+        call store%set('a/b/c', bytes(10), stat)
+        call assert_equal(stat, ZARR_OK, label // ': set a nested key')
+        call check(store%exists('a/b/c'), label // ': it exists')
+        call check(.not. store%exists('a/b'), label // ': its prefix is not a key')
+        call store%get('a/b/c', v, stat)
+        call assert_equal(v, bytes(10), label // ': get returns the value')
+
+        call store%set('a/b/c', bytes(3), stat)
+        call store%get('a/b/c', v, stat)
+        call assert_equal(v, bytes(3), label // ': set replaces the value')
+
+        call store%set('a/b/c', bytes(10), stat)
+        call store%get_range('a/b/c', 2_int64, 3_int64, v, stat)
+        call assert_equal(v, [3_int8, 4_int8, 5_int8], label // ': range in the middle')
+        call store%get_range('a/b/c', 8_int64, 5_int64, v, stat)
+        call assert_equal(v, [9_int8, 10_int8], label // ': range cut at the end')
+        call store%get_range('a/b/c', 4_int64, -1_int64, v, stat)
+        call assert_equal(v, [5_int8, 6_int8, 7_int8, 8_int8, 9_int8, 10_int8], label // ': range to the end')
+        call store%get_range('a/b/c', -3_int64, 99_int64, v, stat)
+        call assert_equal(v, [8_int8, 9_int8, 10_int8], label // ': suffix')
+        call store%get_range('a/b/c', -30_int64, 0_int64, v, stat)
+        call assert_equal(v, bytes(10), label // ': suffix longer than the value')
+        call store%get_range('a/b/c', 20_int64, 2_int64, v, stat)
+        call assert_equal(size(v), 0, label // ': range past the end is empty')
+        call store%get_range('nothing', 0_int64, 2_int64, v, stat)
+        call assert_equal(stat, ZARR_ERR_NOT_FOUND, label // ': range of a missing key')
+
+        call store%set('empty', [integer(int8) ::], stat)
+        call store%get('empty', v, stat)
+        call check(stat == ZARR_OK .and. size(v) == 0, label // ': empty value')
+
+        call store%set('a/x', bytes(1), stat)
+        call store%set('a/y/z', bytes(1), stat)
+        call store%set('a/b/d', bytes(1), stat)
+        call store%list_dir('a', keys, prefixes, stat)
+        call assert_equal(stat, ZARR_OK, label // ': list a')
+        call assert_equal(joined(keys), 'x', label // ': keys of a')
+        call assert_equal(joined(prefixes), 'b,y', label // ': prefixes of a')
+        call store%list_dir('', keys, prefixes, stat)
+        call assert_equal(joined(keys), 'empty', label // ': keys at the top')
+        call assert_equal(joined(prefixes), 'a', label // ': prefixes at the top')
+        call store%list_dir('a/b', keys, prefixes, stat)
+        call assert_equal(joined(keys), 'c,d', label // ': keys of a/b')
+        call store%list_dir('nowhere', keys, prefixes, stat)
+        call check(stat == ZARR_OK .and. size(keys) + size(prefixes) == 0, label // ': listing nowhere is empty')
+
+        call store%delete('a/x', stat)
+        call assert_equal(stat, ZARR_OK, label // ': delete')
+        call check(.not. store%exists('a/x'), label // ': deleted key is gone')
+        call store%delete('a/x', stat)
+        call assert_equal(stat, ZARR_OK, label // ': deleting again is fine')
+
+        call store%delete_prefix('a/b', stat)
+        call assert_equal(stat, ZARR_OK, label // ': delete a prefix')
+        call check(.not. store%exists('a/b/c') .and. .not. store%exists('a/b/d'), label // ': keys below are gone')
+        call check(store%exists('a/y/z'), label // ': other keys stay')
+        call store%delete_prefix('', stat)
+        call store%list_dir('', keys, prefixes, stat)
+        call check(size(keys) + size(prefixes) == 0, label // ': delete everything')
+        call check(len(store%describe('k')) > 0, label // ': describe')
+    end subroutine common_behaviour
+
+    !> Memory store: sharing between copies, size, growth, destroy.
+    subroutine memory_only()
+        type(zarr_memory_store) :: a, b, never
+        integer(int8), allocatable :: v(:)
+        type(zarr_string), allocatable :: keys(:), prefixes(:)
+        character(len=:), allocatable :: msg
+        character(len=12) :: key
+        integer :: i, stat
+        logical :: ok
+
+        a = zarr_memory_store()
+        b = a
+        call b%set('k', bytes(2), stat)
+        call a%get('k', v, stat)
+        call assert_equal(v, bytes(2), 'memory: copies share their data')
+        call assert_equal(a%size(), 1, 'memory: size')
+
+        do i = 1, 2000                       ! enough to grow the table several times
+            write(key, '(a,i0)') 'many/', i
+            call a%set(trim(key), [int(mod(i, 100), int8)], stat)
+        end do
+        call assert_equal(a%size(), 2001, 'memory: 2001 keys')
+        ok = .true.
+        do i = 1, 2000
+            write(key, '(a,i0)') 'many/', i
+            call a%get(trim(key), v, stat)
+            ok = ok .and. stat == ZARR_OK .and. v(1) == int(mod(i, 100), int8)
+        end do
+        call check(ok, 'memory: every key found after growing')
+        call a%list_dir('many', keys, prefixes, stat)
+        call assert_equal(size(keys), 2000, 'memory: list 2000 keys')
+        call a%delete_prefix('many', stat)
+        call assert_equal(a%size(), 1, 'memory: delete_prefix removes them')
+        call a%destroy()
+        call assert_equal(a%size(), 0, 'memory: destroyed')
+
+        call never%set('k', bytes(1), stat, msg)
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'memory: a store never created refuses set')
+        call check(index(msg, 'zarr_memory_store()') > 0, 'memory: message says how to create one')
+        call never%get('k', v, stat)
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'memory: ... and get')
+        call never%delete('k', stat)
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'memory: ... and delete')
+        call never%list_dir('', keys, prefixes, stat)
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'memory: ... and list_dir')
+        call never%delete_prefix('', stat)
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'memory: ... and delete_prefix')
+        call check(.not. never%exists('k'), 'memory: ... and has no keys')
+        call check(index(never%describe('k'), 'never created') > 0, 'memory: describe says so')
+    end subroutine memory_only
+
+    !> Directory store: files on disk, trailing separators, partial files.
+    subroutine directory_only()
+        type(zarr_directory_store) :: s
+        integer(int8), allocatable :: v(:)
+        type(zarr_string), allocatable :: keys(:), prefixes(:)
+        integer :: stat, unit
+
+        s = zarr_directory_store(scratch // '/files///')
+        call s%set('x/y', bytes(4), stat)
+        call check(file_exists(scratch // '/files/x/y'), 'directory: the key is a file')
+        call read_file_bytes(scratch // '/files/x/y', v)
+        call assert_equal(v, bytes(4), 'directory: with the value')
+        call check(.not. file_exists(scratch // '/files/x/y.partial'), 'directory: no partial file left')
+        call assert_equal(s%describe('x/y'), '"' // scratch // '/files/x/y"', 'directory: describe')
+
+        ! A leftover partial file is not a key.
+        open(newunit=unit, file=scratch // '/files/x/z.partial', status='replace')
+        close(unit)
+        call s%list_dir('x', keys, prefixes, stat)
+        call assert_equal(joined(keys), 'y', 'directory: partial files are not listed')
+
+        call s%get('x', v, stat)
+        call assert_equal(stat, ZARR_ERR_NOT_FOUND, 'directory: a directory is not a key')
+        call s%delete('x', stat)
+        call assert_equal(stat, ZARR_OK, 'directory: deleting a directory key does nothing')
+        call check(zarr_is_directory(scratch // '/files/x'), 'directory: ... and leaves it')
+
+        ! A store whose directory cannot be created: its root is a file.
+        s = zarr_directory_store('fpm.toml')
+        call s%set('k', bytes(1), stat)
+        call assert_equal(stat, ZARR_ERR_IO, 'directory: writing where no directory can be made')
+
+        s = zarr_directory_store('')
+        call assert_equal(s%describe('k'), '"k"', 'directory: empty root is the current directory')
+        s = zarr_directory_store('/')
+        call assert_equal(s%describe('k'), '"/k"', 'directory: root /')
+    end subroutine directory_only
+
+    !> Listing and deleting directories.
+    subroutine os_layer()
+        type(zarr_string), allocatable :: names(:)
+        character(len=:), allocatable :: msg
+        integer :: stat, unit
+
+        call check(zarr_is_directory('.'), 'os: . is a directory')
+        call check(.not. zarr_is_directory('fpm.toml'), 'os: a file is not a directory')
+        call check(.not. zarr_is_directory(scratch // '/none'), 'os: a missing path is not a directory')
+
+        call zarr_list_directory('test/data/v3/int32_uncompressed.zarr', names, stat)
+        call assert_equal(stat, ZARR_OK, 'os: list a fixture')
+        call zarr_sort_strings(names)
+        call assert_equal(joined(names), 'c,zarr.json', 'os: its entries, without . and ..')
+
+        call zarr_list_directory('test/data/v3', names, stat)
+        call check(stat == ZARR_OK .and. size(names) > 40, 'os: a long listing')
+        call check(any([(names(unit)%s == 'rank3.zarr', unit = 1, size(names))]), 'os: ... with every entry')
+
+        call zarr_list_directory(scratch // '/none', names, stat, msg)
+        call assert_equal(stat, ZARR_ERR_NOT_FOUND, 'os: listing a missing directory')
+        call check(index(msg, 'none') > 0, 'os: message names it')
+
+        call zarr_remove_tree(scratch // '/none', stat)
+        call assert_equal(stat, ZARR_OK, 'os: removing a missing path is fine')
+        open(newunit=unit, file=scratch // '/lone', status='replace')
+        close(unit)
+        call zarr_remove_tree(scratch // '/lone', stat)
+        call check(stat == ZARR_OK .and. .not. file_exists(scratch // '/lone'), 'os: remove a single file')
+    end subroutine os_layer
+
+    !> Key helpers of zarr_store_base.
+    subroutine key_helpers()
+        integer(int64) :: first, last
+        call assert_equal(zarr_key_join('', 'b'), 'b', 'join: empty first')
+        call assert_equal(zarr_key_join('a', ''), 'a', 'join: empty second')
+        call assert_equal(zarr_key_join('a', 'b/c'), 'a/b/c', 'join')
+        call assert_equal(zarr_key_parent('a/b/c'), 'a/b', 'parent')
+        call assert_equal(zarr_key_parent('a'), '', 'parent of a top-level key')
+        call zarr_byte_range(10_int64, 3_int64, 4_int64, first, last)
+        call check(first == 3 .and. last == 7, 'byte range')
+        call assert_equal(zarr_bytes_to_text(zarr_text_to_bytes('héllo')), 'héllo', 'text and bytes round trip')
+        call assert_equal(zarr_text_to_bytes('A~'), [65_int8, 126_int8], 'text to bytes')
+    end subroutine key_helpers
+
+end program test_store
