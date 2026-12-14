@@ -8,7 +8,7 @@ module zarr_assert
     integer, save :: n_checks = 0
     integer, save :: n_failed = 0
 
-    public :: check, assert_summary, assert_equal, read_file_bytes, hex
+    public :: check, assert_summary, assert_equal, read_file_bytes, read_file_text, file_exists, hex
 
     interface assert_equal
         module procedure eq_int32, eq_int64, eq_bytes, eq_string, eq_logical
@@ -97,6 +97,21 @@ contains
         if (n > 0) read(u) b
         close(u)
     end subroutine read_file_bytes
+
+    !> Whole file as a string. Stops the test program if it cannot be opened.
+    function read_file_text(path) result(s)
+        character(len=*), intent(in) :: path
+        character(len=:), allocatable :: s
+        integer(int8), allocatable :: b(:)
+        call read_file_bytes(path, b)
+        allocate(character(len=size(b)) :: s)
+        if (size(b) > 0) s = transfer(b, s)
+    end function read_file_text
+
+    logical function file_exists(path)
+        character(len=*), intent(in) :: path
+        inquire(file=path, exist=file_exists)
+    end function file_exists
 
     subroutine assert_summary()
         write(*, '(i0,a,i0,a)') n_checks - n_failed, ' of ', n_checks, ' checks passed'

@@ -1,59 +1,324 @@
-"""Write the Zarr fixtures in test/data with zarr-python.
+"""Write the Zarr fixtures in test/data with zarr-python, and test/data/index.json.
 
 Usage: python -I scripts/make_test_data.py test/data
 
-Every fixture is listed in FIXTURES. Values follow a formula of the element's
-position, so the Fortran tests compute what to expect instead of storing it:
-element i (0-based, C order over the Zarr shape) holds i + 1, cast to the
-array's data type. Nothing is ever equal to the fill value (0), so every chunk
-is written.
+Arrays are written as v3 stores under test/data/v3/ and v2 stores under
+test/data/v2/. Their values follow a formula of the element's position, so the
+Fortran tests compute what to expect instead of storing it. For element i
+(0-based, C order over the Zarr shape):
 
-The output directories v2/ and v3/ are deleted and written again, so the
+    bool                  (i + 1) is odd, i.e. True, False, True, ...
+    complex               (i + 1) - (i + 1)j
+    every other type      i + 1, cast to the array's data type
+
+index.json records, for every node, what zarr-python itself understood from
+the metadata (shape, chunks, data type, fill value, attributes, ...) and which
+chunk keys exist in the store, so the Fortran tests are driven by it. Values
+never equal the fill value except in bool arrays, so every chunk is stored
+except all-False bool chunks (zarr-python does not write chunks that equal
+the fill value). Fixtures
+that zarr-fortran must reject carry "expect_error".
+
+The output directories and index.json are deleted and written again, so the
 fixtures always match this script exactly (CI checks with `git diff`).
 """
 
+import json
 import shutil
 import sys
 from pathlib import Path
 
+import numcodecs
 import numpy as np
 import zarr
+from zarr.codecs import (
+    BloscCodec,
+    BytesCodec,
+    Crc32cCodec,
+    GzipCodec,
+    TransposeCodec,
+    ZstdCodec,
+)
 from zarr.storage import LocalStore
 
-# name, format, shape (Zarr order), chunks, dtype, compressors
-FIXTURES = [
-    ("int32_uncompressed", 3, (5, 7), (2, 3), "<i4", None),
+ROOT: Path
+INDEX = []
+
+CORE_TYPES = [
+    "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
+    "float16", "float32", "float64", "complex64", "complex128",
 ]
+
+V2_TYPESTR = {
+    "bool": "|b1", "int8": "|i1", "int16": "<i2", "int32": "<i4", "int64": "<i8",
+    "uint8": "|u1", "uint16": "<u2", "uint32": "<u4", "uint64": "<u8",
+    "float16": "<f2", "float32": "<f4", "float64": "<f8",
+    "complex64": "<c8", "complex128": "<c16",
+}
+
+METADATA_FILES = {"zarr.json", ".zarray", ".zgroup", ".zattrs", ".zmetadata"}
 
 
 def values(shape, dtype):
-    n = int(np.prod(shape))
-    return (np.arange(n, dtype=np.int64) + 1).astype(dtype).reshape(shape)
+    """The fixture formula (see the module docstring)."""
+    dtype = np.dtype(dtype)
+    n = int(np.prod(shape, dtype=np.int64))
+    k = np.arange(n, dtype=np.int64) + 1
+    if dtype.kind == "b":
+        v = (k % 2) == 1
+    elif dtype.kind == "c":
+        v = k - 1j * k
+    else:
+        v = k
+    return v.astype(dtype).reshape(shape)
 
 
-def write(root: Path, name, zarr_format, shape, chunks, dtype, compressors):
-    path = root / f"v{zarr_format}" / f"{name}.zarr"
-    array = zarr.create_array(
-        store=LocalStore(path),
-        shape=shape,
-        chunks=chunks,
-        dtype=dtype,
-        compressors=compressors,
-        fill_value=0,
-        zarr_format=zarr_format,
-    )
-    array[...] = values(shape, dtype)
+def fill_hex(fill, dtype):
+    """Fill value as hex of its little-endian bytes, or None for v2's null."""
+    if fill is None:
+        return None
+    dtype = np.dtype(dtype).newbyteorder("<") if np.dtype(dtype).itemsize > 1 else np.dtype(dtype)
+    return np.array([fill], dtype=dtype).tobytes().hex()
+
+
+def chunk_keys(path):
+    keys = [p.relative_to(path).as_posix() for p in path.rglob("*")
+            if p.is_file() and p.name not in METADATA_FILES]
+    return sorted(keys)
+
+
+def rel(path):
+    return path.relative_to(ROOT).as_posix()
+
+
+def array(fmt, name, shape, chunks, dtype, *, fill=0, index_extra=None, **kwargs):
+    """Write one array fixture filled with the formula, and index it."""
+    path = ROOT / f"v{fmt}" / f"{name}.zarr"
+    a = zarr.create_array(store=LocalStore(path), shape=shape, chunks=chunks, dtype=dtype,
+                          fill_value=fill, zarr_format=fmt, **kwargs)
+    if a.size > 0:
+        a[...] = values(shape, a.dtype)
+    add_array_entry(path, a, index_extra)
+    return path
+
+
+def add_array_entry(path, a, extra=None):
+    meta = a.metadata
+    entry = {
+        "path": rel(path),
+        "zarr_format": meta.zarr_format,
+        "node_type": "array",
+        "shape": list(a.shape),
+        # The chunk grid as the metadata gives it: for a sharded array these are
+        # the shards (the inner chunks are in the sharding codec).
+        "chunks": list(meta.chunk_grid.chunk_shape if meta.zarr_format == 3 else meta.chunks),
+        "data_type": canonical_type(a.dtype),
+        "fill_value_hex": fill_hex(meta.fill_value, a.dtype),
+        "attributes": dict(a.attrs),
+        "chunk_keys": chunk_keys(path),
+    }
+    if meta.zarr_format == 3:
+        entry["dimension_names"] = list(meta.dimension_names) if meta.dimension_names else None
+    else:
+        entry["typestr"] = json.loads((path / ".zarray").read_text())["dtype"]
+        entry["order"] = meta.order
+        dims = entry["attributes"].pop("_ARRAY_DIMENSIONS", None)
+        entry["dimension_names"] = dims
+    if extra:
+        entry.update(extra)
+    INDEX.append(entry)
+
+
+def canonical_type(dtype):
+    dtype = np.dtype(dtype)
+    return {"b": "bool"}.get(dtype.kind, dtype.newbyteorder("=").name)
+
+
+def group(fmt, name, attributes=None):
+    path = ROOT / f"v{fmt}" / f"{name}.zarr"
+    g = zarr.open_group(LocalStore(path), mode="w", zarr_format=fmt, attributes=attributes or {})
+    return g, path
+
+
+def add_group_entry(path, g, members):
+    INDEX.append({
+        "path": rel(path),
+        "zarr_format": g.metadata.zarr_format,
+        "node_type": "group",
+        "attributes": dict(g.attrs),
+        "members": sorted(members),
+    })
+
+
+def edit_json(path, change):
+    data = json.loads(path.read_text())
+    change(data)
+    path.write_text(json.dumps(data, indent=2))
+
+
+def metadata_only(fmt, name, shape, chunks, dtype, change, expect=None):
+    """An uncompressed array whose zarr.json is then edited by `change`."""
+    path = array(fmt, name, shape, chunks, dtype, compressors=None)
+    edit_json(path / "zarr.json", change)
+    if expect is not None:
+        INDEX[-1].update(expect)
+
+
+def v3_fixtures():
+    # The Phase 0 fixture: edge chunks in both dimensions.
+    array(3, "int32_uncompressed", (5, 7), (2, 3), "int32", compressors=None)
+
+    for t in CORE_TYPES:
+        if t != "int32":
+            array(3, f"dtype_{t}", (4, 5), (3, 2), t, compressors=None)
+
+    array(3, "big_endian", (6,), (4,), "int32", compressors=None, serializer=BytesCodec(endian="big"))
+
+    # Fill values in their different JSON forms.
+    array(3, "fill_nan", (3, 4), (2, 2), "float32", fill=float("nan"), compressors=None)
+    array(3, "fill_inf", (3, 4), (2, 2), "float64", fill=float("inf"), compressors=None)
+    array(3, "fill_neg_inf", (3, 4), (2, 2), "float16", fill=float("-inf"), compressors=None)
+    array(3, "fill_neg_zero", (3, 4), (2, 2), "float64", fill=-0.0, compressors=None)
+    array(3, "fill_tenth", (3, 4), (2, 2), "float64", fill=0.1, compressors=None)
+    array(3, "fill_complex", (3, 4), (2, 2), "complex64", fill=1.5 - 2j, compressors=None)
+    array(3, "fill_bool_true", (3, 4), (2, 2), "bool", fill=True, compressors=None)
+    array(3, "fill_int64_min", (3, 4), (2, 2), "int64", fill=-2**63, compressors=None)
+    array(3, "fill_int8_min", (3, 4), (2, 2), "int8", fill=-128, compressors=None)
+    array(3, "fill_uint64_large", (3, 4), (2, 2), "uint64", fill=2**63 - 1, compressors=None)
+    array(3, "fill_uint64_max", (3, 4), (2, 2), "uint64", fill=2**64 - 1, compressors=None,
+          index_extra={"expect_error": "unsupported"})
+    metadata_only(3, "fill_hex_nan", (3, 4), (2, 2), "float32",
+                  lambda m: m.update(fill_value="0x7fc00001"),
+                  {"fill_value_hex": "0100c07f"})
+
+    # Geometry.
+    array(3, "zero_d", (), (), "float64", compressors=None)
+    array(3, "zero_length", (0, 3), (2, 2), "int16", compressors=None)
+    array(3, "single_element_chunks", (2, 3), (1, 1), "uint8", compressors=None)
+
+    # Names and attributes.
+    array(3, "dimension_names", (2, 3), (2, 2), "int16", compressors=None, dimension_names=["y", None])
+    array(3, "attributes", (2, 3), (2, 2), "int16", compressors=None, dimension_names=["y", "x"],
+          attributes={"title": "fixture", "n": 3, "list": [1, 2.5, "x"],
+                      "nested": {"a": None, "b": True}, "big": 2**62})
+
+    # Chunk key encodings.
+    array(3, "key_default_dot", (3, 4), (2, 2), "int16", compressors=None,
+          chunk_key_encoding={"name": "default", "separator": "."})
+    array(3, "key_v2_dot", (3, 4), (2, 2), "int16", compressors=None,
+          chunk_key_encoding={"name": "v2", "separator": "."})
+    array(3, "key_v2_slash", (3, 4), (2, 2), "int16", compressors=None,
+          chunk_key_encoding={"name": "v2", "separator": "/"})
+    array(3, "key_v2_zero_d", (), (), "int16", compressors=None,
+          chunk_key_encoding={"name": "v2", "separator": "."})
+
+    # Codecs (metadata in Phase 1; the data is read from Phase 3 on).
+    array(3, "codec_zstd", (10, 10), (4, 4), "float64")  # zarr-python's default
+    array(3, "codec_gzip", (10, 10), (4, 4), "int32", compressors=GzipCodec(level=5))
+    array(3, "codec_blosc_lz4", (10, 10), (4, 4), "float32",
+          compressors=BloscCodec(cname="lz4", clevel=5, shuffle="shuffle"))
+    array(3, "codec_blosc_zstd_bitshuffle", (10, 10), (4, 4), "int16",
+          compressors=BloscCodec(cname="zstd", clevel=3, shuffle="bitshuffle"))
+    array(3, "codec_crc32c", (10, 10), (4, 4), "int32", compressors=[ZstdCodec(level=1), Crc32cCodec()])
+    array(3, "codec_transpose", (6, 5), (4, 3), "int32", filters=[TransposeCodec(order=(1, 0))],
+          compressors=None)
+    array(3, "sharding", (8, 8), (2, 2), "int32", shards=(4, 4))
+
+    # Extension fields: ignored when must_understand is false, rejected otherwise.
+    metadata_only(3, "ext_must_understand_false", (2, 2), (2, 2), "int16",
+                  lambda m: m.update(my_extension={"must_understand": False, "value": [1, 2]}))
+    metadata_only(3, "ext_unknown", (2, 2), (2, 2), "int16",
+                  lambda m: m.update(my_extension={"value": 1}),
+                  {"expect_error": "unsupported"})
+    metadata_only(3, "ext_must_understand_true", (2, 2), (2, 2), "int16",
+                  lambda m: m.update(my_extension={"must_understand": True}),
+                  {"expect_error": "unsupported"})
+    metadata_only(3, "ext_irregular_grid", (2, 2), (2, 2), "int16",
+                  lambda m: m.update(chunk_grid={"name": "rectilinear", "configuration": {}}),
+                  {"expect_error": "unsupported"})
+
+    # A hierarchy.
+    g, path = group(3, "group", {"title": "root", "version": 1})
+    a = g.create_array("a", shape=(4,), chunks=(2,), dtype="int32", fill_value=0, compressors=None)
+    a[...] = values(a.shape, a.dtype)
+    sub = g.create_group("sub", attributes={"level": 2})
+    b = sub.create_array("b", shape=(2, 2), chunks=(2, 2), dtype="float32", fill_value=0,
+                         compressors=None, dimension_names=["y", "x"])
+    b[...] = values(b.shape, b.dtype)
+    add_group_entry(path, g, ["a", "sub"])
+    add_array_entry(path / "a", a)
+    add_group_entry(path / "sub", sub, ["b"])
+    add_array_entry(path / "sub" / "b", b)
+
+
+def v2_fixtures():
+    for t in CORE_TYPES:
+        array(2, f"dtype_{t}", (4, 5), (3, 2), V2_TYPESTR[t], compressors=None)
+
+    array(2, "big_endian", (6,), (4,), ">f8", compressors=None)
+    array(2, "order_f", (3, 4), (2, 3), "<i4", order="F", compressors=None)
+    array(2, "order_f_big_endian", (3, 4), (2, 2), ">i2", fill=-1, order="F", compressors=None)
+
+    array(2, "fill_nan", (3, 4), (2, 2), "<f4", fill=float("nan"), compressors=None)
+    array(2, "fill_neg_inf", (3, 4), (2, 2), "<f8", fill=float("-inf"), compressors=None)
+    array(2, "fill_null", (3, 4), (2, 2), "<i4", fill=None, compressors=None)
+    array(2, "fill_complex", (3, 4), (2, 2), "<c16", fill=1.5 - 2j, compressors=None)
+    array(2, "fill_tenth", (3, 4), (2, 2), "<f8", fill=0.1, compressors=None)
+
+    array(2, "zero_d", (), (), "<f8", compressors=None)
+    array(2, "zero_length", (0, 3), (2, 2), "<i2", compressors=None)
+    array(2, "dimension_separator_slash", (3, 4), (2, 2), "<i2", compressors=None,
+          chunk_key_encoding={"name": "v2", "separator": "/"})
+    array(2, "attributes", (2, 3), (2, 2), "<i2", compressors=None,
+          attributes={"_ARRAY_DIMENSIONS": ["y", "x"], "title": "fixture", "list": [1, 2.5, "x"]})
+
+    array(2, "codec_blosc_lz4", (10, 10), (4, 4), "<f4")  # zarr-python's default for v2
+    array(2, "codec_zlib", (10, 10), (4, 4), "<i4", compressors=numcodecs.Zlib(level=5))
+    array(2, "codec_gzip", (10, 10), (4, 4), "<i4", compressors=numcodecs.GZip(level=5))
+    array(2, "codec_zstd", (10, 10), (4, 4), "<f8", compressors=numcodecs.Zstd(level=3))
+    array(2, "codec_delta_filter", (10, 10), (4, 4), "<i4",
+          filters=[numcodecs.Delta(dtype="<i4")], compressors=numcodecs.Zlib(level=1))
+
+    g, path = group(2, "group", {"title": "root"})
+    a = g.create_array("a", shape=(4,), chunks=(2,), dtype="<i4", fill_value=0, compressors=None)
+    a[...] = values(a.shape, a.dtype)
+    sub = g.create_group("sub", attributes={"level": 2})
+    b = sub.create_array("b", shape=(2, 2), chunks=(2, 2), dtype="<f4", fill_value=0,
+                         compressors=None, attributes={"_ARRAY_DIMENSIONS": ["y", "x"]})
+    b[...] = values(b.shape, b.dtype)
+    add_group_entry(path, g, ["a", "sub"])
+    add_array_entry(path / "a", a)
+    add_group_entry(path / "sub", sub, ["b"])
+    add_array_entry(path / "sub" / "b", b)
+
+
+def zero_gzip_mtime():
+    """gzip headers carry the time of writing (MTIME, bytes 4-7); set it to 0
+    ("not available", still valid gzip) so the fixtures are reproducible."""
+    for path in ROOT.rglob("*"):
+        if path.is_file() and path.name not in METADATA_FILES:
+            data = bytearray(path.read_bytes())
+            if data[:3] == b"\x1f\x8b\x08":
+                data[4:8] = bytes(4)
+                path.write_bytes(bytes(data))
 
 
 def main():
+    global ROOT
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    root = Path(sys.argv[1])
+    ROOT = Path(sys.argv[1])
     for version in ("v2", "v3"):
-        shutil.rmtree(root / version, ignore_errors=True)
-    for fixture in FIXTURES:
-        write(root, *fixture)
-    print(f"wrote {len(FIXTURES)} fixtures with zarr-python {zarr.__version__} into {root}")
+        shutil.rmtree(ROOT / version, ignore_errors=True)
+    v3_fixtures()
+    v2_fixtures()
+    zero_gzip_mtime()
+    INDEX.sort(key=lambda e: e["path"])
+    (ROOT / "index.json").write_text(json.dumps({
+        "generator": f"zarr-python {zarr.__version__}, numcodecs {numcodecs.__version__}",
+        "nodes": INDEX,
+    }, indent=2) + "\n")
+    print(f"wrote {len(INDEX)} nodes with zarr-python {zarr.__version__} into {ROOT}")
 
 
 if __name__ == "__main__":

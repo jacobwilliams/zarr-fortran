@@ -1,0 +1,12 @@
+{
+  "_ARRAY_DIMENSIONS": [
+    "y",
+    "x"
+  ],
+  "title": "fixture",
+  "list": [
+    1,
+    2.5,
+    "x"
+  ]
+}

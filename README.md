@@ -7,7 +7,7 @@
 
 A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for chunked, compressed N-dimensional arrays: read and write Zarr v2 and v3 arrays and groups from Fortran, with every codec written in Fortran and no C library.
 
-**Status:** early development. The toolchain, CI and test fixtures are in place; the library itself is not written yet. See [PLAN.md](PLAN.md).
+**Status:** early development. Metadata (v2 and v3 arrays and groups, every core data type and fill-value form) and chunk-grid geometry are done and tested against fixtures written by zarr-python; reading and writing array data comes next. See [PLAN.md](PLAN.md).
 
 ## Dependencies
 
@@ -35,9 +35,14 @@ Each compiler environment sets `FPM_FC`. fpm keeps builds for different compiler
 
 | Path | Contents |
 |---|---|
-| `src/` | the library (`use zarr`) |
+| `src/zarr_kinds.f90` | kinds, status codes, `zarr_error_message` |
+| `src/zarr_data_types.f90` | data types (v3 names, v2 typestrs), byte swapping, float16 conversion |
+| `src/zarr_json.f90` | json-fortran settings and fill values in JSON |
+| `src/zarr_meta.f90` | array and group metadata: one model for v2 and v3, parse and write |
+| `src/zarr_chunk_grid.f90` | chunk keys, selection checks, chunks a selection touches |
+| `src/zarr.f90` | umbrella module: `use zarr` |
 | `test/` | unit tests (`fpm test`) |
-| `test/data/` | fixtures written by zarr-python (`scripts/make_test_data.py`; committed, CI checks they are current) |
+| `test/data/` | fixtures written by zarr-python (`scripts/make_test_data.py`; committed, CI checks they are current); `index.json` records what zarr-python understood about each |
 | `scripts/` | development scripts (Python, run through pixi) |
 
 ## License
