@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.env }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Every toolchain comes from the pixi environment named in `env`.
+          - { os: ubuntu-latest,  env: default, coverage: true }
+          - { os: macos-latest,   env: default }
+          - { os: windows-latest, env: default }
+          - { os: ubuntu-latest,  env: ifx }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.80.0
+          environments: ${{ matrix.env }}${{ matrix.coverage && ' coverage' || '' }}
+          locked: true
+          cache: true
+
+      - name: Compiler version
+        run: pixi run -e ${{ matrix.env }} ${{ matrix.env == 'ifx' && 'ifx' || 'gfortran' }} --version
+
+      - name: Test (debug)
+        if: ${{ !matrix.coverage }}
+        run: pixi run -e ${{ matrix.env }} test
+
+      # Same debug build, instrumented; only src/ is reported.
+      - name: Test (debug, coverage)
+        if: matrix.coverage
+        run: pixi run -e coverage coverage-test
+
+      - name: Coverage report
+        if: matrix.coverage
+        run: pixi run -e coverage coverage-report
+
+      - name: Upload coverage to Codecov
+        if: matrix.coverage
+        uses: codecov/codecov-action@v5
+        with:
+          files: build/coverage.xml
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+      - name: Test (release)
+        run: pixi run -e ${{ matrix.env }} fpm test --profile release
+
+      - name: Test (runtime checks, -Werror)
+        if: matrix.env == 'default'
+        run: pixi run test-checked
+
+  generated:
+    name: fixtures are up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.80.0
+          environments: py
+          locked: true
+          cache: true
+      - name: Fixtures (zarr-python)
+        run: pixi run -e py test-data
+      - name: Nothing changed
+        run: |
+          git add --intent-to-add --all test/data
+          git diff --exit-code -- test/data
+
+  docs:
+    name: API reference (FORD)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push to gh-pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.80.0
+          environments: docs
+          locked: true
+          cache: true
+      - name: Build
+        run: pixi run -e docs docs
+      - name: Deploy to GitHub Pages
+        if: github.ref == 'refs/heads/master'
+        uses: JamesIves/github-pages-deploy-action@v4.7.3
+        with:
+          branch: gh-pages
+          folder: build/doc
+          single-commit: true

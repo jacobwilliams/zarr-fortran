@@ -1,0 +1,83 @@
+[workspace]
+authors = ["Jacob Williams <jacobwilliams@users.noreply.github.com>"]
+channels = ["conda-forge"]
+name = "zarr-fortran"
+platforms = ["osx-arm64", "linux-64", "osx-64", "win-64"]
+version = "0.1.0"
+
+# Shared by every environment.
+[dependencies]
+fpm = ">=0.14.0,<0.15"
+
+[tasks]
+build = { cmd = "fpm build", description = "Build the library" }
+test = { cmd = "fpm test", description = "Build and run the test suite" }
+
+# ---- compilers: each environment gets exactly one -------------------------
+
+[feature.gfortran.dependencies]
+gfortran = ">=16.2.0,<16.3"
+[feature.gfortran.activation.env]
+FPM_FC = "gfortran"
+
+[feature.gfortran.tasks]
+# fpm passes --flag to the dependencies too (so does a manifest feature), so the
+# three warnings json-fortran and zip-fortran 10.1.0/0.4.0 trigger are turned off;
+# everything else is an error in all of the code.
+test-checked = { cmd = "fpm test --flag '-g -O0 -fcheck=all -finit-real=snan -finit-integer=-77777 -ffpe-trap=invalid,zero,overflow -Wall -Wextra -Wno-compare-reals -Wno-do-subscript -Wno-intrinsic-shadow -Wno-maybe-uninitialized -Werror'", description = "Tests with gfortran runtime checks and warnings as errors" }
+
+[feature.flang]
+platforms = ["linux-64", "win-64"]   # conda-forge has no flang for macOS
+[feature.flang.dependencies]
+flang = "*"
+[feature.flang.activation.env]
+FPM_FC = "flang"
+
+[feature.ifx]
+platforms = ["linux-64"]
+[feature.ifx.dependencies]
+ifx_linux-64 = "*"
+[feature.ifx.activation.env]
+FPM_FC = "ifx"
+# ifx doesn't add a run path to the environment's Intel runtime (libimf.so etc.),
+# so executables couldn't find it when run.
+FPM_LDFLAGS = "-Wl,-rpath,$CONDA_PREFIX/lib"
+
+# ---- tooling --------------------------------------------------------------
+
+# Python is for development only: it writes the test fixtures with zarr-python
+# and checks Fortran-written stores. The library and its tests don't need it
+# (fixtures are committed).
+[feature.py.dependencies]
+python = "3.13.*"
+zarr = ">=3.1,<4"
+numcodecs = "*"
+numpy = "*"
+
+[feature.py.tasks]
+test-data = { cmd = "python -I scripts/make_test_data.py test/data", description = "Regenerate the fixtures in test/data with zarr-python" }
+
+[feature.docs.dependencies]
+ford = "*"
+
+[feature.docs.tasks]
+# `dot -c` registers graphviz's plugins, which a conda post-link script would
+# normally do (pixi doesn't run those); FORD needs them for its graphs.
+docs = { cmd = "dot -c && ford ford.md", description = "Build the API reference into build/doc (FORD)" }
+
+[feature.coverage.dependencies]
+gcovr = "*"
+
+[feature.coverage.tasks]
+# Line coverage of the library (src/ only, not tests) as Cobertura XML for Codecov.
+coverage-test = { cmd = "fpm test --profile debug --flag --coverage", description = "Run the tests (debug) with gcov instrumentation" }
+coverage-report = { cmd = "gcovr --root . --filter src/ --gcov-executable gcov --xml build/coverage.xml --print-summary", description = "Line coverage of src/ into build/coverage.xml" }
+coverage = { depends-on = ["coverage-test", "coverage-report"], description = "Instrumented tests, then build/coverage.xml" }
+
+[environments]
+default = ["gfortran"]
+flang = ["flang"]
+ifx = ["ifx"]
+py = ["gfortran", "py"]
+docs = ["gfortran", "docs"]
+coverage = ["gfortran", "coverage"]

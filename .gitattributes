@@ -1,0 +1,7 @@
+# SCM syntax highlighting & preventing 3-way merges
+pixi.lock merge=binary linguist-language=YAML linguist-generated=true -diff
+
+# Fixtures are byte-exact Zarr stores written by zarr-python: chunk files have
+# no extension, and neither they nor the JSON beside them may get line-ending
+# conversion on Windows checkouts.
+test/data/** binary

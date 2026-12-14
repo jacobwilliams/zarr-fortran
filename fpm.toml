@@ -1,0 +1,29 @@
+name = "zarr-fortran"
+version = "0.1.0"
+license = "BSD-3-Clause"
+author = "Jacob Williams"
+maintainer = "jacobwilliams@users.noreply.github.com"
+copyright = "Copyright 2026, Jacob Williams"
+description = "Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran"
+categories = ["io"]
+keywords = ["zarr", "array", "chunked", "compression", "zstd", "blosc"]
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = true
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+source-form = "free"
+
+[install]
+library = true
+
+[dependencies]
+# Metadata (zarr.json, .zarray, ...) and attributes.
+json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.1.0" }
+# DEFLATE and Zstandard codecs, CRC-32, ZIP stores, mkdir/rename.
+zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.4.0" }
+

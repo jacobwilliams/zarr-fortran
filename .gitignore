@@ -1,0 +1,12 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# fpm
+build/
+
+# Python
+__pycache__/
+
+# macOS
+.DS_Store

@@ -4,7 +4,7 @@ A pure modern Fortran (2018) implementation of [Zarr](https://zarr.dev), the chu
 
 ## Status (2026-12-14)
 
-- Not started. This document is the plan.
+- **Phase 0: done locally, except one item that needs a json-fortran release.** `pixi.toml` and `pixi.lock` (gfortran 16.2, fpm 0.14, zarr-python 3.4.2, ifx, flang, docs, coverage), `fpm.toml` with json-fortran 10.1.0 and zip-fortran 0.4.0, README, LICENSE, FORD config, CI workflow, assert module, and the first fixture (`test/data/v3/int32_uncompressed.zarr`, from `scripts/make_test_data.py`; deterministic). `test_skeleton` (20 checks) passes in debug, release and checked builds on macOS with gfortran 16. It covers json-fortran on `zarr.json`, the fixture's chunk bytes, and zstd through zip-fortran. CI has not run yet (no remote), so Linux, Windows and ifx are untested. Open: json-fortran needs an `int64` feature (see [Risks](#risks-and-mitigations)); until it is released, 10.1.0 is pinned as is.
 
 ## Goals
 
@@ -323,7 +323,8 @@ GitHub Actions with `prefix-dev/setup-pixi` (`locked: true`), as in protobuf-for
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| json-fortran's default integer kind is `int32` (`IK`, chosen by preprocessor macros when json-fortran is built) | Shapes, chunk offsets and `int64`/`uint64` fill values above 2³¹ cannot be read or written exactly | Resolve in Phase 0. Check whether a dependent fpm package can select the `INT64` build of json-fortran; if not, add what is needed to json-fortran (for example 64-bit integer getters, or access to the number's original text) and pin that release. Test with a shape above 2³¹ and `int64`/`uint64` extreme fill values. |
+| json-fortran's default integer kind is `int32` (`IK`, chosen by preprocessor macros when json-fortran is built) | Shapes, chunk offsets and `int64`/`uint64` fill values above 2³¹ cannot be read or written exactly | **Tested in Phase 0** (fpm 0.14, against a copy of json-fortran): fpm features work for dependencies. With `[features] int64.preprocess.cpp.macros = ["INT64"]` in json-fortran's `fpm.toml` and `json-fortran = { ..., features = ["int64"] }` here, `IK` is `int64`; every `int64` value, including -2⁶³, parses and prints back exactly, and reals print with 17 significant digits, so `float64` round-trips. Remaining gap: `uint64` values above 2⁶³−1 fail with the default strict integer checking, and become a lossy `real64` with `strict_integer_type_checking=.false.`. Plan: release json-fortran with the `int64` feature (needed before Phase 1). For `uint64` fill values above 2⁶³−1, either accept the limitation or add a way to get an integer's original text from json-fortran. |
+| fpm applies `--flag` (and manifest feature flags) to dependencies too | `-Werror` in the checked build fails on warnings in json-fortran and zip-fortran | `test-checked` turns off the three warnings they trigger (`do-subscript`, `intrinsic-shadow`, `maybe-uninitialized`); re-enable once fixed upstream. |
 | No unsigned integers in standard Fortran | `uint` data above the signed range appears negative | Bit-pattern semantics in the same-size kind (documented, as in protobuf-fortran), plus converting reads into a wider kind (Phase 5). |
 | Directory listing has no standard Fortran API, and `struct dirent` differs between Linux, macOS and Windows | Group membership and deletion without consolidated metadata | Confine it to `zarr_os.F90` with per-platform bindings, tested on all three CI platforms. Reading and writing arrays at known paths does not need listing. |
 | C-order Zarr vs column-major Fortran | Confusing API, or slow transposes | Reverse dimension order (netCDF-Fortran convention), documented prominently with examples that show zarr-python and Fortran side by side. |
@@ -345,6 +346,6 @@ GitHub Actions with `prefix-dev/setup-pixi` (`locked: true`), as in protobuf-for
 
 - Dimension order: reverse it as netCDF-Fortran does (proposed), or keep Zarr's order and transpose on every read and write?
 - Default format and codecs for new arrays: v3 with `bytes` + `zstd` (proposed, matching zarr-python 3), and which zstd level?
-- json-fortran 64-bit integers: selectable build or an upstream change (Phase 0)?
+- json-fortran 64-bit integers: add the `int64` fpm feature and release (proposed). And exact `uint64` above 2⁶³−1: accept as a limitation, or extend json-fortran?
 - Should gzip/zlib framing and LZ4 go into zip-fortran instead of here?
 - Package name for fpm and the umbrella module: `zarr-fortran` with `use zarr` (proposed)?
