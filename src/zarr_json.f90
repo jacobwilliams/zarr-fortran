@@ -13,6 +13,13 @@ module zarr_json
     implicit none
     private
 
+    ! json-fortran must be built with 64-bit integers (its `int64` fpm feature,
+    ! or -DINT64). If this line fails to compile ("Kind -1 not supported"),
+    ! json-fortran was built with smaller integers: a project that lists
+    ! json-fortran itself must ask for `features = ["int64"]` too.
+    integer(kind=merge(int64, -1, storage_size(0_json_IK) == 64)), parameter :: &
+        json_fortran_needs_int64 = 0
+
     public :: json_core, json_value, json_IK, json_RK, json_LK, json_CK
     public :: json_null, json_object, json_array, json_logical, json_integer, json_real, json_string
 

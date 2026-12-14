@@ -13,7 +13,7 @@ A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for
 
 Both are pure Fortran fpm packages, fetched by fpm:
 
-- [json-fortran](https://github.com/jacobwilliams/json-fortran): metadata and attributes.
+- [json-fortran](https://github.com/jacobwilliams/json-fortran): metadata and attributes, built with 64-bit integers (its `int64` fpm feature). If your project also lists json-fortran in its own `fpm.toml`, add `features = ["int64"]` there too; zarr-fortran will not compile otherwise.
 - [zip-fortran](https://github.com/jacobwilliams/zip-fortran): DEFLATE and Zstandard codecs, ZIP stores.
 
 ## Development
