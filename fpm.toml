@@ -28,3 +28,8 @@ json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag 
 # DEFLATE and Zstandard codecs, CRC-32, ZIP stores, mkdir/rename.
 zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.6.0" }
 
+# The benchmark program that scripts/bench.py runs (`pixi run -e py bench`).
+[[example]]
+name = "bench"
+source-dir = "bench"
+main = "bench.f90"

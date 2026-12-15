@@ -164,10 +164,10 @@ zarr-fortran/
 │   ├── gen_typed.py            ! writes src/zarr_array_typed.f90
 │   ├── interop.py              ! checks with zarr-python the stores example/interop_write writes
 │   ├── check_docs.py           ! every procedure and argument has a FORD comment
-│   └── bench.py                ! (Phase 6)
+│   └── bench.py                ! benchmark driver: times zarr-python and bench/bench.f90, writes doc/performance.md
 ├── example/                    ! quickstart (the README's), interop_write
-├── bench/
-└── doc/                        ! user guide, performance; ford.md configures the API reference
+├── bench/                      ! bench.f90: the Fortran side of the benchmark (an fpm example)
+└── doc/                        ! performance.md (generated); user guide to come; ford.md configures the API reference
 ```
 
 Groups and arrays share one module, `zarr_nodes`, because groups create arrays and both need the private parts of the common `zarr_node` type. Each node keeps its own copy of the store handle. A directory store is just its path. A memory store points to a shared table, so the copies all see the same data. Nodes are plain values, with no pointers for the user to manage.
@@ -408,7 +408,7 @@ As built:
 
 - Decode straight into the user's array when a chunk lies entirely inside the selection and needs no transposition; reuse chunk buffers instead of allocating per chunk; an optional cache of decoded chunks for repeated hyperslab reads.
 - Optional OpenMP parallelism over chunks for reading and writing (fpm `openmp` metapackage), off by default.
-- Benchmarks against zarr-python (and tensorstore if available) for read and write with each common codec: `pixi run -e bench bench`, results in `doc/performance.md`.
+- Benchmarks against zarr-python (and tensorstore if available) for read and write with each common codec: `pixi run -e py bench`, results in `doc/performance.md`. **Done** for zarr-python (`scripts/bench.py` and `bench/bench.f90`); tensorstore not yet.
 - Documentation: user guide, FORD API reference (published to GitHub Pages), runnable examples (run in CI), logo.
 - Coverage on Codecov; publish to the fpm registry.
 

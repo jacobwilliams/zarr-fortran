@@ -11,7 +11,7 @@
 
 A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for chunked, compressed N-dimensional arrays: read and write Zarr v2 and v3 arrays and groups from Fortran, with every codec written in Fortran and no C library.
 
-**Status:** early development. v2 and v3 arrays and groups can be read and written: every core data type, text and bytes (`string`, `U<n>`, `S<n>`, `V<n>`, bytes of any length), `datetime64`/`timedelta64`, both byte orders, reads and writes that convert between number kinds, v2 `order: "F"`, partial reads and writes, attributes, dimension names, with the codecs zarr-python uses (below), sharding, and consolidated metadata, in a directory, a ZIP archive or in memory. Groups list and delete their members. Data written by zarr-python reads correctly, and zarr-python reads what zarr-fortran writes. Remaining data types, documentation and performance are next. See [PLAN.md](PLAN.md).
+**Status:** early development. v2 and v3 arrays and groups can be read and written: every core data type, text and bytes (`string`, `U<n>`, `S<n>`, `V<n>`, bytes of any length), `datetime64`/`timedelta64`, both byte orders, reads and writes that convert between number kinds, v2 `order: "F"`, partial reads and writes, attributes, dimension names, with the codecs zarr-python uses (below), sharding, and consolidated metadata, in a directory, a ZIP archive or in memory. Groups list and delete their members. Data written by zarr-python reads correctly, and zarr-python reads what zarr-fortran writes. Remaining data types, documentation and performance are next. See [PLAN.md](PLAN.md), and [doc/performance.md](doc/performance.md) for speed against zarr-python.
 
 **Codecs**, all in Fortran, for reading and writing:
 
@@ -97,6 +97,7 @@ pixi run -e py interop         # Fortran writes stores, zarr-python checks them
 pixi run -e py check-docs      # every procedure and argument has a FORD comment
 pixi run -e docs docs          # API reference (FORD) into build/doc
 pixi run -e coverage coverage  # line coverage of src/ (build/coverage.xml)
+pixi run -e py bench           # benchmark against zarr-python (doc/performance.md)
 ```
 
 Each compiler environment sets `FPM_FC`. fpm keeps builds for different compilers and flags apart by itself (`build/<compiler>_<hash>`).
