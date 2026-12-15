@@ -12,7 +12,7 @@ module zarr_codec_numcodecs
     use zarr_data_types
     use zarr_meta, only: zarr_codec_spec
     use zarr_codec_base
-    use zarr_lz4, only: zarr_lz4_compress, zarr_lz4_decompress, zarr_lz4_bound
+    use zarr_lz4_block, only: zarr_lz4_compress, zarr_lz4_decompress, zarr_lz4_bound
     use zarr_shuffle, only: zarr_shuffle_bytes, zarr_unshuffle_bytes
     use zip_crc32, only: crc32_update
     implicit none

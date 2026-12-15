@@ -148,7 +148,7 @@ zarr-fortran/
 │   │   ├── zarr_codec_gzip.f90     ! gzip and zlib framing over zip-fortran DEFLATE; Adler-32
 │   │   ├── zarr_codec_zstd.f90     ! over zip-fortran
 │   │   ├── zarr_codec_crc32c.f90
-│   │   ├── zarr_codec_blosc.f90, zarr_lz4.f90, zarr_blosclz.f90, zarr_shuffle.f90
+│   │   ├── zarr_codec_blosc.f90, zarr_lz4_block.f90, zarr_blosclz.f90, zarr_shuffle.f90
 │   │   ├── zarr_codec_numcodecs.f90 ! delta, numcodecs lz4
 │   │   └── zarr_codec_sharding.f90 ! sharding_indexed (submodule of the pipeline module); Morton order
 │   ├── zarr_nodes.f90          ! zarr_node, zarr_group, zarr_array_core: open/create/delete, attributes,

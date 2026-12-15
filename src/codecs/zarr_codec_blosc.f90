@@ -15,7 +15,7 @@ module zarr_codec_blosc
     use zarr_meta, only: zarr_codec_spec
     use zarr_codec_base
     use zarr_shuffle
-    use zarr_lz4, only: zarr_lz4_compress, zarr_lz4_decompress
+    use zarr_lz4_block, only: zarr_lz4_compress, zarr_lz4_decompress
     use zarr_blosclz, only: zarr_blosclz_compress, zarr_blosclz_decompress
     use zarr_codec_gzip, only: zarr_zlib_compress, zarr_zlib_decompress
     use zarr_codec_zstd, only: zarr_zstd_compress, zarr_zstd_decompress

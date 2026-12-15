@@ -7,7 +7,7 @@
 !> 1..65535). The last sequence has literals only. The compressor keeps
 !> LZ4's end rules: the last 5 bytes are literals, and the last match starts
 !> at least 12 bytes before the end.
-module zarr_lz4
+module zarr_lz4_block
     use zarr_kinds, only: int8, int32, int64
     implicit none
     private
@@ -209,4 +209,4 @@ contains
         ok = op == n
     end subroutine zarr_lz4_decompress
 
-end module zarr_lz4
+end module zarr_lz4_block

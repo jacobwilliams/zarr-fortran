@@ -8,7 +8,7 @@ program test_codecs
     use zarr_codec_base
     use zarr_codec_crc32c, only: zarr_crc32c_update
     use zarr_codec_gzip, only: zarr_zlib_decompress, zarr_zlib_compress
-    use zarr_lz4, only: zarr_lz4_compress, zarr_lz4_decompress
+    use zarr_lz4_block, only: zarr_lz4_compress, zarr_lz4_decompress
     use zarr_blosclz, only: zarr_blosclz_compress, zarr_blosclz_decompress
     use zarr_shuffle
     use zarr_assert
