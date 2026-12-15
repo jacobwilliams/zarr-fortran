@@ -23,6 +23,7 @@ jobs:
           - { os: macos-latest,   env: default }
           - { os: windows-latest, env: default }
           - { os: ubuntu-latest,  env: ifx }
+          - { os: windows-latest, env: ifx }
     steps:
       - uses: actions/checkout@v7
 

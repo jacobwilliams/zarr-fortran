@@ -14,6 +14,7 @@ module zarr_store_directory
     type, extends(zarr_store), public :: zarr_directory_store
         private
         character(len=:), allocatable :: root
+        character(len=:), allocatable :: sep  !! `/` between the root and a key; empty for no root or `/`
     contains
         procedure :: get => dir_get
         procedure :: get_range => dir_get_range
@@ -49,29 +50,28 @@ contains
             n = n - 1
         end do
         store%root = root(1:n)
+        store%sep = '/'
+        if (n == 0 .or. store%root == '/') store%sep = ''
     end function new_directory_store
 
-    !> `root` and `key` are joined with a `/`.
-    pure logical function needs_slash(root, key)
-        character(len=*), intent(in) :: root  !! the store's directory
-        character(len=*), intent(in) :: key  !! key, relative to it
-        needs_slash = len(root) > 0 .and. len(key) > 0 .and. root /= '/'
-    end function needs_slash
+    !> 1 if `n` is positive, else 0.
+    pure integer function one_if_positive(n)
+        integer, intent(in) :: n  !! a length
+        one_if_positive = 0
+        if (n > 0) one_if_positive = 1
+    end function one_if_positive
 
     !> File name of `key`.
     pure function dir_file_path(self, key) result(path)
         class(zarr_directory_store), intent(in) :: self  !! the store
         character(len=*), intent(in) :: key  !! key, relative to the top of the store
-        ! A length known before the call, as chunks are read in parallel (see `zarr_itoa`)
-        character(len=len(self%root) + len(key) + merge(1, 0, needs_slash(self%root, key))) :: path
-        if (len(self%root) == 0) then
-            path = key
-        else if (len(key) == 0) then
+        ! A length known before the call, as chunks are read in parallel (see
+        ! `zarr_itoa`). No commas in it: FORD cannot parse them there.
+        character(len=len(self%root) + len(key) + len(self%sep) * one_if_positive(len(key))) :: path
+        if (len(key) == 0) then
             path = self%root
-        else if (self%root == '/') then
-            path = '/' // key
         else
-            path = self%root // '/' // key
+            path = self%root // self%sep // key
         end if
     end function dir_file_path
 

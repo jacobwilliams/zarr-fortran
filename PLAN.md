@@ -88,6 +88,8 @@ A pure modern Fortran (2018) implementation of [Zarr](https://zarr.dev), the chu
   - **Results** (Fortran's speed ÷ zarr-python's at the defaults, 10 cores): uncompressed 1.96 (write) and 2.92 (read); gzip 1.56 and 1.53; blosc-lz4 1.57 and 2.14; blosc-zstd 0.83 and 1.87; zstd 0.87 and 1.24. What is slower is zstd compression (and zstd decoding at one thread), most of which is spent in zip-fortran's Huffman coding.
   - **Fix found by the new tests:** a sharded array whose filters change the data type (for example `fixedscaleoffset` to `uint8`) failed to be created ("type float64 does not match the chunks (uint8)").
   - **Numbers:** 13,258 Fortran checks pass in checked and release builds. Line coverage of `src/` is 97.3%, functions 100%; `coverage-test` counts with `-fprofile-update=atomic`, as the counters are updated from several threads.
+  - **Windows with ifx:** `zarr_os` binds Microsoft's C runtime names on Windows (the `ZARR_WINDOWS` macro, set by an fpm feature); a pixi `ifx` environment for win-64 and a CI job. Making ifx build at all with OpenMP needed `LD_LIBRARY_PATH`, `FPM_CC`/`FPM_CXX` (Linux) for fpm's OpenMP check, and critical sections instead of `atomic` (ifx turns those into libatomic calls).
+  - **FORD:** a comma in a `character(len=...)` expression made FORD skip all of `zarr_store_directory`; the length is now written without one.
   - **Still to do:** documentation, the fpm registry, a chunk cache.
 
 ## Goals
@@ -154,7 +156,7 @@ zarr-fortran/
 │   ├── zarr_meta.f90           ! one internal model for array/group metadata; v2 and v3 parse/serialize
 │   ├── zarr_chunk_grid.f90     ! regular grid, selection -> chunk ranges, edge chunks, chunk key encodings
 │   ├── zarr_layout.f90         ! box copies between buffers, axis permutation (v2 order F, transpose codec)
-│   ├── zarr_os.f90             ! directory listing and deletion (bind(C) to libc; no preprocessor)
+│   ├── zarr_os.F90             ! directory listing and deletion (bind(C) to the C library; POSIX or Windows)
 │   ├── stores/
 │   │   ├── zarr_store_base.f90       ! abstract zarr_store, key helpers
 │   │   ├── zarr_store_directory.f90  ! local directory
@@ -200,7 +202,7 @@ Same pattern as protobuf-fortran: shared dependencies, one Fortran compiler per 
 | Environment | Adds | Used for |
 |---|---|---|
 | `default` | gfortran 16 | Everyday build and test |
-| `ifx` | `ifx_linux-64` (linux-64 only) | Intel compiler in CI |
+| `ifx` | `ifx_linux-64`, `ifx_win-64` (linux-64, win-64) | Intel compiler in CI |
 | `flang` | `flang` (linux-64, win-64) | Defined, deferred (not in CI) |
 | `py` | gfortran + Python, `zarr` (zarr-python 3), `numcodecs`, `numpy` | Fixtures, interop checks, `gen_typed.py` |
 | `docs` | `ford` | API reference |
@@ -449,7 +451,7 @@ As built:
 
 GitHub Actions with `prefix-dev/setup-pixi` (`locked: true`), as in protobuf-fortran:
 
-- **test** (matrix: `default` on ubuntu, macos, windows; `ifx` on ubuntu): `pixi run -e <env> test`, release profile tests, `test-checked` (gfortran), examples. The ubuntu `default` job also runs coverage and uploads to Codecov.
+- **test** (matrix: `default` on ubuntu, macos, windows; `ifx` on ubuntu and windows): `pixi run -e <env> test`, release profile tests, `test-checked` (gfortran), examples. The ubuntu `default` job also runs coverage and uploads to Codecov.
 - **interop** (ubuntu, `py`): `pixi run -e py interop`.
 - **generated** (ubuntu, `py`): `pixi run -e py test-data` and `pixi run -e py gen-typed`, then `git diff --exit-code`, so fixtures and the typed layer are never stale; then `check-docs`.
 - **docs** (ubuntu): FORD build; deploy to `gh-pages` from the default branch.
@@ -463,7 +465,7 @@ GitHub Actions with `prefix-dev/setup-pixi` (`locked: true`), as in protobuf-for
 | json-fortran's default integer kind is `int32` | Shapes, chunk offsets and `int64` fill values outside the `int32` range would not be exact | **Solved:** json-fortran 10.2.0 (first pinned to commit `7f59989`, before the release) has fpm features for its kind options, and is used with `features = ["int64"]`. Earlier, the dependency entry's `preprocess.cpp.macros = ["INT64"]` worked too, but fpm 0.14.0 then fetched json-fortran from git on every build (its `build/cache.toml` does not store `preprocess`, while its change check compares it), so builds needed the network; features are stored in the cache and fetched once. Every `int64` value, including -2⁶³, parses and prints back exactly; reals print with 17 significant digits, so `float64` round-trips. A compile-time check in `zarr_json` stops the build if json-fortran has smaller integers (for example when a project lists json-fortran itself without the feature: fpm builds one copy and the project's own entry wins), and `test_skeleton` checks the size too. Left over: a `uint64` fill value above 2⁶³−1 does not fit in `int64` (in practice only the 2⁶⁴−1 "no data" sentinel) and is reported as `ZARR_ERR_UNSUPPORTED`. |
 | fpm applies `--flag` (and manifest feature flags) to dependencies too | `-Werror` in the checked build fails on warnings in json-fortran and zip-fortran | `test-checked` turns off the three warnings they trigger (`do-subscript`, `intrinsic-shadow`, `maybe-uninitialized`); re-enable once fixed upstream. |
 | No unsigned integers in standard Fortran | `uint` data above the signed range appears negative | Bit-pattern semantics in the same-size kind (documented, as in protobuf-fortran), plus converting reads into a wider kind (Phase 5). |
-| Directory listing has no standard Fortran API, and `struct dirent` differs between Linux, macOS and Windows | Group membership and deletion without consolidated metadata | Confined to `zarr_os.f90`. The preprocessor cannot pick the layout, because gfortran defines no OS or CPU macros (checked on macOS: not even `__APPLE__` or `__aarch64__`). Instead, the first listing finds the offset (8, 19 or 21) at which `.` and `..` appear. Works on macOS arm64; Linux and Windows (MinGW's `opendir`) are untested until CI runs. flang on Windows (MSVC run-time, no `opendir`) would not link. Reading and writing arrays at known paths does not need listing. |
+| Directory listing has no standard Fortran API; the C functions differ between systems | Group membership and deletion without consolidated metadata | Confined to `zarr_os.F90`. POSIX systems use `opendir`/`readdir`; `struct dirent` differs between C libraries, and gfortran defines no OS or CPU macros (checked on macOS: not even `__APPLE__` or `__aarch64__`), so the first listing finds the offset (8, 19 or 21) at which `.` and `..` appear. Windows uses `_findfirst64`/`_findnext64`/`_findclose`, `_rmdir` and `_unlink`, which Microsoft's C runtime (ifx, flang) and MinGW's both have; Microsoft's has no `opendir`. The branch is chosen by `ZARR_WINDOWS`, which `fpm.toml` defines on Windows through an OS-specific feature in the `default` profile (applied when zarr-fortran is a dependency too; checked with macOS in its place). Writing `/` then `*` in the file would start a C comment for the preprocessor. The Windows branch passes the whole suite on macOS against a test double of those functions; on Windows only CI runs it. Reading and writing arrays at known paths does not need listing. |
 | C-order Zarr vs column-major Fortran | Confusing API, or slow transposes | Reverse dimension order (netCDF-Fortran convention), documented prominently with examples that show zarr-python and Fortran side by side. |
 | Blosc and LZ4 formats are specified mostly by their C implementations | Decoders that miss rare cases (split blocks, memcpy'd frames, bit shuffle with odd sizes) | **Done in Phase 3:** written from the c-blosc 1.x sources (block sizes, split rules, the BloscLZ stream ending in literals, bit shuffle only on multiples of 8 elements), with fixtures for each case from numcodecs and fuzz tests. Snappy is not supported. Blosc2 frames (zarr-python does not write them) are rejected by version. |
 | Specs and zarr-python defaults move (v3 extensions, consolidated metadata not in the spec yet, string types) | Stores written by newer zarr-python fail to open | zarr-python is pinned in `pixi.lock`; upgrades go through a dedicated PR that regenerates fixtures; unknown `must_understand` extensions fail with a clear `ZARR_ERR_UNSUPPORTED`. Consolidated metadata is written exactly as zarr-python 3.4.2 writes it (checked in `test_consolidated`). |

@@ -31,6 +31,15 @@ zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = 
 # how many threads; 1 turns it off).
 openmp = "*"
 
+# The C library's directory functions differ on Windows (src/zarr_os.F90 binds
+# _findfirst64 and others there, as ifx links Microsoft's C runtime, which has
+# no opendir). On by default, also when zarr-fortran is a dependency.
+[features]
+platform.windows.preprocess.cpp.macros = ["ZARR_WINDOWS"]
+
+[profiles]
+default = ["platform"]
+
 # The benchmark program that scripts/bench.py runs (`pixi run -e py bench`).
 [[example]]
 name = "bench"

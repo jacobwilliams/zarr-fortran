@@ -93,7 +93,7 @@ The whole toolchain (compilers, fpm, Python with zarr-python for the fixtures) c
 
 ```sh
 pixi run test                  # gfortran 16 (default environment)
-pixi run -e ifx test           # Intel ifx (linux-64 only)
+pixi run -e ifx test           # Intel ifx (linux-64, win-64)
 pixi run test-checked          # gfortran runtime checks, warnings as errors
 pixi run -e py test-data       # regenerate test/data with zarr-python
 pixi run -e py gen-typed       # regenerate src/zarr_array_typed.f90
@@ -110,7 +110,7 @@ With ifx's default flags, a few results can differ slightly from zarr-python's:
 - `-fp-model fast` can change values decoded by `fixedscaleoffset` in the last bit.
 - Without `-assume minus0`, a `-0.0` fill value is written as `0.0`.
 
-The tests compare these exactly, so the `ifx` environment sets `FPM_FFLAGS="-fp-model=precise -assume minus0"`.
+The tests compare these exactly, so the `ifx` environment sets `FPM_FFLAGS="-fp-model=precise -assume minus0"` (`/fp:precise /assume:minus0` on Windows).
 
 ## Layout
 
@@ -123,7 +123,7 @@ The tests compare these exactly, so the `ifx` environment sets `FPM_FFLAGS="-fp-
 | `src/zarr_meta.f90` | array and group metadata: one model for v2 and v3, parse and write |
 | `src/zarr_chunk_grid.f90` | chunk keys, selection checks, chunks a selection touches |
 | `src/zarr_layout.f90` | copying boxes between buffers, permuting axes |
-| `src/zarr_os.f90` | directory listing, creation and recursive deletion (C library, no preprocessor) |
+| `src/zarr_os.F90` | directory listing, creation and recursive deletion (C library: POSIX `opendir` and others, or on Windows `_findfirst64` and others, chosen by the `ZARR_WINDOWS` macro that `fpm.toml` sets) |
 | `src/stores/` | the abstract store; directory, memory and ZIP stores |
 | `src/codecs/` | the codec framework (`zarr_codec_base`), the pipeline and registry (`zarr_codec_pipeline`), each codec (sharding in the submodule `zarr_codec_sharding`; the numcodecs filters in `zarr_codec_numcodecs` and `zarr_codec_scale`; `vlen-utf8`/`vlen-bytes` in `zarr_codec_vlen`; zip-fortran's streams in `zarr_zip_io`), LZ4, BloscLZ and shuffles |
 | `src/zarr_nodes.f90` | groups and arrays: open, create, delete, attributes, consolidated metadata, the chunk-by-chunk byte engine (with ranged reads of shards) |
