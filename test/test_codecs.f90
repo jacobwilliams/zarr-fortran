@@ -384,6 +384,22 @@ contains
         call assert_equal(stat, want, 'config: ' // what)
     end subroutine bad_config
 
+    !> Like `bad_config`, for chunks of float64.
+    subroutine bad_config_float(name, config, fmt, want, what)
+        character(len=*), intent(in) :: name  !! codec name
+        character(len=*), intent(in) :: config  !! configuration
+        integer, intent(in) :: fmt  !! Zarr format
+        integer, intent(in) :: want  !! expected status
+        character(len=*), intent(in) :: what  !! check name
+        type(zarr_chunk_repr) :: repr
+        class(zarr_codec), allocatable :: codec
+        character(len=:), allocatable :: msg
+        integer :: stat
+        repr = repr_of('float64', 10)
+        call make(name, config, fmt, repr, codec, stat, msg)
+        call assert_equal(stat, want, 'config: ' // what)
+    end subroutine bad_config_float
+
     !> Invalid or unsupported configurations.
     subroutine test_config_errors()
         type(zarr_chunk_repr) :: repr
@@ -427,6 +443,8 @@ contains
         call bad_config('numcodecs.fixedscaleoffset', '{"scale": 1, "offset": 0, "astype": "|O"}', 3, &
             ZARR_ERR_UNSUPPORTED, 'fixedscaleoffset astype object')
         call bad_config('quantize', '{"digits": 2, "dtype": "<i4"}', 2, ZARR_ERR_METADATA, 'quantize of integers')
+        call bad_config_float('numcodecs.quantize', '{"digits": 2, "astype": "<f4"}', 3, ZARR_ERR_UNSUPPORTED, &
+            'quantize astype in v3')
         call bad_config('numcodecs.bitround', '{"keepbits": 3}', 3, ZARR_ERR_METADATA, 'bitround of integers')
         call bad_config('astype', '{"decode_dtype": "<i4"}', 2, ZARR_ERR_METADATA, 'astype without encode_dtype')
         call bad_config('astype', '{"encode_dtype": "<f4", "decode_dtype": "<f8"}', 2, ZARR_ERR_METADATA, &

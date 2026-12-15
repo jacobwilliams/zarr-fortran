@@ -466,7 +466,7 @@ contains
     ! -------------------------------------------------------------------------
 
     !> Read `digits`, `dtype` (default: the chunks' type) and `astype`
-    !> (default `dtype`); both float types.
+    !> (default `dtype`); both float types, and the same in v3.
     subroutine quantize_configure(self, cfg, repr, zarr_format, stat, errmsg)
         class(zarr_quantize_codec), intent(inout) :: self  !! the codec
         type(zarr_codec_config), intent(inout) :: cfg  !! its configuration
@@ -493,6 +493,12 @@ contains
         end if
         call check_input(self%name, self%dtype, repr, stat, errmsg)
         if (stat /= ZARR_OK) return
+        if (zarr_format == 3 .and. self%astype%item_size /= self%dtype%item_size) then
+            ! zarr-python's numcodecs.quantize keeps the chunk's type, so it
+            ! cannot read what such a codec writes
+            call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_UNSUPPORTED, 'astype other than dtype in v3')
+            return
+        end if
         repr%dtype = self%astype
     end subroutine quantize_configure
 

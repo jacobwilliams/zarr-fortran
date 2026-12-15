@@ -59,7 +59,7 @@ def check_store(path, fmt):
     check(attrs == {"title": "interop", "version": 3, "scale": 0.5, "flags": [1, 2, 3], "ok": True,
                     "nested": {"a": [1, None], "b": "x"}}, f"{tag}: group attributes {attrs}")
     members = sorted(k for k, _ in root.members())
-    check(members == sorted(TYPES + ["rank3", "scalar", "empty", "partial", "nested", "codecs"]
+    check(members == sorted(TYPES + ["rank3", "scalar", "empty", "partial", "nested", "codecs", "types", "filters"]
                             + (["sharded"] if fmt == 3 else [])),
           f"{tag}: members {members}")
 
@@ -104,6 +104,8 @@ def check_store(path, fmt):
     # Default codecs: zstd, as zarr-python's.
     check(compressor_names(root["int32"]) == ["zstd"], f"{tag}/int32: default compressor")
     check_codecs(root["codecs"], tag, fmt)
+    check_types(root["types"], tag)
+    check_filters(root["filters"], path / "filters", tag, fmt)
     if fmt == 3:
         check_sharded(root["sharded"], path / "sharded", tag)
     check_consolidated(str(path), root, tag, fmt)
@@ -185,6 +187,73 @@ def check_zip(path, fmt):
         check_consolidated(store, root, tag, fmt)
     finally:
         store.close()
+
+
+TEXT = ["", "a", "caf\u00e9", "x y", "\U0001f600", "tab\tz", "end", "\u00fc", "7", "q", "longer text here", "zz "]
+
+
+def check_types(g, tag):
+    """The `types` group: text, bytes, datetimes, float16, conversions."""
+    def same(name, want, dtype=None, fill=None):
+        a = g[name]
+        what = f"{tag}/types/{name}"
+        got = a[...]
+        if dtype is not None:
+            check(a.dtype == np.dtype(dtype), f"{what}: dtype {a.dtype}")
+        if fill is not None:
+            check(a.fill_value == fill, f"{what}: fill value {a.fill_value!r}")
+        got = got.tolist()
+        check(got == want, f"{what}: values {got!r}")
+
+    names = sorted(k for k, _ in g.members())
+    check(len(names) == 12, f"{tag}/types: members {names}")
+    same("string", [TEXT[0:4], TEXT[4:8], TEXT[8:12]])
+    check(g["string"].dtype.kind == "T", f"{tag}/types/string: a string array")
+    same("string_fill", ["fill", "x", "y", "fill", "fill"], fill="fill")
+    same("vlen_bytes", [b"", b"\x00\xff", b"abc", b"\x80"])
+    same("U5", ["a", "caf\u00e9", "abcde"], "<U5", "-")
+    same("S4", [b"ab", b"abcd", b""], "S4")
+    same("V2", [b"\x00\x01", b"zz"], "V2")
+    a = g["datetime"]
+    check(a.dtype == np.dtype("M8[10ms]"), f"{tag}/types/datetime: dtype {a.dtype}")
+    check(a[...].view("i8").tolist() == [0, 1, -5, -2**63], f"{tag}/types/datetime: values")
+    a = g["timedelta"]
+    check(a.dtype == np.dtype("m8[D]"), f"{tag}/types/timedelta: dtype {a.dtype}")
+    check(a[...].view("i8").tolist() == [1, -2, 400], f"{tag}/types/timedelta: values")
+    same("float16", np.array([1.5, -2, 65504, 0.1], dtype="f2").tolist(), "f2")
+    same("int16_from_int64", [1, -32768, 32767], "i2")
+    same("uint8_from_int32", [0, 200, 255], "u1")
+    same("float32_from_int16", [1.0, -2.0, 3.0], "f4")
+
+
+def check_filters(g, path, tag, fmt):
+    """The `filters` group: each array reads back as zarr-python's own
+    array with the same codecs and data, and its chunks are the same bytes."""
+    from zarr.storage import MemoryStore
+    x = (np.arange(100, dtype=np.float64) / 7 - 3).reshape(10, 10)
+    data = {"x": x, "abs": np.abs(x), "x32": x.astype("f4"),
+            "formula": values((10, 10), "int32"), "bool": values((10, 10), "bool")}
+    names = sorted(k for k, _ in g.members())
+    check(len(names) == 14, f"{tag}/filters: members {names}")
+    for name in names:
+        a = g[name]
+        what = f"{tag}/filters/{name}"
+        src = data[a.attrs["data"]]
+        store = MemoryStore()
+        ref = zarr.create_array(store, shape=a.shape, chunks=a.chunks, dtype=a.dtype, fill_value=a.fill_value,
+                                filters=a.filters, compressors=a.compressors, zarr_format=fmt)
+        ref[...] = src
+        try:
+            got = a[...]
+        except Exception as e:  # noqa: BLE001 - any failure to decode is the finding
+            check(False, f"{what}: zarr-python cannot read it: {e!r}")
+            continue
+        check(np.array_equal(got, ref[...]), f"{what}: values as zarr-python's")
+        files = {f.relative_to(path / name).as_posix(): f.read_bytes() for f in (path / name).rglob("*")
+                 if f.is_file() and f.name not in ("zarr.json", ".zarray", ".zattrs")}
+        theirs = {k: bytes(v.to_bytes()) for k, v in store._store_dict.items()
+                  if not k.endswith(("zarr.json", ".zarray", ".zattrs"))}
+        check(files == theirs, f"{what}: chunks as zarr-python writes them")
 
 
 def compressor_names(a):

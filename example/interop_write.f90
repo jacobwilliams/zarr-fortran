@@ -6,9 +6,12 @@
 !> attributes holding one array per core data type (float16 aside), arrays of
 !> rank 0 to 3, an empty array, a partly written one, and nested groups, all
 !> with the default codecs; and a group `codecs` with one array per codec and
-!> setting (each names its compressor in the attribute `codec`). The v3
-!> store also has a group `sharded` of sharded arrays. Both stores get
-!> consolidated metadata.
+!> setting (each names its compressor in the attribute `codec`); a group
+!> `types` of text, bytes, datetime, float16 and converted arrays; and a
+!> group `filters` with one array per numcodecs filter or checksum (its
+!> attribute `data` names the values it holds). The v3 store also has a
+!> group `sharded` of sharded arrays. Both stores get consolidated
+!> metadata.
 !>
 !> Also writes `<directory>/v2.zip` and `<directory>/v3.zip`: ZIP stores
 !> with consolidated metadata, an array `a` and an array `sub/b` (sharded in
@@ -136,10 +139,169 @@ contains
         call ok(stat, msg, 'nested array')
 
         call write_codecs(root, fmt)
+        call write_types(root)
+        call write_filters(root, fmt)
         if (fmt == 3) call write_sharded(root)
         call zarr_consolidate_metadata(path, stat, msg)
         call ok(stat, msg, 'consolidate ' // path)
     end subroutine write_store
+
+    !> Text, bytes, datetimes, float16 and converted numbers, in group
+    !> `types`; scripts/interop.py knows the values.
+    subroutine write_types(root)
+        type(zarr_group), intent(in) :: root  !! the root group
+        character(len=*), parameter :: e_acute = char(195) // char(169), u_uml = char(195) // char(188)
+        character(len=*), parameter :: smile = char(240) // char(159) // char(152) // char(128)
+        type(zarr_group) :: g
+        type(zarr_array) :: a
+        type(zarr_string) :: text(12)
+        character(len=:), allocatable :: msg
+        integer :: stat
+
+        text = [zarr_string(''), zarr_string('a'), zarr_string('caf' // e_acute), zarr_string('x y'), &
+                zarr_string(smile), zarr_string('tab' // char(9) // 'z'), zarr_string('end'), zarr_string(u_uml), &
+                zarr_string('7'), zarr_string('q'), zarr_string('longer text here'), zarr_string('zz ')]
+        call root%create_group('types', g, stat, msg)
+        call ok(stat, msg, 'types group')
+
+        ! strings of any length: Fortran shape (4, 3) is Zarr shape (3, 4)
+        call g%create_array('string', a, 'string', [4, 3], [3, 2], stat, msg)
+        call ok(stat, msg, 'create types/string')
+        call a%write_strings(text, stat, msg)
+        call ok(stat, msg, 'write types/string')
+        call g%create_array('string_fill', a, 'string', [5], [2], stat, msg, fill_value='fill', &
+                            compressors=zarr_no_codecs())
+        call ok(stat, msg, 'create types/string_fill')
+        call a%write_strings([zarr_string('x'), zarr_string('y')], stat, msg, start=[2_int64], count=[2_int64])
+        call ok(stat, msg, 'write types/string_fill')
+        call g%create_array('vlen_bytes', a, 'variable_length_bytes', [4], [3], stat, msg)
+        call ok(stat, msg, 'create types/vlen_bytes')
+        call a%write_strings([zarr_string(''), zarr_string(char(0) // char(255)), zarr_string('abc'), &
+                              zarr_string(char(128))], stat, msg)
+        call ok(stat, msg, 'write types/vlen_bytes')
+
+        ! fixed-length text and bytes, from character arrays
+        call g%create_array('U5', a, 'U5', [3], [2], stat, msg, fill_value='-')
+        call ok(stat, msg, 'create types/U5')
+        call a%write([character(len=8) :: 'a', 'caf' // e_acute, 'abcde'], stat, msg)
+        call ok(stat, msg, 'write types/U5')
+        call g%create_array('S4', a, 'S4', [3], [2], stat, msg)
+        call ok(stat, msg, 'create types/S4')
+        call a%write([character(len=4) :: 'ab', 'abcd', ''], stat, msg)
+        call ok(stat, msg, 'write types/S4')
+        call g%create_array('V2', a, 'V2', [2], [2], stat, msg)
+        call ok(stat, msg, 'create types/V2')
+        call a%write_strings([zarr_string(char(0) // char(1)), zarr_string('zz')], stat, msg)
+        call ok(stat, msg, 'write types/V2')
+
+        ! datetimes, the last one NaT
+        call g%create_array('datetime', a, 'datetime64[10ms]', [4], [3], stat, msg)
+        call ok(stat, msg, 'create types/datetime')
+        call a%write([0_int64, 1_int64, -5_int64, -huge(0_int64) - 1], stat, msg)
+        call ok(stat, msg, 'write types/datetime')
+        call g%create_array('timedelta', a, 'timedelta64[D]', [3], [2], stat, msg)
+        call ok(stat, msg, 'create types/timedelta')
+        call a%write([1_int32, -2_int32, 400_int32], stat, msg)
+        call ok(stat, msg, 'write types/timedelta')
+
+        ! converted numbers
+        call g%create_array('float16', a, 'float16', [4], [3], stat, msg)
+        call ok(stat, msg, 'create types/float16')
+        call a%write([1.5_real64, -2.0_real64, 65504.0_real64, 0.1_real64], stat, msg)
+        call ok(stat, msg, 'write types/float16')
+        call g%create_array('int16_from_int64', a, 'int16', [3], [2], stat, msg)
+        call ok(stat, msg, 'create types/int16_from_int64')
+        call a%write([1_int64, -32768_int64, 32767_int64], stat, msg)
+        call ok(stat, msg, 'write types/int16_from_int64')
+        call g%create_array('uint8_from_int32', a, 'uint8', [3], [2], stat, msg)
+        call ok(stat, msg, 'create types/uint8_from_int32')
+        call a%write([0_int32, 200_int32, 255_int32], stat, msg)
+        call ok(stat, msg, 'write types/uint8_from_int32')
+        call g%create_array('float32_from_int16', a, 'float32', [3], [2], stat, msg)
+        call ok(stat, msg, 'create types/float32_from_int16')
+        call a%write([1_int16, -2_int16, 3_int16], stat, msg)
+        call ok(stat, msg, 'write types/float32_from_int16')
+    end subroutine write_types
+
+    !> One array per numcodecs filter or checksum, in group `filters`, Fortran
+    !> shape (10, 10) and chunks (4, 4), uncompressed unless named. The
+    !> attribute `data` names the values (see `filter_values`).
+    subroutine write_filters(root, fmt)
+        type(zarr_group), intent(in) :: root  !! the root group
+        integer, intent(in) :: fmt  !! Zarr format, 2 or 3
+        type(zarr_group) :: g
+        character(len=:), allocatable :: msg
+        integer :: stat
+
+        call root%create_group('filters', g, stat, msg)
+        call ok(stat, msg, 'filters group')
+        call filtered(g, 'fixedscaleoffset', 'float64', 'abs', [zarr_fixedscaleoffset(0.5_real64, 1.0_real64, 'uint8')])
+        call filtered(g, 'fixedscaleoffset_int', 'float64', 'x', &
+                      [zarr_fixedscaleoffset(100.0_real64, -3.0_real64, 'int16')])
+        call filtered(g, 'quantize', 'float64', 'x', [zarr_quantize(2)])
+        if (fmt == 2) call filtered(g, 'quantize_float32', 'float64', 'x', [zarr_quantize(1, 'float32')])
+        call filtered(g, 'bitround', 'float32', 'x32', [zarr_bitround(5)])
+        call filtered(g, 'astype', 'float64', 'x', [zarr_astype('float32')])
+        call filtered(g, 'fixedscaleoffset_delta', 'float64', 'x', &
+                      [zarr_fixedscaleoffset(10.0_real64, 0.0_real64, 'int16'), zarr_delta()])
+        call filtered(g, 'delta', 'int32', 'formula', [zarr_delta()])
+        call filtered(g, 'packbits', 'bool', 'bool', [zarr_packbits()])
+        call filtered(g, 'shuffle', 'int32', 'formula', compressors=[zarr_byte_shuffle()])
+        call filtered(g, 'shuffle_2', 'int32', 'formula', compressors=[zarr_byte_shuffle(elementsize=2)])
+        call filtered(g, 'crc32', 'int32', 'formula', compressors=[zarr_crc32()])
+        call filtered(g, 'adler32', 'int32', 'formula', compressors=[zarr_adler32()])
+        call filtered(g, 'fletcher32', 'int32', 'formula', compressors=[zarr_fletcher32()])
+        if (fmt == 3) call filtered(g, 'shuffle_zstd', 'int32', 'formula', &
+                                    compressors=[zarr_byte_shuffle(), zarr_zstd()])
+    end subroutine write_filters
+
+    !> An array of group `filters` with these filters (uncompressed) or
+    !> compressors, holding the values `data`.
+    subroutine filtered(g, name, data_type, data, filters, compressors)
+        type(zarr_group), intent(in) :: g  !! the group
+        character(len=*), intent(in) :: name  !! array name
+        character(len=*), intent(in) :: data_type  !! its data type
+        character(len=*), intent(in) :: data  !! which values (attribute `data`)
+        type(zarr_codec_spec), intent(in), optional :: filters(:)  !! the filters
+        type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! the compressors (default none)
+        type(zarr_array) :: a
+        character(len=:), allocatable :: msg
+        integer :: stat
+        if (present(compressors)) then
+            call g%create_array(name, a, data_type, [10, 10], [4, 4], stat, msg, filters=filters, &
+                                compressors=compressors)
+        else
+            call g%create_array(name, a, data_type, [10, 10], [4, 4], stat, msg, filters=filters, &
+                                compressors=zarr_no_codecs())
+        end if
+        call ok(stat, msg, 'create filters/' // name)
+        call a%set_attribute('data', data, stat, msg)
+        call ok(stat, msg, 'attribute of filters/' // name)
+        call filter_values(a, data, stat, msg)
+        call ok(stat, msg, 'write filters/' // name)
+    end subroutine filtered
+
+    !> Write the values named `data`: `x` is k/7 - 3 for element k (0-based),
+    !> `abs` its absolute value, `x32` the same in float32, `formula` the
+    !> fixture formula (int32) and `bool` its bool form.
+    subroutine filter_values(a, data, stat, msg)
+        type(zarr_array), intent(in) :: a  !! the array
+        character(len=*), intent(in) :: data  !! which values
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout) :: msg  !! error message
+        real(real64) :: x(10, 10)
+        integer(int32) :: f(10, 10)
+        integer :: k
+        x = reshape([(real(k, real64) / 7 - 3, k = 0, 99)], [10, 10])
+        f = reshape([(k, k = 1, 100)], [10, 10])
+        select case (data)
+        case ('x');       call a%write(x, stat, msg)
+        case ('abs');     call a%write(abs(x), stat, msg)
+        case ('x32');     call a%write(real(x, real32), stat, msg)
+        case ('formula'); call a%write(f, stat, msg)
+        case default;     call a%write(mod(f, 2) == 1, stat, msg)
+        end select
+    end subroutine filter_values
 
     !> Sharded arrays (v3), in group `sharded`: Zarr shape (5, 11, 13),
     !> inner chunks (3, 4, 6) and shards (3, 8, 12), so most shards are
