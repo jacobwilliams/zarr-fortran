@@ -20,6 +20,7 @@ TYPES = [
     ("complex64", "complex(real32)", "ZARR_KIND_COMPLEX", 8),
     ("complex128", "complex(real64)", "ZARR_KIND_COMPLEX", 16),
     ("logical", "logical", "ZARR_KIND_BOOL", 1),
+    ("character", "character(len=*)", "", 0),
 ]
 
 HEADER = """\
@@ -37,6 +38,13 @@ HEADER = """\
 !> | `int8`, `uint8` ... `int64`, `uint64` | `integer(int8)` ... `integer(int64)` (unsigned values as bit patterns) |
 !> | `float32`, `float64` | `real(real32)`, `real(real64)` |
 !> | `complex64`, `complex128` | `complex(real32)`, `complex(real64)` |
+!> | `string`, `U<n>`, `S<n>`; `variable_length_bytes`, `V<n>`, `r<N>` | `character(len=*)` (text is UTF-8; see `read_text` and `write_text` in `zarr_nodes`) |
+!> | `datetime64`, `timedelta64` | `integer(int64)` |
+!>
+!> Numbers also convert between types, as `zarr_convert` describes: any
+!> integer type reads into any `integer` kind, and integer or float types
+!> (`float16` included) into any `real` or `complex` kind; writes go the
+!> other way. A value that does not fit is an error (`ZARR_ERR_TYPE`).
 !>
 !> Dimensions are in Fortran order (the reverse of Zarr's), so a Zarr array
 !> of shape `[nz, ny, nx]` reads into `x(nx, ny, nz)` with no reordering.
@@ -74,7 +82,7 @@ def binding_block():
     return "\n".join(lines) + "\n"
 
 
-def args(ftype, direction):
+def args(ftype, direction, selection=True):
     intent = "inout" if direction == "read" else "in"
     what = "values read" if direction == "read" else "values to write"
     return f"""\
@@ -83,8 +91,8 @@ def args(ftype, direction):
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int64), intent(in), optional :: start(:)  !! first element of the box, 1-based, Fortran order
-        integer(int64), intent(in), optional :: count(:)  !! extent of the box, Fortran order
-        integer(int64), allocatable :: s0(:), c0(:)"""
+        integer(int64), intent(in), optional :: count(:)  !! extent of the box, Fortran order""" + (
+        "\n        integer(int64), allocatable :: s0(:), c0(:)" if selection else "")
 
 
 def procedure(suffix, ftype, kind, size, direction):
@@ -92,11 +100,22 @@ def procedure(suffix, ftype, kind, size, direction):
     head = f"""
     !> {verb} `{ftype}` values.
     subroutine {direction}_{suffix}(self, x, stat, errmsg, start, count)
-{args(ftype, direction)}
+{args(ftype, direction, ftype != "character(len=*)")}
 """
+    convert = "" if ftype == "logical" else f", &\n                                  writing={'.true.' if direction == 'write' else '.false.'}"
     sel = (f"        call self%typed_selection({kind}, {size}, '{ftype}', shape(x, kind=int64), s0, c0, &\n"
-           f"                                  stat, errmsg, start, count)\n"
+           f"                                  stat, errmsg, start, count{convert})\n"
            f"        if (stat /= ZARR_OK) return\n")
+    if ftype == "character(len=*)":
+        call = "read_text" if direction == "read" else "write_text"
+        return head + f"""\
+        character(len=len(x)), pointer :: xv(:)
+        character(len=len(x)), target :: none(0)
+        xv => none
+        if (size(x) > 0) call c_f_pointer(c_loc(x), xv, [size(x, kind=int64)])
+        call self%{call}(shape(x, kind=int64), xv, stat, errmsg, start, count)
+    end subroutine {direction}_{suffix}
+"""
     if ftype == "logical":
         if direction == "read":
             body = """\
@@ -122,14 +141,14 @@ def procedure(suffix, ftype, kind, size, direction):
         call self%write_bytes(s0, c0, tmp, stat, errmsg)
 """
     else:
-        call = "read_bytes" if direction == "read" else "write_bytes"
+        call = "read_values" if direction == "read" else "write_values"
         body = f"""\
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
 """ + sel + f"""\
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * {size}])
-        call self%{call}(s0, c0, b, stat, errmsg)
+        call self%{call}({kind}, {size}, s0, c0, b, stat, errmsg)
 """
     return head + body + f"    end subroutine {direction}_{suffix}\n"
 

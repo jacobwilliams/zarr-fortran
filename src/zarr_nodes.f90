@@ -9,6 +9,7 @@ module zarr_nodes
     use, intrinsic :: ieee_arithmetic, only: ieee_is_nan, ieee_is_finite
     use zarr_kinds
     use zarr_data_types
+    use zarr_convert, only: zarr_can_convert, zarr_convert_read, zarr_convert_write
     use zarr_json
     use zarr_meta
     use zarr_chunk_grid
@@ -114,6 +115,28 @@ module zarr_nodes
         procedure :: write_bytes => array_write_bytes
         !> Check a typed request and turn its selection into Zarr order.
         procedure :: typed_selection => array_typed_selection
+        !> Read a selection of a text or bytes array as strings (Zarr order,
+        !> 0-based, like `read_bytes`).
+        procedure :: read_items => array_read_items
+        !> Write a selection of a text or bytes array from strings (Zarr
+        !> order, 0-based, like `write_bytes`).
+        procedure :: write_items => array_write_items
+        !> Read the whole array, or the box (`start`, `count`), of a text or
+        !> bytes array into strings of any length (Fortran order, 1-based).
+        procedure :: read_strings => array_read_strings
+        !> Write strings to the whole array, or to the box (`start`,
+        !> `count`), of a text or bytes array (Fortran order, 1-based).
+        procedure :: write_strings => array_write_strings
+        !> For the typed layer: read into `character` values.
+        procedure :: read_text => array_read_text
+        !> For the typed layer: write from `character` values.
+        procedure :: write_text => array_write_text
+        !> For the typed layer: read numbers of a Fortran type, converting
+        !> them if the array's type differs.
+        procedure :: read_values => array_read_values
+        !> For the typed layer: write numbers of a Fortran type, converting
+        !> them if the array's type differs.
+        procedure :: write_values => array_write_values
     end type zarr_array_core
 
     !> A group.
@@ -407,7 +430,7 @@ contains
                 call json%info(c, name=name)
                 call json%serialize(c, node_text)
                 associate (e => g%consolidated(i))
-                    e%path = name
+                    e%path = zarr_json_decode_text(name)
                     call zarr_parse_v3(node_text, e%md, e%stat, e%msg)
                 end associate
             end do
@@ -426,7 +449,7 @@ contains
             do i = 1, n
                 call json%get_child(meta, i, c)
                 call json%info(c, name=name)
-                names(i)%s = name
+                names(i)%s = zarr_json_decode_text(name)
             end do
             allocate(g%consolidated(count([(is_node_key(names(k)%s), k = 1, size(names))])))
             m = 0
@@ -693,15 +716,11 @@ contains
         type(json_value), pointer, intent(out) :: p  !! the attribute; null if there is none
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        logical(json_LK) :: found
         nullify(p)
         call attrs_parse(self, json, root, stat, errmsg)
         if (stat /= ZARR_OK) return
-        call json%get_child(root, name, p, found)
-        if (.not. found) then
-            nullify(p)
-            call zarr_fail(stat, errmsg, ZARR_ERR_NOT_FOUND, 'no attribute "' // name // '"')
-        end if
+        call zarr_json_member(json, root, name, p)
+        if (.not. associated(p)) call zarr_fail(stat, errmsg, ZARR_ERR_NOT_FOUND, 'no attribute "' // name // '"')
     end subroutine attr_find
 
     !> Put `p` (named) into the parsed attributes `root`, in place of the
@@ -715,10 +734,9 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: old
         character(kind=json_CK, len=:), allocatable :: name, text
-        logical(json_LK) :: found
         call json%info(p, name=name)
-        call json%get_child(root, name, old, found)
-        if (found) then
+        call zarr_json_member(json, root, name, old)
+        if (associated(old)) then
             call json%replace(old, p, destroy=.true.)
         else
             call json%add(root, p)
@@ -844,12 +862,10 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_core) :: json
         type(json_value), pointer :: root, p
-        character(kind=json_CK, len=:), allocatable :: s
         call attr_find(self, name, json, root, p, stat, errmsg)
         if (stat == ZARR_OK) then
             if (zarr_json_type(json, p) == json_string) then
-                call json%get(p, s)
-                value = s
+                call zarr_json_get_text(json, p, value)
             else
                 call wrong_type(name, 'a string', stat, errmsg)
             end if
@@ -1337,12 +1353,15 @@ contains
         key = zarr_key_join(a%path(), zarr_chunk_key(coords, a%md%key_encoding, a%md%separator))
     end function chunk_key
 
-    !> A whole chunk of fill values (zeros for v2's null).
+    !> A whole chunk of fill values (for v2's null: zeros, or NaT for datetimes).
     function fill_chunk(a) result(chunk)
         class(zarr_array_core), intent(in) :: a  !! the array
         integer(int8), allocatable :: chunk(:)
         if (allocated(a%md%fill_value)) then
             chunk = zarr_repeat(a%md%fill_value, product(a%md%chunks))
+        else if (any(a%md%dtype%kind == [ZARR_KIND_DATETIME, ZARR_KIND_TIMEDELTA])) then
+            ! v2 without a fill value: NaT, as zarr-python reads it
+            chunk = zarr_repeat(transfer(-huge(0_int64) - 1, [0_int8]), product(a%md%chunks))
         else
             chunk = zarr_repeat(spread(0_int8, 1, a%md%dtype%item_size), product(a%md%chunks))
         end if
@@ -1386,7 +1405,7 @@ contains
         character(len=:), allocatable :: key, msg
 
         key = chunk_key(a, coords)
-        if (.not. a%write_empty .and. allocated(a%md%fill_value)) then
+        if (.not. a%write_empty) then
             if (all(chunk == fill)) then
                 call a%store%delete(key, stat, errmsg)
                 return
@@ -1610,6 +1629,10 @@ contains
         type(zarr_chunk_overlap) :: ov
         integer(int8), allocatable :: chunk(:)
 
+        if (self%md%dtype%variable()) then
+            call not_bytes(self, stat, errmsg)
+            return
+        end if
         call check_request(self, start, count, size(buffer, kind=int64), stat, errmsg)
         if (stat /= ZARR_OK) return
         call it%init(self%md%shape, self%md%chunks, start, count)
@@ -1639,6 +1662,10 @@ contains
         type(zarr_chunk_overlap) :: ov
         integer(int8), allocatable :: chunk(:), fill(:)
 
+        if (self%md%dtype%variable()) then
+            call not_bytes(self, stat, errmsg)
+            return
+        end if
         call check_request(self, start, count, size(buffer, kind=int64), stat, errmsg)
         if (stat /= ZARR_OK) return
         if (allocated(self%shard)) then
@@ -1665,6 +1692,386 @@ contains
         end do
     end subroutine array_write_bytes
 
+    !> Report that an array of strings or bytes of any length has no fixed
+    !> element size, so it cannot be read or written as bytes.
+    subroutine not_bytes(a, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer, intent(out) :: stat  !! set to `ZARR_ERR_TYPE`
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message
+        call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'the array holds ' // a%md%dtype%name() // &
+            ' of any length: read and write it as strings')
+    end subroutine not_bytes
+
+    !> Read the box (`start`, `count`; Zarr order, 0-based) of an array of
+    !> text or bytes into `items`, in C order. Fixed-length text loses the
+    !> zero bytes that pad it (`S`, `U`); raw bytes are kept whole.
+    subroutine array_read_items(self, start, count, items, stat, errmsg)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based (Zarr order)
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
+        type(zarr_string), allocatable, intent(out) :: items(:)  !! the elements, C order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_chunk_iterator) :: it
+        type(zarr_chunk_overlap) :: ov
+        type(zarr_string), allocatable :: chunk(:)
+        integer(int8), allocatable :: buf(:)
+        integer(int64), allocatable :: in_chunk(:), in_sel(:)
+        integer(int64) :: k, w
+
+        allocate(items(0))
+        if (.not. text_array(self, stat, errmsg)) return
+        call check_request(self, start, count, product(count) * self%md%dtype%item_size, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        deallocate(items)
+        allocate(items(product(count)))
+        w = self%md%dtype%item_size
+        if (.not. self%md%dtype%variable()) then
+            allocate(buf(product(count) * w))
+            call self%read_bytes(start, count, buf, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            do k = 1, size(items, kind=int64)
+                call zarr_text_of(self%md%dtype, buf((k - 1) * w + 1:k * w), items(k)%s, stat)
+                if (stat /= ZARR_OK) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_CORRUPT, 'element ' // itoa(k) // ' of the selection is ' // &
+                        'not valid UTF-32')
+                    return
+                end if
+            end do
+            return
+        end if
+        call it%init(self%md%shape, self%md%chunks, start, count)
+        do while (it%next(ov))
+            call load_items(self, ov%coords, chunk, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            call overlap_positions(self, count, ov, in_chunk, in_sel)
+            do k = 1, size(in_chunk, kind=int64)
+                items(in_sel(k)) = chunk(in_chunk(k))
+            end do
+        end do
+    end subroutine array_read_items
+
+    !> Write `items` (C order) to the box (`start`, `count`; Zarr order,
+    !> 0-based) of an array of text or bytes. Fixed-length text and bytes
+    !> are padded with zero bytes; longer ones are refused (`ZARR_ERR_TYPE`).
+    subroutine array_write_items(self, start, count, items, stat, errmsg)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based (Zarr order)
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
+        type(zarr_string), intent(in) :: items(:)  !! the elements, C order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(zarr_chunk_iterator) :: it
+        type(zarr_chunk_overlap) :: ov
+        type(zarr_string), allocatable :: chunk(:)
+        integer(int8), allocatable :: buf(:)
+        integer(int64), allocatable :: in_chunk(:), in_sel(:)
+        integer(int64) :: k, w
+        character(len=:), allocatable :: fill
+
+        if (.not. text_array(self, stat, errmsg)) return
+        call check_request(self, start, count, product(count) * self%md%dtype%item_size, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        if (size(items, kind=int64) /= product(count)) then
+            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, itoa(size(items, kind=int64)) // ' strings for ' // &
+                'a selection of ' // itoa(product(count)))
+            return
+        end if
+        w = self%md%dtype%item_size
+        if (.not. self%md%dtype%variable()) then
+            allocate(buf(product(count) * w))
+            do k = 1, size(items, kind=int64)
+                call zarr_text_to(self%md%dtype, items(k)%s, buf((k - 1) * w + 1:k * w), stat)
+                if (stat /= ZARR_OK) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'string ' // itoa(k) // ' does not fit ' // &
+                        self%md%dtype%name() // trim(merge(' (or is not UTF-8)', '                  ', &
+                        self%md%dtype%kind == ZARR_KIND_UTF32)))
+                    return
+                end if
+            end do
+            call self%write_bytes(start, count, buf, stat, errmsg)
+            return
+        end if
+        if (self%md%dtype%kind == ZARR_KIND_STRING) then
+            do k = 1, size(items, kind=int64)
+                if (.not. utf8_ok(items(k)%s)) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'string ' // itoa(k) // ' is not UTF-8')
+                    return
+                end if
+            end do
+        end if
+        fill = fill_text(self)
+        call it%init(self%md%shape, self%md%chunks, start, count)
+        do while (it%next(ov))
+            if (ov%covers_chunk) then
+                allocate(chunk(product(self%md%chunks)))
+                do k = 1, size(chunk, kind=int64)
+                    chunk(k)%s = fill
+                end do
+            else
+                call load_items(self, ov%coords, chunk, stat, errmsg)
+                if (stat /= ZARR_OK) return
+            end if
+            call overlap_positions(self, count, ov, in_chunk, in_sel)
+            do k = 1, size(in_chunk, kind=int64)
+                chunk(in_chunk(k)) = items(in_sel(k))
+            end do
+            call store_items(self, ov%coords, chunk, fill, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            deallocate(chunk)
+        end do
+
+    contains
+
+        !> True if `t` is UTF-8.
+        logical function utf8_ok(t)
+            character(len=*), intent(in) :: t  !! the text
+            integer(int32), allocatable :: cp(:)
+            integer :: st
+            call zarr_utf8_to_utf32(t, cp, st)
+            utf8_ok = st == ZARR_OK
+        end function utf8_ok
+
+    end subroutine array_write_items
+
+    !> True if the array holds text or bytes; otherwise an error.
+    logical function text_array(a, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        text_array = a%md%dtype%textual()
+        if (text_array) then
+            stat = ZARR_OK
+        else
+            call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'the array holds ' // a%md%dtype%name() // &
+                ', not text or bytes')
+        end if
+    end function text_array
+
+    !> The fill value of an array of strings or bytes of any length.
+    function fill_text(a) result(t)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        character(len=:), allocatable :: t
+        t = ''
+        if (allocated(a%md%fill_value)) then
+            if (size(a%md%fill_value) > 0) t = transfer(a%md%fill_value, repeat(' ', size(a%md%fill_value)))
+        end if
+    end function fill_text
+
+    !> Where the elements of overlap `ov` are: their positions (1-based, C
+    !> order) in the chunk and in the selection of extent `count`.
+    subroutine overlap_positions(a, count, ov, in_chunk, in_sel)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the overlap of one chunk and the selection
+        integer(int64), allocatable, intent(out) :: in_chunk(:)  !! positions in the chunk
+        integer(int64), allocatable, intent(out) :: in_sel(:)  !! positions in the selection
+        integer(int64) :: n, k
+        integer(int64), allocatable :: zero(:)
+        n = product(ov%count)
+        allocate(in_chunk(n), in_sel(n))
+        allocate(zero(size(count)), source=0_int64)
+        ! the positions are copied like elements of 8 bytes
+        call position_box(product(a%md%chunks), a%md%chunks, ov%chunk_start, in_chunk)
+        call position_box(product(count), count, ov%sel_start, in_sel)
+
+    contains
+
+        !> Positions of the box (`first`, `ov%count`) of an array of `shape`.
+        subroutine position_box(total, shape, first, out)
+            integer(int64), intent(in) :: total  !! elements of the array
+            integer(int64), intent(in) :: shape(:)  !! its shape
+            integer(int64), intent(in) :: first(:)  !! first element of the box, 0-based
+            integer(int64), intent(out) :: out(:)  !! the positions, C order over the box
+            integer(int8), allocatable :: all(:), box(:)
+            all = transfer([(k, k = 1, total)], [0_int8])
+            allocate(box(8 * n))
+            call zarr_copy_box(all, shape, first, box, ov%count, zero, ov%count, 8)
+            out = transfer(box, [0_int64])
+        end subroutine position_box
+
+    end subroutine overlap_positions
+
+    !> The strings of the chunk at `coords`; a missing chunk is all fill.
+    subroutine load_items(a, coords, chunk, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer(int64), intent(in) :: coords(:)  !! chunk position in the grid (Zarr order)
+        type(zarr_string), allocatable, intent(out) :: chunk(:)  !! its elements, C order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: raw(:)
+        character(len=:), allocatable :: key, msg, fill
+        integer(int64) :: k
+        key = chunk_key(a, coords)
+        call a%store%get(key, raw, stat, msg)
+        if (stat == ZARR_ERR_NOT_FOUND) then
+            fill = fill_text(a)
+            allocate(chunk(product(a%md%chunks)))
+            do k = 1, size(chunk, kind=int64)
+                chunk(k)%s = fill
+            end do
+            stat = ZARR_OK
+            return
+        else if (stat /= ZARR_OK) then
+            if (present(errmsg)) errmsg = msg
+            return
+        end if
+        call a%pipeline%decode_strings(raw, chunk, stat, msg)
+        if (stat /= ZARR_OK .and. present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+    end subroutine load_items
+
+    !> Encode and store a chunk of strings, or delete it if every element
+    !> is the fill value and empty chunks are not written.
+    subroutine store_items(a, coords, chunk, fill, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer(int64), intent(in) :: coords(:)  !! chunk position in the grid (Zarr order)
+        type(zarr_string), intent(in) :: chunk(:)  !! its elements, C order
+        character(len=*), intent(in) :: fill  !! the fill value
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: encoded(:)
+        character(len=:), allocatable :: key, msg
+        integer(int64) :: k
+        logical :: empty
+        key = chunk_key(a, coords)
+        if (.not. a%write_empty) then
+            empty = .true.
+            do k = 1, size(chunk, kind=int64)
+                if (len(chunk(k)%s) /= len(fill)) then
+                    empty = .false.
+                else if (chunk(k)%s /= fill) then
+                    empty = .false.
+                end if
+                if (.not. empty) exit
+            end do
+            if (empty) then
+                call a%store%delete(key, stat, errmsg)
+                return
+            end if
+        end if
+        call a%pipeline%encode_strings(chunk, encoded, stat, msg)
+        if (stat /= ZARR_OK) then
+            if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+            return
+        end if
+        call a%store%set(key, encoded, stat, errmsg)
+    end subroutine store_items
+
+    !> Read strings: the whole array, or the box (`start`, `count`; Fortran
+    !> order, 1-based; `count` defaults to the rest of the array from
+    !> `start`), in Fortran order (which is Zarr's C order reversed).
+    subroutine array_read_strings(self, values, stat, errmsg, start, count)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        type(zarr_string), allocatable, intent(out) :: values(:)  !! the strings, Fortran order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: start(:)  !! first element, 1-based (Fortran order)
+        integer(int64), intent(in), optional :: count(:)  !! extent (Fortran order)
+        integer(int64), allocatable :: s0(:), c0(:)
+        allocate(values(0))
+        call string_selection(self, -1_int64, s0, c0, stat, errmsg, start, count)
+        if (stat /= ZARR_OK) return
+        call self%read_items(s0, c0, values, stat, errmsg)
+    end subroutine array_read_strings
+
+    !> Write strings to the whole array, or to the box (`start`, `count`;
+    !> Fortran order, 1-based; `count` defaults to the rest of the array
+    !> from `start`), from `values` in Fortran order.
+    subroutine array_write_strings(self, values, stat, errmsg, start, count)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        type(zarr_string), intent(in) :: values(:)  !! the strings, Fortran order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: start(:)  !! first element, 1-based (Fortran order)
+        integer(int64), intent(in), optional :: count(:)  !! extent (Fortran order)
+        integer(int64), allocatable :: s0(:), c0(:)
+        call string_selection(self, size(values, kind=int64), s0, c0, stat, errmsg, start, count)
+        if (stat /= ZARR_OK) return
+        call self%write_items(s0, c0, values, stat, errmsg)
+    end subroutine array_write_strings
+
+    !> Read a text or bytes array into `character` values (all of
+    !> length `len(xv)`, blank-padded); a longer element is an error
+    !> (`ZARR_ERR_TYPE`). Selection as for the typed `read`.
+    subroutine array_read_text(self, xshape, xv, stat, errmsg, start, count)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        integer(int64), intent(in) :: xshape(:)  !! shape of the Fortran array
+        character(len=*), intent(inout) :: xv(:)  !! its elements, in array element order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: start(:)  !! first element, 1-based (Fortran order)
+        integer(int64), intent(in), optional :: count(:)  !! extent (Fortran order)
+        integer(int64), allocatable :: s0(:), c0(:)
+        type(zarr_string), allocatable :: items(:)
+        integer(int64) :: k
+        if (.not. text_array(self, stat, errmsg)) return
+        call self%typed_selection(self%md%dtype%kind, self%md%dtype%item_size, 'character', xshape, s0, c0, &
+                                  stat, errmsg, start, count)
+        if (stat /= ZARR_OK) return
+        call self%read_items(s0, c0, items, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        do k = 1, size(items, kind=int64)
+            if (len(items(k)%s) > len(xv)) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'element ' // itoa(k) // ' of the selection has ' // &
+                    itoa(len(items(k)%s, kind=int64)) // ' bytes, more than character(len=' // &
+                    itoa(len(xv, kind=int64)) // ') holds')
+                return
+            end if
+            xv(k) = items(k)%s
+        end do
+    end subroutine array_read_text
+
+    !> Write a text or bytes array from `character` values. Trailing blanks
+    !> are dropped for text (`string`, `U`, `S`), not for bytes (`V`,
+    !> `r<N>`, `variable_length_bytes`). Selection as for the typed `write`.
+    subroutine array_write_text(self, xshape, xv, stat, errmsg, start, count)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        integer(int64), intent(in) :: xshape(:)  !! shape of the Fortran array
+        character(len=*), intent(in) :: xv(:)  !! its elements, in array element order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: start(:)  !! first element, 1-based (Fortran order)
+        integer(int64), intent(in), optional :: count(:)  !! extent (Fortran order)
+        integer(int64), allocatable :: s0(:), c0(:)
+        type(zarr_string), allocatable :: items(:)
+        integer(int64) :: k
+        logical :: text
+        if (.not. text_array(self, stat, errmsg)) return
+        call self%typed_selection(self%md%dtype%kind, self%md%dtype%item_size, 'character', xshape, s0, c0, &
+                                  stat, errmsg, start, count)
+        if (stat /= ZARR_OK) return
+        text = any(self%md%dtype%kind == [ZARR_KIND_STRING, ZARR_KIND_UTF32, ZARR_KIND_BYTES])
+        allocate(items(size(xv)))
+        do k = 1, size(xv, kind=int64)
+            if (text) then
+                items(k)%s = trim(xv(k))
+            else
+                items(k)%s = xv(k)
+            end if
+        end do
+        call self%write_items(s0, c0, items, stat, errmsg)
+    end subroutine array_write_text
+
+    !> The Zarr-order selection of `read_strings` and `write_strings`;
+    !> `n` (unless negative) must be its number of elements.
+    subroutine string_selection(a, n, start0, count0, stat, errmsg, start, count)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer(int64), intent(in) :: n  !! number of values given, or -1
+        integer(int64), allocatable, intent(out) :: start0(:)  !! first element, 0-based (Zarr order)
+        integer(int64), allocatable, intent(out) :: count0(:)  !! extent (Zarr order)
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: start(:)  !! first element, 1-based (Fortran order)
+        integer(int64), intent(in), optional :: count(:)  !! extent (Fortran order)
+        integer(int64) :: no_shape(0)
+        call a%typed_selection(a%md%dtype%kind, a%md%dtype%item_size, 'strings', no_shape, start0, count0, &
+                               stat, errmsg, start, count, any_size=.true.)
+        if (stat /= ZARR_OK) return
+        if (n >= 0 .and. n /= product(count0)) &
+            call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, itoa(n) // ' strings for a selection of ' // &
+                itoa(product(count0)))
+    end subroutine string_selection
+
     !> For the typed layer: check that a Fortran array of category `kind`
     !> (`ZARR_KIND_INT` also matches unsigned types), element size
     !> `item_size` and shape `xshape` can be read or written, and turn the
@@ -1675,8 +2082,12 @@ contains
     !> of the Fortran array if it has the array's rank, and otherwise to the
     !> rest of the array from `start`. The selection must have as many
     !> elements as the Fortran array.
+    !>
+    !> With `writing`, a Fortran type that `zarr_convert` can convert to or
+    !> from the array's type is accepted too (for `read_values` and
+    !> `write_values`).
     subroutine array_typed_selection(self, kind, item_size, fortran_type, xshape, start0, count0, &
-                                     stat, errmsg, start, count)
+                                     stat, errmsg, start, count, any_size, writing)
         class(zarr_array_core), intent(in) :: self  !! the array
         integer, intent(in) :: kind  !! category of the Fortran type (`ZARR_KIND_*`)
         integer, intent(in) :: item_size  !! bytes per element in the store for that type
@@ -1688,12 +2099,14 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int64), intent(in), optional :: start(:)  !! first element, 1-based (Fortran order)
         integer(int64), intent(in), optional :: count(:)  !! extent (Fortran order)
+        logical, intent(in), optional :: any_size  !! the number of elements is not checked (strings)
+        logical, intent(in), optional :: writing  !! accept converting reads (`.false.`) or writes (`.true.`)
         integer :: r
         logical :: ok
 
         associate (dt => self%md%dtype)
-            ok = dt%item_size == item_size .and. &
-                 (dt%kind == kind .or. (kind == ZARR_KIND_INT .and. dt%kind == ZARR_KIND_UINT))
+            ok = same_type(dt, kind, item_size)
+            if (.not. ok .and. present(writing)) ok = zarr_can_convert(dt, kind, writing)
             if (.not. ok) then
                 call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'the array holds ' // dt%name() // &
                     ', which does not match ' // fortran_type)
@@ -1725,11 +2138,74 @@ contains
         end if
         call zarr_check_selection(self%md%shape, start0, count0, stat, errmsg)
         if (stat /= ZARR_OK) return
+        if (present(any_size)) then
+            if (any_size) return
+        end if
         if (product(count0) /= product(xshape)) then
             call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'the Fortran array has ' // itoa(product(xshape)) // &
                 ' elements, the selection ' // itoa(product(count0)))
         end if
     end subroutine array_typed_selection
+
+    !> True if a Fortran type of category `kind` and `item_size` bytes holds
+    !> the elements of `dt` as they are (integers match unsigned and time
+    !> types of their size).
+    pure logical function same_type(dt, kind, item_size)
+        type(zarr_dtype), intent(in) :: dt  !! the array's data type
+        integer, intent(in) :: kind  !! category of the Fortran type
+        integer, intent(in) :: item_size  !! bytes per Fortran element
+        same_type = dt%item_size == item_size .and. &
+            (dt%kind == kind .or. (kind == ZARR_KIND_INT .and. any(dt%kind == &
+             [ZARR_KIND_UINT, ZARR_KIND_DATETIME, ZARR_KIND_TIMEDELTA])))
+    end function same_type
+
+    !> Read the box (`start`, `count`; Zarr order, 0-based) into `buffer`, as
+    !> elements of the Fortran type of category `kind` and `item_size` bytes
+    !> (C order), converting them if the array's type differs
+    !> (see `zarr_convert`).
+    subroutine array_read_values(self, kind, item_size, start, count, buffer, stat, errmsg)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        integer, intent(in) :: kind  !! category of the Fortran type
+        integer, intent(in) :: item_size  !! bytes per Fortran element
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based (Zarr order)
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
+        integer(int8), intent(inout) :: buffer(:)  !! the elements read
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: raw(:)
+        if (same_type(self%md%dtype, kind, item_size)) then
+            call self%read_bytes(start, count, buffer, stat, errmsg)
+            return
+        end if
+        allocate(raw(product(count) * self%md%dtype%item_size))
+        call self%read_bytes(start, count, raw, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        call zarr_convert_read(self%md%dtype, raw, kind, item_size, buffer, stat, errmsg)
+    end subroutine array_read_values
+
+    !> Write `buffer`, elements of the Fortran type of category `kind` and
+    !> `item_size` bytes (C order), to the box (`start`, `count`; Zarr order,
+    !> 0-based), converting them if the array's type differs. Nothing is
+    !> written if a value does not fit.
+    subroutine array_write_values(self, kind, item_size, start, count, buffer, stat, errmsg)
+        class(zarr_array_core), intent(in) :: self  !! the array
+        integer, intent(in) :: kind  !! category of the Fortran type
+        integer, intent(in) :: item_size  !! bytes per Fortran element
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based (Zarr order)
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
+        integer(int8), intent(in) :: buffer(:)  !! the elements to write
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: raw(:)
+        if (same_type(self%md%dtype, kind, item_size)) then
+            call self%write_bytes(start, count, buffer, stat, errmsg)
+            return
+        end if
+        allocate(raw(product(count) * self%md%dtype%item_size))
+        call zarr_convert_write(kind, item_size, buffer, self%md%dtype, raw, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        call self%write_bytes(start, count, raw, stat, errmsg)
+    end subroutine array_write_values
 
     !> Metadata for a new array, from the arguments of `create_array` (shape,
     !> chunks and dimension names in Fortran order).
@@ -1742,7 +2218,7 @@ contains
         type(zarr_metadata), intent(out) :: md  !! the new metadata
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
+        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex, logical or character scalar (default zero, or empty)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters (see `zarr_create_array`)
         type(zarr_codec_spec), intent(in), optional :: compressors(:)  !! compressors (see `zarr_create_array`)
@@ -1760,7 +2236,7 @@ contains
             stat = ZARR_ERR_ARGUMENT
             return
         end if
-        if (md%dtype%item_size > 1) md%dtype%endian = ZARR_ENDIAN_LITTLE
+        if (md%dtype%component_size() > 1) md%dtype%endian = ZARR_ENDIAN_LITTLE
         r = size(shape)
         if (size(chunks) /= r) then
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'shape and chunks have different sizes')
@@ -1777,6 +2253,8 @@ contains
         if (present(fill_value)) then
             call fill_from_value(fill_value, md%dtype, zarr_format, md%fill_value, stat, errmsg)
             if (stat /= ZARR_OK) return
+        else if (md%dtype%kind == ZARR_KIND_DATETIME .or. md%dtype%kind == ZARR_KIND_TIMEDELTA) then
+            md%fill_value = transfer(-huge(0_int64) - 1, [0_int8])    ! NaT, as zarr-python
         else
             allocate(md%fill_value(md%dtype%item_size), source=0_int8)
         end if
@@ -1821,6 +2299,39 @@ contains
         type(json_core) :: json
         type(json_value), pointer :: p, part
         character(len=:), allocatable :: msg
+        integer(int32), allocatable :: cp(:)
+
+        select type (value)
+        type is (character(len=*))
+            ! text and bytes: set directly (in JSON, bytes are base64)
+            stat = ZARR_OK
+            select case (dt%kind)
+            case (ZARR_KIND_STRING, ZARR_KIND_UTF32)
+                call zarr_utf8_to_utf32(value, cp, stat)
+                if (stat /= ZARR_OK) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'fill_value is not valid UTF-8')
+                else if (dt%kind == ZARR_KIND_STRING) then
+                    fill = transfer(value, [0_int8], len(value))
+                else if (4 * size(cp) > dt%item_size) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'fill_value is longer than ' // dt%name())
+                else
+                    allocate(fill(dt%item_size), source=0_int8)
+                    if (size(cp) > 0) fill(1:4 * size(cp)) = transfer(cp, [0_int8])
+                end if
+            case (ZARR_KIND_VLEN_BYTES)
+                fill = transfer(value, [0_int8], len(value))
+            case (ZARR_KIND_BYTES, ZARR_KIND_RAW)
+                if (len(value) > dt%item_size) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'fill_value is longer than ' // dt%name())
+                else
+                    allocate(fill(dt%item_size), source=0_int8)
+                    if (len(value) > 0) fill(1:len(value)) = transfer(value, [0_int8], len(value))
+                end if
+            case default
+                call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'a character fill_value for ' // dt%name())
+            end select
+            return
+        end select
 
         call zarr_json_init(json)
         nullify(p)
@@ -1846,7 +2357,7 @@ contains
             call json%add(p, part)
         class default
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, &
-                'fill_value must be an integer, real, complex or logical scalar')
+                'fill_value must be an integer, real, complex, logical or character scalar')
             return
         end select
         call zarr_fill_from_json(json, p, dt, zarr_format, fill, stat, msg)
@@ -1976,7 +2487,7 @@ contains
         integer(int64), intent(in) :: chunks(:)  !! chunk shape in Fortran order
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
+        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex, logical or character scalar (default zero, or empty)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
@@ -2001,7 +2512,7 @@ contains
         integer(int32), intent(in) :: chunks(:)  !! chunk shape in Fortran order
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
+        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex, logical or character scalar (default zero, or empty)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
         type(zarr_codec_spec), intent(in), optional :: filters(:)  !! filters, such as `[zarr_transpose(...)]` (default: none)
@@ -2375,7 +2886,7 @@ contains
         integer(int64), intent(in) :: chunks(:)  !! chunk shape in Fortran order
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
+        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex, logical or character scalar (default zero, or empty)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
@@ -2402,7 +2913,7 @@ contains
         integer(int32), intent(in) :: chunks(:)  !! chunk shape in Fortran order
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
+        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex, logical or character scalar (default zero, or empty)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
@@ -2430,7 +2941,7 @@ contains
         integer(int64), intent(in) :: chunks(:)  !! chunk shape in Fortran order
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
+        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex, logical or character scalar (default zero, or empty)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)
@@ -2451,7 +2962,7 @@ contains
         integer(int32), intent(in) :: chunks(:)  !! chunk shape in Fortran order
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex or logical scalar (default zero)
+        class(*), intent(in), optional :: fill_value  !! fill value: an integer, real, complex, logical or character scalar (default zero, or empty)
         character(len=*), intent(in), optional :: dimension_names(:)  !! dimension names in Fortran order, blank for none
         integer, intent(in), optional :: zarr_format  !! Zarr format: 3 (default) or 2
         logical, intent(in), optional :: overwrite  !! replace what is there (default: an error if a node exists)

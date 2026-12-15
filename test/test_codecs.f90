@@ -417,7 +417,22 @@ contains
         call bad_config('transpose', '{"order": "C"}', 3, ZARR_ERR_METADATA, 'transpose order a string')
         call bad_config('transpose', '{"order": [0.5]}', 3, ZARR_ERR_METADATA, 'transpose order of reals')
         call bad_config('transpose', '{}', 3, ZARR_ERR_METADATA, 'transpose without order')
-        call bad_config('delta', '{"dtype": "<i4"}', 3, ZARR_ERR_UNSUPPORTED, 'delta in v3')
+        call bad_config('numcodecs.delta', '{"dtype": "<f4"}', 3, ZARR_ERR_METADATA, 'delta dtype not the chunks''')
+        call bad_config('numcodecs.packbits', '{}', 3, ZARR_ERR_METADATA, 'packbits of integers')
+        call bad_config('fixedscaleoffset', '{"scale": 2}', 2, ZARR_ERR_METADATA, 'fixedscaleoffset without offset')
+        call bad_config('fixedscaleoffset', '{"scale": "2", "offset": 0}', 2, ZARR_ERR_METADATA, &
+            'fixedscaleoffset scale a string')
+        call bad_config('numcodecs.fixedscaleoffset', '{"scale": 0, "offset": 0}', 3, ZARR_ERR_METADATA, &
+            'fixedscaleoffset scale 0')
+        call bad_config('numcodecs.fixedscaleoffset', '{"scale": 1, "offset": 0, "astype": "|O"}', 3, &
+            ZARR_ERR_UNSUPPORTED, 'fixedscaleoffset astype object')
+        call bad_config('quantize', '{"digits": 2, "dtype": "<i4"}', 2, ZARR_ERR_METADATA, 'quantize of integers')
+        call bad_config('numcodecs.bitround', '{"keepbits": 3}', 3, ZARR_ERR_METADATA, 'bitround of integers')
+        call bad_config('astype', '{"decode_dtype": "<i4"}', 2, ZARR_ERR_METADATA, 'astype without encode_dtype')
+        call bad_config('astype', '{"encode_dtype": "<f4", "decode_dtype": "<f8"}', 2, ZARR_ERR_METADATA, &
+            'astype decode_dtype not the chunks''')
+        call bad_config('crc32', '{"location": "middle"}', 2, ZARR_ERR_METADATA, 'crc32 location')
+        call bad_config('shuffle', '{"elementsize": -1}', 2, ZARR_ERR_METADATA, 'shuffle elementsize')
         call bad_config('delta', '{"dtype": "<i4", "astype": "<i2"}', 2, ZARR_ERR_UNSUPPORTED, 'delta astype')
         call bad_config('delta', '{"dtype": "<f2"}', 2, ZARR_ERR_UNSUPPORTED, 'delta float16')
         call bad_config('delta', '{"dtype": "|b1"}', 2, ZARR_ERR_UNSUPPORTED, 'delta bool')
@@ -675,8 +690,10 @@ contains
         call zarr_create_array(mem, a, 'int32', [4], [4], stat, msg, overwrite=.true., zarr_format=2, &
                                compressors=[zarr_crc32c()])
         call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'create: crc32c in v2')
-        call zarr_create_array(mem, a, 'int32', [4], [4], stat, msg, overwrite=.true., filters=[zarr_delta()])
-        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'create: delta in v3')
+        call zarr_create_array(mem, a, 'int32', [4], [4], stat, msg, overwrite=.true., filters=[zarr_packbits()])
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'create: packbits of integers')
+        call zarr_create_array(mem, a, 'int32', [4], [4], stat, msg, overwrite=.true., filters=[zarr_crc32()])
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'create: crc32 is not a v3 filter')
         call zarr_create_array(mem, a, 'int32', [4], [4], stat, msg, overwrite=.true., &
                                compressors=[zarr_gzip(level=11)])
         call assert_equal(stat, ZARR_ERR_ARGUMENT, 'create: gzip level 11')

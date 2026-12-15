@@ -6,6 +6,8 @@ program test_dtype
 
     call test_names()
     call test_typestrs()
+    call test_extension_types()
+    call test_utf8()
     call test_byteswap()
     call test_half_known()
     call test_half_round_trip()
@@ -33,9 +35,9 @@ contains
         call zarr_dtype_from_name('complex64', dt, stat)
         call assert_equal(dt%component_size(), 4, 'complex64 components are 4 bytes')
 
-        call zarr_dtype_from_name('string', dt, stat, msg)
-        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'string is not a core type')
-        call assert_equal(msg, 'unsupported data type: string', 'message names the type')
+        call zarr_dtype_from_name('float128', dt, stat, msg)
+        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'float128 is not a type')
+        call assert_equal(msg, 'unsupported data type: float128', 'message names the type')
         call zarr_dtype_from_name('Int32', dt, stat)
         call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'names are case-sensitive')
     end subroutine test_names
@@ -63,12 +65,18 @@ contains
 
         call zarr_dtype_from_typestr('|i2', dt, stat)
         call assert_equal(stat, ZARR_ERR_METADATA, '|i2 lacks a byte order')
-        call zarr_dtype_from_typestr('<U10', dt, stat)
-        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'fixed-length unicode is unsupported')
         call zarr_dtype_from_typestr('|O', dt, stat)
-        call assert_equal(stat, ZARR_ERR_METADATA, '|O is too short to be a typestr')
-        call zarr_dtype_from_typestr('<M8[ns]', dt, stat)
-        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'datetime64 is unsupported')
+        call check(stat == ZARR_OK .and. dt%kind == ZARR_KIND_OBJECT, '|O is an object array')
+        call zarr_dtype_from_typestr('|U5', dt, stat)
+        call assert_equal(stat, ZARR_ERR_METADATA, '|U5 lacks a byte order')
+        call zarr_dtype_from_typestr('|M8[s]', dt, stat)
+        call assert_equal(stat, ZARR_ERR_METADATA, '|M8[s] lacks a byte order')
+        call zarr_dtype_from_typestr('<M8[3fortnight]', dt, stat)
+        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'unknown time unit')
+        call zarr_dtype_from_typestr('|S0', dt, stat)
+        call assert_equal(stat, ZARR_ERR_METADATA, '|S0 has no bytes')
+        call zarr_dtype_from_typestr('<Uabc', dt, stat)
+        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, '<Uabc is not a typestr NumPy writes')
         call zarr_dtype_from_typestr('<i3', dt, stat)
         call assert_equal(stat, ZARR_ERR_METADATA, '<i3 is not a type')
         call zarr_dtype_from_typestr('xi4', dt, stat)
@@ -88,6 +96,96 @@ contains
         call assert_equal(dt%endian, endian, 'typestr ' // s // ' byte order')
         call assert_equal(dt%typestr(), s, 'typestr ' // s // ' round trip')
     end subroutine typestr_case
+
+    !> The types with a size or a unit, and the variable-length ones: name,
+    !> typestr, v3 name, sizes.
+    subroutine test_extension_types()
+        call ext_case('string', ZARR_KIND_STRING, 0, 1, '|O', 'string')
+        call ext_case('variable_length_bytes', ZARR_KIND_VLEN_BYTES, 0, 1, '|O', 'variable_length_bytes')
+        call ext_case('U5', ZARR_KIND_UTF32, 20, 4, '<U5', 'fixed_length_utf32')
+        call ext_case('S4', ZARR_KIND_BYTES, 4, 1, '|S4', 'null_terminated_bytes')
+        call ext_case('V3', ZARR_KIND_RAW, 3, 1, '|V3', 'raw_bytes')
+        call ext_case('r24', ZARR_KIND_RAW, 3, 1, '|V3', 'r24')
+        call ext_case('datetime64[s]', ZARR_KIND_DATETIME, 8, 8, '<M8[s]', 'numpy.datetime64')
+        call ext_case('datetime64[10ms]', ZARR_KIND_DATETIME, 8, 8, '<M8[10ms]', 'numpy.datetime64')
+        call ext_case('datetime64', ZARR_KIND_DATETIME, 8, 8, '<M8', 'numpy.datetime64')
+        call ext_case('timedelta64[D]', ZARR_KIND_TIMEDELTA, 8, 8, '<m8[D]', 'numpy.timedelta64')
+        call ext_case('timedelta64[25us]', ZARR_KIND_TIMEDELTA, 8, 8, '<m8[25us]', 'numpy.timedelta64')
+
+        call typestr_case('<U5', 'U5', ZARR_ENDIAN_LITTLE)
+        call typestr_case('>U5', 'U5', ZARR_ENDIAN_BIG)
+        call typestr_case('|S4', 'S4', ZARR_ENDIAN_NONE)
+        call typestr_case('|V3', 'V3', ZARR_ENDIAN_NONE)
+        call typestr_case('<M8[ns]', 'datetime64[ns]', ZARR_ENDIAN_LITTLE)
+        call typestr_case('>m8[7h]', 'timedelta64[7h]', ZARR_ENDIAN_BIG)
+
+        call bad_name('r12', 'raw bits not a multiple of 8')
+        call bad_name('r0', 'no raw bits')
+        call bad_name('U0', 'no characters')
+        call bad_name('S', 'no size')
+        call bad_name('datetime64[fortnight]', 'unknown unit')
+        call bad_name('datetime64[0s]', 'scale factor 0')
+        call bad_name('datetime64[s', 'unclosed unit')
+        call bad_name('timedelta64[]', 'empty unit')
+    end subroutine test_extension_types
+
+    !> One extension type: its name gives these properties, and they give
+    !> the name back.
+    subroutine ext_case(name, kind, item_size, component, typestr, v3_name)
+        character(len=*), intent(in) :: name  !! the type's name
+        integer, intent(in) :: kind  !! its `ZARR_KIND_*`
+        integer, intent(in) :: item_size  !! bytes per element (0 if variable)
+        integer, intent(in) :: component  !! bytes that byte order applies to
+        character(len=*), intent(in) :: typestr  !! its v2 typestr
+        character(len=*), intent(in) :: v3_name  !! its v3 `data_type` name
+        type(zarr_dtype) :: dt
+        integer :: stat
+        call zarr_dtype_from_name(name, dt, stat)
+        call assert_equal(stat, ZARR_OK, 'type ' // name)
+        call assert_equal(dt%kind, kind, name // ': kind')
+        call assert_equal(dt%item_size, item_size, name // ': item size')
+        call assert_equal(dt%component_size(), component, name // ': byte order unit')
+        call assert_equal(dt%name(), name, name // ': name round trip')
+        call assert_equal(dt%typestr(), typestr, name // ': typestr')
+        call assert_equal(dt%v3_name(), v3_name, name // ': v3 name')
+        call check(dt%variable() .eqv. item_size == 0, name // ': variable length')
+    end subroutine ext_case
+
+    !> A name that is no type.
+    subroutine bad_name(name, what)
+        character(len=*), intent(in) :: name  !! the name
+        character(len=*), intent(in) :: what  !! what is wrong with it
+        type(zarr_dtype) :: dt
+        integer :: stat
+        call zarr_dtype_from_name(name, dt, stat)
+        call check(stat /= ZARR_OK, 'not a type: ' // name // ' (' // what // ')')
+    end subroutine bad_name
+
+    !> UTF-8 to code points and back, and invalid UTF-8.
+    subroutine test_utf8()
+        integer(int32), allocatable :: cp(:)
+        character(len=:), allocatable :: s
+        integer :: stat
+        character(len=*), parameter :: text = 'a' // char(195) // char(169) // char(226) // char(130) // &
+            char(172) // char(240) // char(159) // char(152) // char(128)    ! "aé€😀"
+        call zarr_utf8_to_utf32(text, cp, stat)
+        call check(stat == ZARR_OK, 'utf-8: valid text')
+        call assert_equal(int(cp, int64), [97_int64, 233_int64, 8364_int64, 128512_int64], 'utf-8: code points')
+        call zarr_utf32_to_utf8(cp, s, stat)
+        call check(stat == ZARR_OK .and. s == text, 'utf-8: back to UTF-8')
+        call zarr_utf8_to_utf32(char(192) // char(128), cp, stat)
+        call assert_equal(stat, ZARR_ERR_TYPE, 'utf-8: overlong form')
+        call zarr_utf8_to_utf32(char(237) // char(160) // char(128), cp, stat)
+        call assert_equal(stat, ZARR_ERR_TYPE, 'utf-8: surrogate')
+        call zarr_utf8_to_utf32(char(226) // char(130), cp, stat)
+        call assert_equal(stat, ZARR_ERR_TYPE, 'utf-8: truncated sequence')
+        call zarr_utf8_to_utf32(char(128), cp, stat)
+        call assert_equal(stat, ZARR_ERR_TYPE, 'utf-8: stray continuation byte')
+        call zarr_utf32_to_utf8([1114112_int32], s, stat)
+        call assert_equal(stat, ZARR_ERR_TYPE, 'utf-32: above U+10FFFF')
+        call zarr_utf32_to_utf8([55296_int32], s, stat)
+        call assert_equal(stat, ZARR_ERR_TYPE, 'utf-32: surrogate')
+    end subroutine test_utf8
 
     !> Byte swapping in units of 2, 4 and 8.
     subroutine test_byteswap()

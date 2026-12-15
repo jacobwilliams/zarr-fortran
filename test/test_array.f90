@@ -162,6 +162,29 @@ contains
 
         n_read = n_read + 1
 
+        ! ---- values given in the index (strings, lossy filters, ...)
+        call json%get(node, 'items_hex', w, found)
+        if (found) then
+            call given_items(json, w, a, rel, n)
+            return
+        end if
+        call json%get(node, 'values_hex', fname, found)
+        if (found) then
+            want = from_hex(fname)
+            if (n > 0) isz = int(size(want, kind=int64) / n)
+            allocate(got(size(want)))
+            call a%read_bytes(spread(0_int64, 1, r), shape, got, stat, msg)
+            call assert_equal(stat, ZARR_OK, rel // ': reads')
+            if (stat == ZARR_OK) call assert_equal(got, want, rel // ': every element (given values)')
+            if (n > 0 .and. r > 0 .and. stat == ZARR_OK) then
+                start = shape / 3
+                count = (shape - start + 1) / 2
+                call read_part(a, rel, want, shape, isz, start, count)
+            end if
+            call typed_read(a, rel, data_type, n, isz, want)
+            return
+        end if
+
         ! ---- what to expect: the formula inside the written box, else the fill value
         call json%get(node, 'fill_value_hex', w, found)
         is_null = .true.
@@ -220,6 +243,43 @@ contains
 
         call typed_read(a, rel, data_type, n, isz, want)
     end subroutine fixture
+
+    !> Compare the elements of a strings or bytes array of any length with
+    !> those given in the index (hex, C order): all of them, then a part.
+    subroutine given_items(json, list, a, rel, n)
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: list  !! the `items_hex` array
+        type(zarr_array), intent(in) :: a  !! the array
+        character(len=*), intent(in) :: rel  !! fixture path, for messages
+        integer(int64), intent(in) :: n  !! number of elements
+        type(zarr_string), allocatable :: items(:), want(:), fortran(:)
+        type(json_value), pointer :: e
+        character(len=:), allocatable :: h
+        integer(int64), allocatable :: shape(:)
+        integer(int64) :: k
+        integer :: stat
+        logical :: same
+
+        allocate(want(n))
+        do k = 1, n
+            call json%get_child(list, int(k, json_IK), e)
+            call json%get(e, h)
+            want(k)%s = transfer(from_hex(h), repeat(' ', len(h) / 2))
+        end do
+        shape = a%shape()
+        shape = shape(size(shape):1:-1)
+        call a%read_items(spread(0_int64, 1, size(shape)), shape, items, stat)
+        call assert_equal(stat, ZARR_OK, rel // ': reads the strings')
+        if (stat /= ZARR_OK) return
+        same = size(items) == n
+        if (same) same = all([(items(k)%s == want(k)%s .and. len(items(k)%s) == len(want(k)%s), k = 1, n)])
+        call check(same, rel // ': every string')
+        ! Fortran order with reversed dimensions is the same sequence
+        call a%read_strings(fortran, stat)
+        same = stat == ZARR_OK .and. size(fortran) == n
+        if (same) same = all([(fortran(k)%s == want(k)%s, k = 1, n)])
+        call check(same, rel // ': read_strings')
+    end subroutine given_items
 
     !> Read the box (`start`, `count`) and compare with that part of `want`.
     subroutine read_part(a, rel, want, shape, isz, start, count)
@@ -299,8 +359,12 @@ contains
         case ('float16')
             allocate(r32(n))
             call a%read(r32, stat, msg)
-            call assert_equal(stat, ZARR_ERR_TYPE, rel // ': float16 has no Fortran type yet')
-            return
+            typed = transfer(zarr_real32_to_half(r32), [0_int8], n * isz)
+        case default
+            if (index(data_type, 'time') == 0) return   ! text and bytes: test_types
+            allocate(i64(n))
+            call a%read(i64, stat, msg)
+            typed = transfer(i64, [0_int8], n * isz)
         end select
         call assert_equal(stat, ZARR_OK, rel // ': typed read')
         if (stat == ZARR_OK) call assert_equal(typed, want, rel // ': typed read values')
@@ -408,18 +472,15 @@ contains
     subroutine test_errors()
         type(zarr_array) :: a
         integer(int32) :: x(7, 5), y(3, 6), corner(3, 3)
-        real(real32) :: r(7, 5)
-        integer(int16) :: s(7, 5)
+        logical :: r(7, 5)
         integer(int8), allocatable :: buf(:)
         character(len=:), allocatable :: msg
         integer :: stat
 
         call zarr_open_array(data_dir // 'v3/int32_uncompressed.zarr', a, stat)
         call a%read(r, stat, msg)
-        call assert_equal(stat, ZARR_ERR_TYPE, 'error: real32 for int32')
-        call check(index(msg, 'int32') > 0 .and. index(msg, 'real(real32)') > 0, 'error: message names both')
-        call a%read(s, stat)
-        call assert_equal(stat, ZARR_ERR_TYPE, 'error: int16 for int32')
+        call assert_equal(stat, ZARR_ERR_TYPE, 'error: logical for int32')
+        call check(index(msg, 'int32') > 0 .and. index(msg, 'logical') > 0, 'error: message names both')
         call a%read(y, stat)
         call assert_equal(stat, ZARR_ERR_SELECTION, 'error: x larger than the array in one dimension')
         call a%read(corner, stat)

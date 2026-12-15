@@ -105,7 +105,7 @@ def check_file(path):
             line_stmt, comments, after = logical_lines(lines, j)
             if END.match(line_stmt) or CONTAINS.match(line_stmt) or START.match(line_stmt):
                 break
-            if "::" in line_stmt and not line_stmt.strip().lower().startswith(("procedure", "generic", "use")):
+            if "::" in line_stmt and not line_stmt.strip().lower().startswith(("procedure", "generic", "use", "allocate")):
                 decl = [n for n in declared_names(line_stmt) if n in args]
                 if decl:
                     if len(decl) > 1:

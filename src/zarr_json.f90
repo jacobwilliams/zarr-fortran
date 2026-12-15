@@ -2,7 +2,8 @@
 !> and fill values in every form the Zarr specifications allow.
 !>
 !> Fill values are kept as the bytes of one element in native byte order, so
-!> filling a missing chunk is a plain copy. Floating-point specials (NaN,
+!> filling a missing chunk is a plain copy. For strings and bytes of any
+!> length they are the UTF-8 text or the bytes themselves. Floating-point specials (NaN,
 !> infinities) are handled as bit patterns, never through arithmetic, so NaN
 !> payloads survive and nothing raises a floating-point exception.
 module zarr_json
@@ -26,6 +27,8 @@ module zarr_json
     public :: zarr_json_init, zarr_json_check, zarr_json_type, zarr_json_compact
     public :: zarr_fill_from_json, zarr_fill_to_json
     public :: zarr_int_to_bytes, zarr_bytes_to_int
+    public :: zarr_base64_encode, zarr_base64_decode
+    public :: zarr_json_decode_text, zarr_json_get_text, zarr_json_member
 
 contains
 
@@ -104,6 +107,104 @@ contains
         end if
     end function first_line
 
+    ! ---- text ----------------------------------------------------------------
+
+    !> Text with its `\uXXXX` escapes (and surrogate pairs) turned into UTF-8.
+    !> json-fortran decodes every other escape but leaves these as they are,
+    !> and zarr-python writes every non-ASCII character that way. (A string
+    !> holding a literal backslash followed by `u` and four hex digits cannot
+    !> be told apart from one, as json-fortran stores both alike.) A lone
+    !> surrogate is left as it was.
+    pure function zarr_json_decode_text(s) result(t)
+        character(len=*), intent(in) :: s  !! text from json-fortran
+        character(len=:), allocatable :: t
+        character(len=:), allocatable :: u
+        integer :: i, n, c, lo, st
+        if (index(s, '\u') == 0) then
+            t = s
+            return
+        end if
+        t = ''
+        i = 1
+        n = len(s)
+        do while (i <= n)
+            if (i + 5 <= n) then
+                if (s(i:i + 1) == '\u') then
+                    c = hex4(s(i + 2:i + 5))
+                    if (c >= 55296 .and. c <= 56319 .and. i + 11 <= n) then
+                        lo = -1
+                        if (s(i + 6:i + 7) == '\u') lo = hex4(s(i + 8:i + 11))
+                        if (lo >= 56320 .and. lo <= 57343) then
+                            call zarr_utf32_to_utf8([int(65536 + (c - 55296) * 1024 + (lo - 56320), int32)], u, st)
+                            t = t // u
+                            i = i + 12
+                            cycle
+                        end if
+                    end if
+                    if (c >= 0 .and. (c < 55296 .or. c > 57343)) then
+                        call zarr_utf32_to_utf8([int(c, int32)], u, st)
+                        t = t // u
+                        i = i + 6
+                        cycle
+                    end if
+                end if
+            end if
+            t = t // s(i:i)
+            i = i + 1
+        end do
+
+    contains
+
+        !> Value of four hex digits, -1 if they are not.
+        pure integer function hex4(h)
+            character(len=4), intent(in) :: h  !! the digits
+            integer :: k, d
+            hex4 = 0
+            do k = 1, 4
+                d = index('0123456789abcdef', h(k:k)) - 1
+                if (d < 0) d = index('0123456789ABCDEF', h(k:k)) - 1
+                if (d < 0) then
+                    hex4 = -1
+                    return
+                end if
+                hex4 = 16 * hex4 + d
+            end do
+        end function hex4
+
+    end function zarr_json_decode_text
+
+    !> A JSON string's value as UTF-8 (see `zarr_json_decode_text`).
+    subroutine zarr_json_get_text(json, p, s)
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer, intent(in) :: p  !! a JSON string
+        character(len=:), allocatable, intent(out) :: s  !! its text
+        character(kind=json_CK, len=:), allocatable :: raw
+        call json%get(p, raw)
+        s = zarr_json_decode_text(raw)
+    end subroutine zarr_json_get_text
+
+    !> The member of object `obj` named `name` (compared after decoding the
+    !> member names), or a null pointer.
+    subroutine zarr_json_member(json, obj, name, p)
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer, intent(in) :: obj  !! a JSON object
+        character(len=*), intent(in) :: name  !! the name, as UTF-8
+        type(json_value), pointer, intent(out) :: p  !! the member; null if there is none
+        type(json_value), pointer :: c
+        character(kind=json_CK, len=:), allocatable :: key
+        integer(json_IK) :: i, n
+        nullify(p)
+        call json%info(obj, n_children=n)
+        do i = 1, n
+            call json%get_child(obj, i, c)
+            call json%info(c, name=key)
+            if (zarr_json_decode_text(key) == name .and. len(zarr_json_decode_text(key)) == len(name)) then
+                p => c
+                return
+            end if
+        end do
+    end subroutine zarr_json_member
+
     ! ---- fill values: JSON -> bytes -----------------------------------------
 
     !> Fill value of data type `dt` from JSON value `p`, as the native bytes of
@@ -120,11 +221,90 @@ contains
 
         type(json_value), pointer :: part
         integer(int8), allocatable :: re(:), im(:)
-        integer(json_IK) :: n
+        integer(json_IK) :: n, ival
         logical(json_LK) :: lval
+        character(len=:), allocatable :: text
+        integer(int32), allocatable :: cp(:)
+        type(zarr_dtype) :: as_int
+        integer :: i
 
         stat = ZARR_OK
         select case (dt%kind)
+        case (ZARR_KIND_DATETIME, ZARR_KIND_TIMEDELTA)
+            if (zarr_json_type(json, p) == json_string) then
+                call zarr_json_get_text(json, p, text)
+                if (text /= 'NaT') then
+                    call bad('an integer or "NaT"')
+                    return
+                end if
+                fill = zarr_int_to_bytes(-huge(0_int64) - 1, 8)
+                return
+            end if
+            as_int%kind = ZARR_KIND_INT
+            as_int%item_size = 8
+            call integer_fill(json, p, as_int, fill, stat, errmsg)
+        case (ZARR_KIND_STRING)
+            if (zarr_json_type(json, p) /= json_string) then
+                call bad('a string')
+                return
+            end if
+            call zarr_json_get_text(json, p, text)
+            call zarr_utf8_to_utf32(text, cp, stat)
+            if (stat /= ZARR_OK) then
+                call bad('valid UTF-8')
+                return
+            end if
+            fill = transfer(text, [0_int8], len(text))
+        case (ZARR_KIND_UTF32)
+            if (zarr_json_type(json, p) /= json_string) then
+                call bad('a string')
+                return
+            end if
+            call zarr_json_get_text(json, p, text)
+            call zarr_utf8_to_utf32(text, cp, stat)
+            if (stat /= ZARR_OK .or. 4 * size(cp) > dt%item_size) then
+                call bad('valid UTF-8 text of at most ' // trim(itoa(dt%item_size / 4)) // ' characters')
+                return
+            end if
+            allocate(fill(dt%item_size), source=0_int8)
+            if (size(cp) > 0) fill(1:4 * size(cp)) = transfer(cp, [0_int8])
+        case (ZARR_KIND_RAW, ZARR_KIND_BYTES, ZARR_KIND_VLEN_BYTES)
+            if (dt%kind == ZARR_KIND_RAW .and. dt%bits_name) then
+                ! r<N>: an array of N/8 integers from 0 to 255
+                call json%info(p, n_children=n)
+                if (zarr_json_type(json, p) /= json_array .or. n /= dt%item_size) then
+                    call bad('an array of ' // trim(itoa(dt%item_size)) // ' integers from 0 to 255')
+                    return
+                end if
+                allocate(fill(dt%item_size))
+                do i = 1, dt%item_size
+                    call json%get_child(p, int(i, json_IK), part)
+                    ival = -1
+                    if (zarr_json_type(json, part) == json_integer) call json%get(part, ival)
+                    if (ival < 0 .or. ival > 255) then
+                        call bad('an array of integers from 0 to 255')
+                        return
+                    end if
+                    fill(i) = int(ival - merge(256, 0, ival > 127), int8)
+                end do
+                return
+            end if
+            if (zarr_json_type(json, p) /= json_string) then
+                call bad('a base64 string')
+                return
+            end if
+            call json%get(p, text)
+            call zarr_base64_decode(text, re, stat)
+            if (stat /= ZARR_OK .or. (.not. dt%variable() .and. size(re) > dt%item_size)) then
+                call bad('a base64 string of at most ' // trim(itoa(dt%item_size)) // ' bytes')
+                return
+            end if
+            if (dt%variable()) then
+                fill = re
+            else
+                allocate(fill(dt%item_size), source=0_int8)
+                fill(1:size(re)) = re
+            end if
         case (ZARR_KIND_BOOL)
             if (zarr_json_type(json, p) /= json_logical) then
                 call bad('a boolean')
@@ -351,19 +531,52 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
 
         type(json_value), pointer :: arr
-        integer :: half
+        integer :: half, n
         integer(int64) :: v
+        integer(int32), allocatable :: cp(:)
+        character(len=:), allocatable :: text
 
         stat = ZARR_OK
         if (.not. allocated(fill)) then
             call json%add(parent, 'fill_value')
             return
         end if
-        if (size(fill) /= dt%item_size) then
+        if (size(fill) /= dt%item_size .and. .not. dt%variable()) then
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'fill value has the wrong size for ' // dt%name())
             return
         end if
         select case (dt%kind)
+        case (ZARR_KIND_DATETIME, ZARR_KIND_TIMEDELTA)
+            call json%add(parent, 'fill_value', int(zarr_bytes_to_int(fill, .true.), json_IK))
+        case (ZARR_KIND_STRING)
+            call json%add(parent, 'fill_value', transfer(fill, repeat(' ', size(fill))))
+        case (ZARR_KIND_UTF32)
+            cp = transfer(fill, [0_int32])
+            n = size(cp)
+            do while (n > 0)
+                if (cp(n) /= 0) exit
+                n = n - 1
+            end do
+            call zarr_utf32_to_utf8(cp(1:n), text, stat)
+            if (stat /= ZARR_OK) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'fill value is not valid UTF-32')
+                return
+            end if
+            call json%add(parent, 'fill_value', text)
+        case (ZARR_KIND_RAW, ZARR_KIND_BYTES, ZARR_KIND_VLEN_BYTES)
+            if (dt%kind == ZARR_KIND_RAW .and. dt%bits_name) then
+                call json%add(parent, 'fill_value', int(iand(int(fill, json_IK), 255_json_IK), json_IK))
+            else if (dt%kind == ZARR_KIND_BYTES) then
+                ! without the zero bytes that pad it, as zarr-python writes it
+                n = size(fill)
+                do while (n > 0)
+                    if (fill(n) /= 0) exit
+                    n = n - 1
+                end do
+                call json%add(parent, 'fill_value', zarr_base64_encode(fill(1:n)))
+            else
+                call json%add(parent, 'fill_value', zarr_base64_encode(fill))
+            end if
         case (ZARR_KIND_BOOL)
             call json%add(parent, 'fill_value', logical(fill(1) /= 0, json_LK))
         case (ZARR_KIND_INT, ZARR_KIND_UINT)
@@ -442,6 +655,82 @@ contains
             s(i:i) = digits(d+1:d+1)
         end do
     end function hex_digits
+
+    ! ---- base64 --------------------------------------------------------------
+
+    !> Base64 (RFC 4648, with padding) of bytes.
+    pure function zarr_base64_encode(b) result(s)
+        integer(int8), intent(in) :: b(:)  !! the bytes
+        character(len=:), allocatable :: s
+        character(len=*), parameter :: abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+        integer :: i, j, n, v, k
+        n = size(b)
+        allocate(character(len=4 * ((n + 2) / 3)) :: s)
+        j = 0
+        do i = 1, n, 3
+            v = 0
+            do k = 0, 2
+                v = ishft(v, 8)
+                if (i + k <= n) v = ior(v, iand(int(b(i + k)), 255))
+            end do
+            s(j + 1:j + 1) = abc(ishft(v, -18) + 1:ishft(v, -18) + 1)
+            s(j + 2:j + 2) = abc(iand(ishft(v, -12), 63) + 1:iand(ishft(v, -12), 63) + 1)
+            s(j + 3:j + 3) = abc(iand(ishft(v, -6), 63) + 1:iand(ishft(v, -6), 63) + 1)
+            s(j + 4:j + 4) = abc(iand(v, 63) + 1:iand(v, 63) + 1)
+            if (i + 1 > n) s(j + 3:j + 3) = '='
+            if (i + 2 > n) s(j + 4:j + 4) = '='
+            j = j + 4
+        end do
+    end function zarr_base64_encode
+
+    !> Bytes of base64 text (RFC 4648, padding required). Anything else gives
+    !> `ZARR_ERR_METADATA`.
+    pure subroutine zarr_base64_decode(s, b, stat)
+        character(len=*), intent(in) :: s  !! base64 text
+        integer(int8), allocatable, intent(out) :: b(:)  !! the bytes
+        integer, intent(out) :: stat  !! `ZARR_OK`, or `ZARR_ERR_METADATA`
+        character(len=*), parameter :: abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+        integer :: i, k, v, d, pad, n
+        stat = ZARR_ERR_METADATA
+        allocate(b(0))
+        if (mod(len(s), 4) /= 0) return
+        pad = 0
+        if (len(s) >= 1) then
+            if (s(len(s):) == '=') pad = 1
+        end if
+        if (len(s) >= 2) then
+            if (s(len(s) - 1:) == '==') pad = 2
+        end if
+        n = 3 * (len(s) / 4) - pad
+        deallocate(b)
+        allocate(b(n))
+        do i = 1, len(s), 4
+            v = 0
+            do k = 0, 3
+                if (i + k > len(s) - pad) then
+                    d = 0
+                else
+                    d = index(abc, s(i + k:i + k)) - 1
+                    if (d < 0) return
+                end if
+                v = ior(ishft(v, 6), d)
+            end do
+            do k = 0, 2
+                if ((i / 4) * 3 + k + 1 <= n) then
+                    d = iand(ishft(v, -8 * (2 - k)), 255)
+                    b((i / 4) * 3 + k + 1) = int(d - merge(256, 0, d > 127), int8)
+                end if
+            end do
+        end do
+        stat = ZARR_OK
+    end subroutine zarr_base64_decode
+
+    !> Decimal text of an integer.
+    pure function itoa(i) result(s)
+        integer, intent(in) :: i  !! the integer
+        character(len=12) :: s
+        write(s, '(i0)') i
+    end function itoa
 
     ! ---- integers <-> native bytes ------------------------------------------
 

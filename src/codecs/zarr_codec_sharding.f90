@@ -32,6 +32,11 @@ contains
             call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_UNSUPPORTED, 'only exists in Zarr v3')
             return
         end if
+        if (repr%dtype%variable()) then
+            call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_UNSUPPORTED, &
+                'strings and bytes of any length cannot be sharded here')
+            return
+        end if
         self%kind = ZARR_CODEC_ARRAY_BYTES
         self%shard_shape = repr%shape
         self%item_size = repr%dtype%item_size

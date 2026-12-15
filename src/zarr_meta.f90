@@ -129,12 +129,7 @@ contains
             if (stat /= ZARR_OK) return
             call get_member(json, root, 'data_type', p, stat, errmsg)
             if (stat /= ZARR_OK) return
-            if (zarr_json_type(json, p) /= json_string) then
-                call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'data_type: only the core data types are supported')
-                return
-            end if
-            call json%get(p, s)
-            call zarr_dtype_from_name(s, md%dtype, stat, errmsg)
+            call v3_data_type(json, p, md%dtype, stat, errmsg)
             if (stat /= ZARR_OK) return
 
             ! ---- chunk grid
@@ -267,7 +262,7 @@ contains
             end if
 
             call json%add(root, 'shape', int(md%shape, json_IK))
-            call json%add(root, 'data_type', md%dtype%name())
+            call add_v3_data_type(json, root, md%dtype)
 
             call json%create_object(p, 'chunk_grid')
             call json%add(p, 'name', 'regular')
@@ -362,7 +357,7 @@ contains
 
         !> The work, in a contained procedure so that the JSON is always destroyed.
         subroutine body()
-            type(json_value), pointer :: p
+            type(json_value), pointer :: p, fill
             character(len=:), allocatable :: s
             integer(int64) :: v
 
@@ -406,12 +401,9 @@ contains
             call zarr_dtype_from_typestr(s, md%dtype, stat, errmsg)
             if (stat /= ZARR_OK) return
 
-            call get_member(json, root, 'fill_value', p, stat, errmsg)
+            ! (read after the filters: the first one says what `|O` holds)
+            call get_member(json, root, 'fill_value', fill, stat, errmsg)
             if (stat /= ZARR_OK) return
-            if (zarr_json_type(json, p) /= json_null) then
-                call zarr_fill_from_json(json, p, md%dtype, 2, md%fill_value, stat, errmsg)
-                if (stat /= ZARR_OK) return
-            end if
 
             call member_string(json, root, 'order', s, stat, errmsg)
             if (stat /= ZARR_OK) return
@@ -435,6 +427,15 @@ contains
                     call zarr_codec_list(json, p, .true., md%filters, stat, errmsg)
                     if (stat /= ZARR_OK) return
                 end if
+            end if
+            if (md%dtype%kind == ZARR_KIND_OBJECT) then
+                call object_type(md, stat, errmsg)
+                if (stat /= ZARR_OK) return
+            end if
+
+            if (zarr_json_type(json, fill) /= json_null) then
+                call zarr_fill_from_json(json, fill, md%dtype, 2, md%fill_value, stat, errmsg)
+                if (stat /= ZARR_OK) return
             end if
 
             call child(json, root, 'dimension_separator', p)
@@ -553,6 +554,123 @@ contains
     ! =========================================================================
     ! shared helpers
     ! =========================================================================
+
+    !> A v3 `data_type`: a string (a core type, `string`,
+    !> `variable_length_bytes`, `r<N>`) or an object with a name and a
+    !> configuration (`fixed_length_utf32`, `null_terminated_bytes` and
+    !> `raw_bytes` with `length_bytes`; `numpy.datetime64` and
+    !> `numpy.timedelta64` with `unit` and `scale_factor`).
+    subroutine v3_data_type(json, p, dt, stat, errmsg)
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: p  !! the `data_type` member
+        type(zarr_dtype), intent(out) :: dt  !! the data type
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(json_value), pointer :: c
+        character(len=:), allocatable :: name, unit
+        integer(int64) :: n, scale
+
+        select case (zarr_json_type(json, p))
+        case (json_string)
+            call json%get(p, name)
+            call zarr_dtype_from_v3(name, dt, stat, errmsg)
+            return
+        case (json_object)
+        case default
+            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'data_type must be a string or an object')
+            return
+        end select
+        call member_string(json, p, 'name', name, stat, errmsg, 'data_type')
+        if (stat /= ZARR_OK) return
+        call child(json, p, 'configuration', c)
+        select case (name)
+        case ('fixed_length_utf32', 'null_terminated_bytes', 'raw_bytes')
+            if (.not. associated(c)) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'data_type ' // name // ' needs a configuration')
+                return
+            end if
+            call member_int(json, c, 'length_bytes', n, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            select case (name)
+            case ('fixed_length_utf32')
+                call zarr_dtype_sized(ZARR_KIND_UTF32, n, dt, stat, errmsg)
+            case ('null_terminated_bytes')
+                call zarr_dtype_sized(ZARR_KIND_BYTES, n, dt, stat, errmsg)
+            case default
+                call zarr_dtype_sized(ZARR_KIND_RAW, n, dt, stat, errmsg)
+            end select
+        case ('numpy.datetime64', 'numpy.timedelta64')
+            if (.not. associated(c)) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'data_type ' // name // ' needs a configuration')
+                return
+            end if
+            call member_string(json, c, 'unit', unit, stat, errmsg, 'data_type')
+            if (stat /= ZARR_OK) return
+            call member_int(json, c, 'scale_factor', scale, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            call zarr_dtype_time(merge(ZARR_KIND_DATETIME, ZARR_KIND_TIMEDELTA, name == 'numpy.datetime64'), &
+                                 unit, scale, dt, stat, errmsg)
+        case default
+            if (associated(c)) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'unsupported data type: ' // name)
+            else
+                call zarr_dtype_from_v3(name, dt, stat, errmsg)
+            end if
+        end select
+    end subroutine v3_data_type
+
+    !> Add member `data_type` of a v3 array.
+    subroutine add_v3_data_type(json, root, dt)
+        type(json_core), intent(inout) :: json  !! JSON parser
+        type(json_value), pointer :: root  !! the `zarr.json` object
+        type(zarr_dtype), intent(in) :: dt  !! the data type
+        type(json_value), pointer :: p, c
+        select case (dt%kind)
+        case (ZARR_KIND_UTF32, ZARR_KIND_BYTES, ZARR_KIND_RAW, ZARR_KIND_DATETIME, ZARR_KIND_TIMEDELTA)
+            if (dt%kind == ZARR_KIND_RAW .and. dt%bits_name) then
+                call json%add(root, 'data_type', dt%v3_name())
+                return
+            end if
+            call json%create_object(p, 'data_type')
+            call json%add(p, 'name', dt%v3_name())
+            call json%create_object(c, 'configuration')
+            if (dt%kind == ZARR_KIND_DATETIME .or. dt%kind == ZARR_KIND_TIMEDELTA) then
+                call json%add(c, 'unit', trim(dt%unit))
+                call json%add(c, 'scale_factor', int(dt%scale_factor, json_IK))
+            else
+                call json%add(c, 'length_bytes', int(dt%item_size, json_IK))
+            end if
+            call json%add(p, c)
+            call json%add(root, p)
+        case default
+            call json%add(root, 'data_type', dt%v3_name())
+        end select
+    end subroutine add_v3_data_type
+
+    !> What a v2 `|O` array holds, from its object codec (the first filter):
+    !> `vlen-utf8` strings or `vlen-bytes` bytes.
+    subroutine object_type(md, stat, errmsg)
+        type(zarr_metadata), intent(inout) :: md  !! v2 array metadata with dtype `|O`
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        character(len=:), allocatable :: id
+        stat = ZARR_OK
+        id = ''
+        if (allocated(md%filters)) then
+            if (size(md%filters) > 0) id = md%filters(1)%name
+        end if
+        select case (id)
+        case ('vlen-utf8')
+            md%dtype%kind = ZARR_KIND_STRING
+        case ('vlen-bytes')
+            md%dtype%kind = ZARR_KIND_VLEN_BYTES
+        case ('')
+            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'an object (|O) array needs an object codec as its first filter')
+        case default
+            call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'object arrays with the object codec "' // id // &
+                '" (only vlen-utf8 and vlen-bytes are supported)')
+        end select
+    end subroutine object_type
 
     !> Shape and chunk shape are consistent and the data type is set.
     subroutine check_array(md, stat, errmsg)
@@ -898,7 +1016,6 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(json_value), pointer :: c
         integer(json_IK) :: i, n
-        character(len=:), allocatable :: s
 
         stat = ZARR_OK
         n = 0
@@ -913,8 +1030,7 @@ contains
             select case (zarr_json_type(json, c))
             case (json_null)
             case (json_string)
-                call json%get(c, s)
-                names(i)%name = s
+                call zarr_json_get_text(json, c, names(i)%name)
             case default
                 call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'dimension names must be strings or null')
                 return

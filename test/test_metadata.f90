@@ -329,8 +329,11 @@ contains
         call v3_case('shape', '[4, 5.0]', ZARR_ERR_METADATA, 'real extent')
         call v3_case('shape', '[4]', ZARR_ERR_METADATA, 'rank differs from the chunk shape')
         call v3_case('shape', '[0, 0]', ZARR_OK, 'zero-length dimensions')
-        call v3_case('data_type', '"string"', ZARR_ERR_UNSUPPORTED, 'string data type')
-        call v3_case('data_type', '{"name": "numpy.datetime64"}', ZARR_ERR_UNSUPPORTED, 'extension data type')
+        call v3_case('data_type', '"string"', ZARR_ERR_METADATA, 'string data type with a number as fill value')
+        call v3_case('data_type', '{"name": "numpy.datetime64"}', ZARR_ERR_METADATA, 'datetime64 without a unit')
+        call v3_case('data_type', '{"name": "struct", "configuration": {"fields": []}}', ZARR_ERR_UNSUPPORTED, &
+                     'extension data type')
+        call v3_case('data_type', '"float128"', ZARR_ERR_UNSUPPORTED, 'unknown data type')
         call v3_case('data_type', '"int128"', ZARR_ERR_UNSUPPORTED, 'unknown data type')
         call v3_case('chunk_grid', '{"name": "regular", "configuration": {"chunk_shape": [2, 0]}}', &
             ZARR_ERR_METADATA, 'zero chunk extent')
@@ -399,7 +402,9 @@ contains
         integer :: stat
         call v2_case(v2_doc('"<i4"', '"C"'), ZARR_OK, 'the base document is valid')
         call v2_case(v2_doc('[["a", "<i4"]]', '"C"'), ZARR_ERR_UNSUPPORTED, 'structured dtype')
-        call v2_case(v2_doc('"<U5"', '"C"'), ZARR_ERR_UNSUPPORTED, 'unicode dtype')
+        call v2_case(v2_doc('"<U5"', '"C"'), ZARR_ERR_METADATA, 'unicode dtype with a number as fill value')
+        call v2_case(v2_doc('"|O"', '"C"'), ZARR_ERR_METADATA, 'object dtype without an object codec')
+        call v2_case(v2_doc('"<M8[fortnight]"', '"C"'), ZARR_ERR_UNSUPPORTED, 'unknown time unit')
         call v2_case(v2_doc('"<i4"', '"X"'), ZARR_ERR_METADATA, 'invalid order')
         call v2_case(v2_doc('"<i4"', '"C"', '"dimension_separator": "/"'), ZARR_OK, 'slash separator')
         call v2_case(v2_doc('"<i4"', '"C"', '"dimension_separator": ":"'), ZARR_ERR_METADATA, 'invalid separator')
@@ -497,9 +502,15 @@ contains
         call zarr_write_v3(md, text, stat)
         call assert_equal(stat, ZARR_ERR_ARGUMENT, 'missing shape is refused')
 
-        md = zarr_metadata(node_type=ZARR_NODE_GROUP, attributes='{"a": ')
-        call zarr_write_v3(md, text, stat)
-        call assert_equal(stat, ZARR_ERR_METADATA, 'invalid attribute JSON is reported')
+        ! (no structure constructor: ifx wants every component that has no
+        ! initializer of its own given, `dtype` included)
+        block
+            type(zarr_metadata) :: group
+            group%node_type = ZARR_NODE_GROUP
+            group%attributes = '{"a": '
+            call zarr_write_v3(group, text, stat)
+            call assert_equal(stat, ZARR_ERR_METADATA, 'invalid attribute JSON is reported')
+        end block
     end subroutine test_conversion
 
     !> Error messages name what is wrong.

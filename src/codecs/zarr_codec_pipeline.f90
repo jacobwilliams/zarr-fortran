@@ -4,13 +4,21 @@
 !>
 !> Zarr v2 metadata is mapped onto the same pipeline as v3: a `transpose`
 !> for `"order": "F"`, a `bytes` codec with the data type's byte order, the
-!> `filters`, then the `compressor`.
+!> `filters`, then the `compressor`. For a v2 `|O` array, its object codec
+!> (the first filter, `vlen-utf8` or `vlen-bytes`) takes the place of
+!> `bytes`.
+!>
+!> Strings and bytes of any length (`string`, `variable_length_bytes`) are
+!> not byte buffers when decoded: their pipelines encode and decode arrays
+!> of `zarr_string` (`encode_strings`, `decode_strings`), and can have no
+!> array→array codecs.
 !>
 !> The `sharding_indexed` codec is declared here, because it holds pipelines
 !> of its own (and the registry makes it); its procedures are in the
 !> submodule `zarr_codec_sharding`.
 module zarr_codec_pipeline
     use zarr_kinds
+    use zarr_data_types, only: ZARR_KIND_STRING, zarr_dtype, zarr_dtype_from_name
     use zarr_meta, only: zarr_metadata, zarr_codec_spec, zarr_codec_list_text
     use zarr_codec_base
     use zarr_codec_bytes
@@ -18,13 +26,18 @@ module zarr_codec_pipeline
     use zarr_codec_zstd, only: zarr_zstd_codec
     use zarr_codec_crc32c, only: zarr_crc32c_codec
     use zarr_codec_blosc, only: zarr_blosc_codec
-    use zarr_codec_numcodecs, only: zarr_delta_codec, zarr_lz4_codec
+    use zarr_codec_numcodecs, only: zarr_delta_codec, zarr_lz4_codec, zarr_byte_shuffle_codec, zarr_packbits_codec, &
+        zarr_checksum32_codec
+    use zarr_codec_scale, only: zarr_fixedscaleoffset_codec, zarr_quantize_codec, zarr_bitround_codec, zarr_astype_codec
+    use zarr_codec_vlen, only: zarr_vlen_codec
     implicit none
     private
 
     public :: zarr_pipeline_from_metadata, zarr_set_array_codecs, zarr_make_codec, zarr_morton_order
     public :: zarr_zstd, zarr_gzip, zarr_zlib, zarr_blosc, zarr_crc32c, zarr_transpose, zarr_delta, zarr_lz4, &
         zarr_no_codecs
+    public :: zarr_fixedscaleoffset, zarr_quantize, zarr_bitround, zarr_astype, zarr_packbits, zarr_byte_shuffle, &
+        zarr_crc32, zarr_adler32, zarr_fletcher32
 
     !> One codec of a pipeline.
     type :: codec_box
@@ -44,6 +57,10 @@ module zarr_codec_pipeline
         !> The sharding codec, if it is the pipeline's only codec (so shards
         !> can be read and written an inner chunk at a time).
         procedure :: get_sharding => pipeline_get_sharding
+        !> Encode a chunk of strings or bytes of any length (C order).
+        procedure :: encode_strings => pipeline_encode_strings
+        !> Decode a chunk of strings or bytes of any length (C order).
+        procedure :: decode_strings => pipeline_decode_strings
     end type zarr_pipeline
 
     !> `sharding_indexed` (v3): a chunk of the array (a shard) is split into
@@ -277,11 +294,121 @@ contains
         spec%configuration = spec%configuration // ']}'
     end function zarr_transpose
 
-    !> Delta (v2 filter) over the array's data type.
+    !> Delta over the array's data type (a v2 filter; `numcodecs.delta` in v3).
     pure function zarr_delta() result(spec)
         type(zarr_codec_spec) :: spec
         spec%name = 'delta'
     end function zarr_delta
+
+    !> numcodecs' fixed scale and offset (a filter): values are stored as
+    !> `round((x - offset) * scale)` in the integer or float type `astype`
+    !> (by name, such as `int16`; default the array's type).
+    function zarr_fixedscaleoffset(scale, offset, astype) result(spec)
+        real(real64), intent(in) :: scale  !! the scale
+        real(real64), intent(in) :: offset  !! the offset
+        character(len=*), intent(in), optional :: astype  !! the stored type
+        type(zarr_codec_spec) :: spec
+        spec%name = 'fixedscaleoffset'
+        spec%configuration = '{"scale": ' // number_json(scale) // ', "offset": ' // number_json(offset)
+        if (present(astype)) spec%configuration = spec%configuration // ', "astype": "' // numpy_type(astype) // '"'
+        spec%configuration = spec%configuration // '}'
+    end function zarr_fixedscaleoffset
+
+    !> numcodecs' quantize (a filter for floats): keep about `digits`
+    !> decimal digits after the point; stored as `astype` (a float type by
+    !> name; default the array's type).
+    function zarr_quantize(digits, astype) result(spec)
+        integer, intent(in) :: digits  !! decimal digits to keep
+        character(len=*), intent(in), optional :: astype  !! the stored type
+        type(zarr_codec_spec) :: spec
+        spec%name = 'quantize'
+        spec%configuration = '{"digits": ' // zarr_itoa(int(digits, int64))
+        if (present(astype)) spec%configuration = spec%configuration // ', "astype": "' // numpy_type(astype) // '"'
+        spec%configuration = spec%configuration // '}'
+    end function zarr_quantize
+
+    !> numcodecs' bit rounding (a filter for floats): keep `keepbits` bits
+    !> of the mantissa.
+    pure function zarr_bitround(keepbits) result(spec)
+        integer, intent(in) :: keepbits  !! mantissa bits kept
+        type(zarr_codec_spec) :: spec
+        spec%name = 'bitround'
+        spec%configuration = '{"keepbits": ' // zarr_itoa(int(keepbits, int64)) // '}'
+    end function zarr_bitround
+
+    !> numcodecs' astype (a filter): store elements as `encode_type` (an
+    !> integer or float type by name, such as `float32`).
+    function zarr_astype(encode_type) result(spec)
+        character(len=*), intent(in) :: encode_type  !! the stored type
+        type(zarr_codec_spec) :: spec
+        spec%name = 'astype'
+        spec%configuration = '{"encode_dtype": "' // numpy_type(encode_type) // '"}'
+    end function zarr_astype
+
+    !> numcodecs' packbits (a filter for `bool` arrays): 8 elements to a byte.
+    pure function zarr_packbits() result(spec)
+        type(zarr_codec_spec) :: spec
+        spec%name = 'packbits'
+    end function zarr_packbits
+
+    !> numcodecs' byte shuffle (a v2 filter or compressor; in v3 a
+    !> compressor, `numcodecs.shuffle`). `elementsize` defaults to the
+    !> array's element size.
+    pure function zarr_byte_shuffle(elementsize) result(spec)
+        integer, intent(in), optional :: elementsize  !! bytes per element
+        type(zarr_codec_spec) :: spec
+        spec%name = 'shuffle'
+        if (present(elementsize)) spec%configuration = '{"elementsize": ' // zarr_itoa(int(elementsize, int64)) // '}'
+    end function zarr_byte_shuffle
+
+    !> numcodecs' CRC-32 checksum of every chunk, before the data (a v2
+    !> filter or compressor; in v3 a compressor, `numcodecs.crc32`).
+    pure function zarr_crc32() result(spec)
+        type(zarr_codec_spec) :: spec
+        spec%name = 'crc32'
+    end function zarr_crc32
+
+    !> numcodecs' Adler-32 checksum of every chunk, before the data.
+    pure function zarr_adler32() result(spec)
+        type(zarr_codec_spec) :: spec
+        spec%name = 'adler32'
+    end function zarr_adler32
+
+    !> numcodecs' Fletcher-32 checksum of every chunk (HDF5's), after the data.
+    pure function zarr_fletcher32() result(spec)
+        type(zarr_codec_spec) :: spec
+        spec%name = 'fletcher32'
+    end function zarr_fletcher32
+
+    !> A data type name as numcodecs writes it (`int16` gives `<i2`); a name
+    !> that is not known is kept, for the codec to report.
+    function numpy_type(name) result(s)
+        character(len=*), intent(in) :: name  !! the data type, by name
+        character(len=:), allocatable :: s
+        type(zarr_dtype) :: dt
+        integer :: stat
+        call zarr_dtype_from_name(name, dt, stat)
+        if (stat == ZARR_OK) then
+            s = zarr_numpy_str(dt)
+        else
+            s = name
+        end if
+    end function numpy_type
+
+    !> A number as JSON: an integer when it is one.
+    function number_json(x) result(s)
+        real(real64), intent(in) :: x  !! the value
+        character(len=:), allocatable :: s
+        character(len=40) :: buf
+        if (abs(x) < 2.0_real64**53) then
+            if (x == aint(x)) then
+                s = zarr_itoa(int(x, int64))
+                return
+            end if
+        end if
+        write(buf, '(es24.17e3)') x
+        s = trim(adjustl(buf))
+    end function number_json
 
     !> numcodecs' LZ4 (a v2 compressor; `numcodecs.lz4` in v3).
     pure function zarr_lz4(acceleration) result(spec)
@@ -324,9 +451,18 @@ contains
         case ('zstd');                    allocate(zarr_zstd_codec :: codec)
         case ('blosc');                   allocate(zarr_blosc_codec :: codec)
         case ('crc32c');                  allocate(zarr_crc32c_codec :: codec)
-        case ('delta');                   allocate(zarr_delta_codec :: codec)
+        case ('delta', 'numcodecs.delta'); allocate(zarr_delta_codec :: codec)
+        case ('fixedscaleoffset', 'numcodecs.fixedscaleoffset'); allocate(zarr_fixedscaleoffset_codec :: codec)
+        case ('quantize', 'numcodecs.quantize'); allocate(zarr_quantize_codec :: codec)
+        case ('bitround', 'numcodecs.bitround'); allocate(zarr_bitround_codec :: codec)
+        case ('astype', 'numcodecs.astype'); allocate(zarr_astype_codec :: codec)
+        case ('packbits', 'numcodecs.packbits'); allocate(zarr_packbits_codec :: codec)
+        case ('shuffle', 'numcodecs.shuffle'); allocate(zarr_byte_shuffle_codec :: codec)
+        case ('crc32', 'numcodecs.crc32', 'adler32', 'numcodecs.adler32', 'fletcher32', 'numcodecs.fletcher32')
+            allocate(zarr_checksum32_codec :: codec)
         case ('lz4', 'numcodecs.lz4');    allocate(zarr_lz4_codec :: codec)
         case ('sharding_indexed');        allocate(zarr_sharding_codec :: codec)
+        case ('vlen-utf8', 'vlen-bytes'); allocate(zarr_vlen_codec :: codec)
         case default
             call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'codec "' // spec%name // '" is not supported')
             return
@@ -386,14 +522,27 @@ contains
             allocate(pipeline%codecs(0))
             r = size(md%shape)
             if (md%order == 'F' .and. r > 1) then
+                if (md%dtype%variable()) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, &
+                        'order "F" with strings or bytes of any length')
+                    return
+                end if
                 call zarr_transpose_codec_init(transpose, repr, [(k, k = r - 1, 0, -1)])
                 call append(pipeline%codecs, transpose)
             end if
-            call zarr_bytes_codec_init(bytes, repr, md%dtype%endian)
-            call append(pipeline%codecs, bytes)
             first = .true.
+            if (md%dtype%variable()) then
+                ! the object codec, which object_type (zarr_meta) has checked
+                call zarr_make_codec(md%filters(1), 2, repr, codec, stat, errmsg)
+                if (stat /= ZARR_OK) return
+                call append(pipeline%codecs, codec)
+                first = .false.
+            else
+                call zarr_bytes_codec_init(bytes, repr, md%dtype%endian)
+                call append(pipeline%codecs, bytes)
+            end if
             if (allocated(md%filters)) then
-                do k = 1, size(md%filters)
+                do k = merge(2, 1, md%dtype%variable()), size(md%filters)
                     call add_v2(md%filters(k))
                     if (stat /= ZARR_OK) return
                 end do
@@ -447,23 +596,38 @@ contains
                     call out_of_place('array→array', 'after the array→bytes codec')
                     return
                 end if
+                if (r%dtype%variable()) then
+                    call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'codecs: array→array codec "' // codec%name // &
+                        '" with strings or bytes of any length')
+                    return
+                end if
             case (ZARR_CODEC_ARRAY_BYTES)
                 if (seen_bytes) then
                     call out_of_place('array→bytes', 'after another one')
                     return
                 end if
                 seen_bytes = .true.
-                ! A shard's encoded size has no bound that is known in advance.
+                ! A shard's encoded size, or that of strings, has no bound
+                ! that is known in advance.
                 select type (codec)
                 type is (zarr_sharding_codec)
                     first = .false.
+                type is (zarr_vlen_codec)
+                    first = .false.
+                class default
+                    if (r%dtype%variable()) then
+                        call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'codecs: "' // codec%name // &
+                            '" cannot encode ' // r%dtype%name() // ' (vlen-utf8 or vlen-bytes can)')
+                        return
+                    end if
                 end select
             case default
                 if (.not. seen_bytes) then
                     call out_of_place('bytes→bytes', 'before the array→bytes codec')
                     return
                 end if
-                if (first) codec%max_decoded = pipeline%chunk_bytes
+                ! after array→array codecs, which can change the size
+                if (first) codec%max_decoded = product(r%shape) * r%dtype%item_size
                 first = .false.
             end select
             call append(pipeline%codecs, codec)
@@ -534,6 +698,56 @@ contains
                 zarr_itoa(size(chunk, kind=int64)) // ' bytes instead of ' // zarr_itoa(self%chunk_bytes))
     end subroutine pipeline_decode
 
+    !> Encode a chunk of strings: the array→bytes codec (`vlen-utf8` or
+    !> `vlen-bytes`, the first), then the bytes→bytes codecs.
+    subroutine pipeline_encode_strings(self, items, encoded, stat, errmsg)
+        class(zarr_pipeline), intent(in) :: self  !! the pipeline
+        type(zarr_string), intent(in) :: items(:)  !! the chunk's elements, C order
+        integer(int8), allocatable, intent(out) :: encoded(:)  !! what is stored
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: next(:)
+        integer :: k
+        select type (c => self%codecs(1)%c)
+        type is (zarr_vlen_codec)
+            call c%encode_strings(items, encoded, stat, errmsg)
+        class default
+            allocate(encoded(0))
+            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'the chunks do not hold strings')
+        end select
+        if (stat /= ZARR_OK) return
+        do k = 2, size(self%codecs)
+            call self%codecs(k)%c%encode(encoded, next, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            call move_alloc(next, encoded)
+        end do
+    end subroutine pipeline_encode_strings
+
+    !> Decode a chunk of strings.
+    subroutine pipeline_decode_strings(self, encoded, items, stat, errmsg)
+        class(zarr_pipeline), intent(in) :: self  !! the pipeline
+        integer(int8), intent(in) :: encoded(:)  !! what is stored
+        type(zarr_string), allocatable, intent(out) :: items(:)  !! the chunk's elements, C order
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: bytes(:), next(:)
+        integer :: k
+        bytes = encoded
+        stat = ZARR_OK
+        do k = size(self%codecs), 2, -1
+            call self%codecs(k)%c%decode(bytes, next, stat, errmsg)
+            if (stat /= ZARR_OK) return
+            call move_alloc(next, bytes)
+        end do
+        select type (c => self%codecs(1)%c)
+        type is (zarr_vlen_codec)
+            call c%decode_strings(bytes, items, stat, errmsg)
+        class default
+            allocate(items(0))
+            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'the chunks do not hold strings')
+        end select
+    end subroutine pipeline_decode_strings
+
     ! -------------------------------------------------------------------------
     ! new arrays
     ! -------------------------------------------------------------------------
@@ -578,9 +792,18 @@ contains
             call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'a v2 array has at most one compressor')
             return
         end if
+        if (md%dtype%variable() .and. fmt == 3 .and. size(filt) > 0) then
+            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'strings and bytes of any length take no v3 filters')
+            return
+        end if
         if (present(shards)) then
             if (fmt == 2) then
                 call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'v2 arrays cannot be sharded')
+                return
+            end if
+            if (md%dtype%variable()) then
+                call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, &
+                    'sharding strings or bytes of any length is not supported')
                 return
             end if
             if (size(shards) /= size(md%chunks)) then
@@ -602,11 +825,17 @@ contains
 
         allocate(out(size(filt) + size(comp) + 1))
         n = 0
+        if (md%dtype%variable()) then
+            ! v3: in place of `bytes`; v2: the object codec, the first filter
+            bytes%name = trim(merge('vlen-utf8 ', 'vlen-bytes', md%dtype%kind == ZARR_KIND_STRING))
+            call add(bytes, ZARR_CODEC_ARRAY_BYTES, 'serializer')
+            if (stat /= ZARR_OK) return
+        end if
         do k = 1, size(filt)
             call add(filt(k), merge(ZARR_CODEC_ARRAY_ARRAY, ZARR_CODEC_BYTES_BYTES, fmt == 3), 'filter')
             if (stat /= ZARR_OK) return
         end do
-        if (fmt == 3) then
+        if (fmt == 3 .and. .not. md%dtype%variable()) then
             bytes%name = 'bytes'
             bytes%configuration = '{"endian": "little"}'
             call add(bytes, ZARR_CODEC_ARRAY_BYTES, 'serializer')
@@ -644,7 +873,11 @@ contains
         else
             if (allocated(md%filters)) deallocate(md%filters)
             if (allocated(md%compressor)) deallocate(md%compressor)
-            if (size(filt) > 0) md%filters = out(1:size(filt))
+            if (md%dtype%variable()) then
+                md%filters = out(1:size(filt) + 1)
+            else if (size(filt) > 0) then
+                md%filters = out(1:size(filt))
+            end if
             if (size(comp) > 0) then
                 allocate(md%compressor)
                 md%compressor = out(n)

@@ -12,6 +12,13 @@
 !> | `int8`, `uint8` ... `int64`, `uint64` | `integer(int8)` ... `integer(int64)` (unsigned values as bit patterns) |
 !> | `float32`, `float64` | `real(real32)`, `real(real64)` |
 !> | `complex64`, `complex128` | `complex(real32)`, `complex(real64)` |
+!> | `string`, `U<n>`, `S<n>`; `variable_length_bytes`, `V<n>`, `r<N>` | `character(len=*)` (text is UTF-8; see `read_text` and `write_text` in `zarr_nodes`) |
+!> | `datetime64`, `timedelta64` | `integer(int64)` |
+!>
+!> Numbers also convert between types, as `zarr_convert` describes: any
+!> integer type reads into any `integer` kind, and integer or float types
+!> (`float16` included) into any `real` or `complex` kind; writes go the
+!> other way. A value that does not fit is an error (`ZARR_ERR_TYPE`).
 !>
 !> Dimensions are in Fortran order (the reverse of Zarr's), so a Zarr array
 !> of shape `[nz, ny, nx]` reads into `x(nx, ny, nz)` with no reordering.
@@ -29,15 +36,15 @@ module zarr_array_typed
     type, extends(zarr_array_core), public :: zarr_array
     contains
         procedure, private :: read_int8, read_int16, read_int32, read_int64, read_real32, &
-            read_real64, read_complex64, read_complex128, read_logical
+            read_real64, read_complex64, read_complex128, read_logical, read_character
         procedure, private :: write_int8, write_int16, write_int32, write_int64, write_real32, &
-            write_real64, write_complex64, write_complex128, write_logical
+            write_real64, write_complex64, write_complex128, write_logical, write_character
         !> Read the whole array, or the box (`start`, `count`), into `x`.
         generic :: read => read_int8, read_int16, read_int32, read_int64, read_real32, &
-            read_real64, read_complex64, read_complex128, read_logical
+            read_real64, read_complex64, read_complex128, read_logical, read_character
         !> Write `x` to the whole array, or to the box (`start`, `count`).
         generic :: write => write_int8, write_int16, write_int32, write_int64, write_real32, &
-            write_real64, write_complex64, write_complex128, write_logical
+            write_real64, write_complex64, write_complex128, write_logical, write_character
     end type zarr_array
 
 contains
@@ -54,11 +61,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 1, 'integer(int8)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 1])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_INT, 1, s0, c0, b, stat, errmsg)
     end subroutine read_int8
 
     !> Write from `integer(int8)` values.
@@ -73,11 +81,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 1, 'integer(int8)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 1])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_INT, 1, s0, c0, b, stat, errmsg)
     end subroutine write_int8
 
     !> Read into `integer(int16)` values.
@@ -92,11 +101,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 2, 'integer(int16)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 2])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_INT, 2, s0, c0, b, stat, errmsg)
     end subroutine read_int16
 
     !> Write from `integer(int16)` values.
@@ -111,11 +121,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 2, 'integer(int16)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 2])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_INT, 2, s0, c0, b, stat, errmsg)
     end subroutine write_int16
 
     !> Read into `integer(int32)` values.
@@ -130,11 +141,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 4, 'integer(int32)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 4])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_INT, 4, s0, c0, b, stat, errmsg)
     end subroutine read_int32
 
     !> Write from `integer(int32)` values.
@@ -149,11 +161,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 4, 'integer(int32)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 4])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_INT, 4, s0, c0, b, stat, errmsg)
     end subroutine write_int32
 
     !> Read into `integer(int64)` values.
@@ -168,11 +181,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 8, 'integer(int64)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 8])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_INT, 8, s0, c0, b, stat, errmsg)
     end subroutine read_int64
 
     !> Write from `integer(int64)` values.
@@ -187,11 +201,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_INT, 8, 'integer(int64)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 8])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_INT, 8, s0, c0, b, stat, errmsg)
     end subroutine write_int64
 
     !> Read into `real(real32)` values.
@@ -206,11 +221,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_FLOAT, 4, 'real(real32)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 4])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_FLOAT, 4, s0, c0, b, stat, errmsg)
     end subroutine read_real32
 
     !> Write from `real(real32)` values.
@@ -225,11 +241,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_FLOAT, 4, 'real(real32)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 4])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_FLOAT, 4, s0, c0, b, stat, errmsg)
     end subroutine write_real32
 
     !> Read into `real(real64)` values.
@@ -244,11 +261,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_FLOAT, 8, 'real(real64)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 8])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_FLOAT, 8, s0, c0, b, stat, errmsg)
     end subroutine read_real64
 
     !> Write from `real(real64)` values.
@@ -263,11 +281,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_FLOAT, 8, 'real(real64)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 8])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_FLOAT, 8, s0, c0, b, stat, errmsg)
     end subroutine write_real64
 
     !> Read into `complex(real32)` values.
@@ -282,11 +301,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_COMPLEX, 8, 'complex(real32)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 8])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_COMPLEX, 8, s0, c0, b, stat, errmsg)
     end subroutine read_complex64
 
     !> Write from `complex(real32)` values.
@@ -301,11 +321,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_COMPLEX, 8, 'complex(real32)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 8])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_COMPLEX, 8, s0, c0, b, stat, errmsg)
     end subroutine write_complex64
 
     !> Read into `complex(real64)` values.
@@ -320,11 +341,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_COMPLEX, 16, 'complex(real64)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.false.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 16])
-        call self%read_bytes(s0, c0, b, stat, errmsg)
+        call self%read_values(ZARR_KIND_COMPLEX, 16, s0, c0, b, stat, errmsg)
     end subroutine read_complex128
 
     !> Write from `complex(real64)` values.
@@ -339,11 +361,12 @@ contains
         integer(int8), pointer :: b(:)
         integer(int8), target :: none(0)
         call self%typed_selection(ZARR_KIND_COMPLEX, 16, 'complex(real64)', shape(x, kind=int64), s0, c0, &
-                                  stat, errmsg, start, count)
+                                  stat, errmsg, start, count, &
+                                  writing=.true.)
         if (stat /= ZARR_OK) return
         b => none
         if (size(x) > 0) call c_f_pointer(c_loc(x), b, [size(x, kind=int64) * 16])
-        call self%write_bytes(s0, c0, b, stat, errmsg)
+        call self%write_values(ZARR_KIND_COMPLEX, 16, s0, c0, b, stat, errmsg)
     end subroutine write_complex128
 
     !> Read into `logical` values.
@@ -388,5 +411,35 @@ contains
         end if
         call self%write_bytes(s0, c0, tmp, stat, errmsg)
     end subroutine write_logical
+
+    !> Read into `character(len=*)` values.
+    subroutine read_character(self, x, stat, errmsg, start, count)
+        class(zarr_array), intent(in) :: self  !! the array
+        character(len=*), dimension(..), contiguous, target, intent(inout) :: x  !! values read
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: start(:)  !! first element of the box, 1-based, Fortran order
+        integer(int64), intent(in), optional :: count(:)  !! extent of the box, Fortran order
+        character(len=len(x)), pointer :: xv(:)
+        character(len=len(x)), target :: none(0)
+        xv => none
+        if (size(x) > 0) call c_f_pointer(c_loc(x), xv, [size(x, kind=int64)])
+        call self%read_text(shape(x, kind=int64), xv, stat, errmsg, start, count)
+    end subroutine read_character
+
+    !> Write from `character(len=*)` values.
+    subroutine write_character(self, x, stat, errmsg, start, count)
+        class(zarr_array), intent(in) :: self  !! the array
+        character(len=*), dimension(..), contiguous, target, intent(in) :: x  !! values to write
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: start(:)  !! first element of the box, 1-based, Fortran order
+        integer(int64), intent(in), optional :: count(:)  !! extent of the box, Fortran order
+        character(len=len(x)), pointer :: xv(:)
+        character(len=len(x)), target :: none(0)
+        xv => none
+        if (size(x) > 0) call c_f_pointer(c_loc(x), xv, [size(x, kind=int64)])
+        call self%write_text(shape(x, kind=int64), xv, stat, errmsg, start, count)
+    end subroutine write_character
 
 end module zarr_array_typed

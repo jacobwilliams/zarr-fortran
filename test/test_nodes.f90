@@ -98,12 +98,20 @@ contains
             return
         end if
         md = src%metadata()
-        allocate(buf(src%size() * md%dtype%item_size))
-        call src%read_bytes(spread(0_int64, 1, src%rank()), md%shape, buf, stat)
         mem = zarr_memory_store()
         call zarr_create_array(mem, dst, md, stat, msg)
         call assert_equal(stat, ZARR_OK, rel // ': copy created')
-        call dst%write_bytes(spread(0_int64, 1, src%rank()), md%shape, buf, stat, msg)
+        if (md%dtype%variable()) then
+            block
+                type(zarr_string), allocatable :: items(:)
+                call src%read_items(spread(0_int64, 1, src%rank()), md%shape, items, stat)
+                call dst%write_items(spread(0_int64, 1, src%rank()), md%shape, items, stat, msg)
+            end block
+        else
+            allocate(buf(src%size() * md%dtype%item_size))
+            call src%read_bytes(spread(0_int64, 1, src%rank()), md%shape, buf, stat)
+            call dst%write_bytes(spread(0_int64, 1, src%rank()), md%shape, buf, stat, msg)
+        end if
         call assert_equal(stat, ZARR_OK, rel // ': copy written')
         if (stat /= ZARR_OK) then
             write(*, '(4x,a)') msg
@@ -130,7 +138,7 @@ contains
             end if
         end do
         call check(same, rel // ': chunks equal zarr-python''s')
-        if (compressed) then
+        if (compressed .and. allocated(buf)) then
             ! The copy's chunks decode to the same data.
             call zarr_open_array(mem, back, stat)
             allocate(again(size(buf)))
@@ -320,7 +328,7 @@ contains
         call check(all(x == 0), 'empty: reads as zeros')
         call mem%destroy()
 
-        ! v2 with a null fill value: every chunk is written
+        ! v2 with a null fill value: chunks of zeros are not written, as zarr-python does
         mem = zarr_memory_store()
         block
             type(zarr_metadata) :: md
@@ -329,8 +337,8 @@ contains
             deallocate(md%fill_value)
             call zarr_create_array(mem, a, md, stat, overwrite=.true.)
             call assert_equal(stat, ZARR_OK, 'empty: v2 null fill created')
-            call a%write([0_int16, 0_int16, 0_int16, 0_int16], stat)
-            call check(mem%exists('0') .and. mem%exists('1'), 'empty: null fill writes every chunk')
+            call a%write([0_int16, 0_int16, 1_int16, 0_int16], stat)
+            call check(.not. mem%exists('0') .and. mem%exists('1'), 'empty: null fill leaves out chunks of zeros')
         end block
         call mem%destroy()
     end subroutine test_empty_chunks
@@ -562,7 +570,8 @@ contains
         end do
     end subroutine test_attributes
 
-    !> Every typed read and write of a float16 array is refused.
+    !> Typed reads and writes of a float16 array: they convert from integers
+    !> and reals, and to reals and complexes; the rest is refused.
     subroutine typed_refusals(a)
         type(zarr_array), intent(in) :: a  !! a 1-element float16 array
         integer(int8) :: i8(1)
@@ -575,6 +584,8 @@ contains
         complex(real64) :: c128(1)
         logical :: l(1)
         integer :: s(18)
+        logical, parameter :: ok(18) = [.false., .true., .false., .true., .false., .true., .false., .true., &
+            .true., .true., .true., .true., .true., .false., .true., .false., .false., .false.]
         i8 = 0; i16 = 0; i32 = 0; i64 = 0; r32 = 0; r64 = 0; c64 = 0; c128 = 0; l = .false.
         call a%read(i8, s(1));    call a%write(i8, s(2))
         call a%read(i16, s(3));   call a%write(i16, s(4))
@@ -585,7 +596,8 @@ contains
         call a%read(c64, s(13));  call a%write(c64, s(14))
         call a%read(c128, s(15)); call a%write(c128, s(16))
         call a%read(l, s(17));    call a%write(l, s(18))
-        call check(all(s == ZARR_ERR_TYPE), 'typed: every type refused for float16')
+        call check(all((s == ZARR_OK) .eqv. ok), 'typed: float16 converts from integers and reals only')
+        call check(all(s == ZARR_OK .or. s == ZARR_ERR_TYPE), 'typed: float16 refusals are type errors')
     end subroutine typed_refusals
 
     !> A quiet NaN.
@@ -620,7 +632,7 @@ contains
         call zarr_create_array(mem, a, 'int8', [4], [2], stat, fill_value=0.5)
         call assert_equal(stat, ZARR_ERR_TYPE, 'create: fractional fill for an integer type')
         call zarr_create_array(mem, a, 'int8', [4], [2], stat, fill_value='x')
-        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'create: character fill value')
+        call assert_equal(stat, ZARR_ERR_TYPE, 'create: character fill value for a number')
         call zarr_create_array(mem, a, 'int8', [4], [2], stat, dimension_names=['x', 'y'])
         call assert_equal(stat, ZARR_ERR_ARGUMENT, 'create: too many dimension names')
         block

@@ -13,9 +13,9 @@
 !> other state, so chunks can be encoded and decoded independently.
 module zarr_codec_base
     use zarr_kinds
-    use zarr_data_types, only: zarr_dtype
-    use zarr_json, only: json_core, json_value, json_IK, json_LK, json_CK, json_object, json_array, &
-        json_integer, json_string, json_logical, json_null, zarr_json_init, zarr_json_check, zarr_json_type
+    use zarr_data_types, only: zarr_dtype, ZARR_ENDIAN_NONE, ZARR_ENDIAN_LITTLE, ZARR_ENDIAN_BIG
+    use zarr_json, only: json_core, json_value, json_IK, json_LK, json_CK, json_RK, json_object, json_array, &
+        json_integer, json_real, json_string, json_logical, json_null, zarr_json_init, zarr_json_check, zarr_json_type
     use zarr_meta, only: zarr_codec_spec
     implicit none
     private
@@ -56,6 +56,8 @@ module zarr_codec_base
         procedure :: is_string => config_is_string
         !> An integer member, or `default` if it is absent.
         procedure :: get_int => config_get_int
+        !> A number member (integer or not), or `default` if it is absent.
+        procedure :: get_number => config_get_number
         !> A string member, or `default` if it is absent.
         procedure :: get_string => config_get_string
         !> A logical member, or `default` if it is absent.
@@ -118,6 +120,7 @@ module zarr_codec_base
         end subroutine to_spec_i
     end interface
 
+    public :: zarr_swapped, zarr_numpy_str
     public :: zarr_itoa, zarr_codec_fail, zarr_ignore, zarr_put_le, zarr_get_le, zarr_get_be, zarr_put_be, zarr_ubyte
 
 contains
@@ -149,6 +152,25 @@ contains
         character(len=*), intent(in) :: message  !! what went wrong
         call zarr_fail(stat, errmsg, code, name // ' codec: ' // message)
     end subroutine zarr_codec_fail
+
+    !> True if elements of `dt` are stored in the other byte order than this
+    !> machine's (`ZARR_ENDIAN_NONE` means native).
+    pure logical function zarr_swapped(dt)
+        type(zarr_dtype), intent(in) :: dt  !! the data type
+        zarr_swapped = (dt%endian == ZARR_ENDIAN_BIG .and. ZARR_LITTLE_ENDIAN_HOST) .or. &
+                       (dt%endian == ZARR_ENDIAN_LITTLE .and. .not. ZARR_LITTLE_ENDIAN_HOST)
+    end function zarr_swapped
+
+    !> The NumPy typestr of `dt` as numcodecs writes it in a configuration
+    !> (`<f8`, `|u1`): little-endian unless `dt` is big-endian.
+    pure function zarr_numpy_str(dt) result(s)
+        type(zarr_dtype), intent(in) :: dt  !! the data type
+        character(len=:), allocatable :: s  !! its typestr
+        type(zarr_dtype) :: t
+        t = dt
+        if (t%endian == ZARR_ENDIAN_NONE) t%endian = ZARR_ENDIAN_LITTLE
+        s = t%typestr()
+    end function zarr_numpy_str
 
     !> A byte as an unsigned value, 0..255.
     elemental integer function zarr_ubyte(b)
@@ -298,6 +320,44 @@ contains
         call self%json%get(p, v)
         value = v
     end subroutine config_get_int
+
+    !> Number member `name`, integer or not; `default` if absent (an error if
+    !> there is no default).
+    subroutine config_get_number(self, name, value, integral, stat, errmsg, default)
+        class(zarr_codec_config), intent(inout) :: self  !! the configuration
+        character(len=*), intent(in) :: name  !! member name
+        real(real64), intent(out) :: value  !! the value
+        logical, intent(out) :: integral  !! it is a JSON integer (or the default is used)
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        real(real64), intent(in), optional :: default  !! value when the member is absent
+        type(json_value), pointer :: p
+        integer(json_IK) :: i
+        real(json_RK) :: r
+        stat = ZARR_OK
+        value = 0
+        integral = .true.
+        p => member(self, name)
+        if (.not. associated(p)) then
+            if (present(default)) then
+                value = default
+            else
+                call zarr_codec_fail(self%codec, stat, errmsg, ZARR_ERR_METADATA, 'needs "' // name // '"')
+            end if
+            return
+        end if
+        select case (zarr_json_type(self%json, p))
+        case (json_integer)
+            call self%json%get(p, i)
+            value = real(i, real64)
+        case (json_real)
+            call self%json%get(p, r)
+            value = real(r, real64)
+            integral = .false.
+        case default
+            call zarr_codec_fail(self%codec, stat, errmsg, ZARR_ERR_METADATA, '"' // name // '" must be a number')
+        end select
+    end subroutine config_get_number
 
     !> String member `name`; `default` if absent (an error if there is no default).
     subroutine config_get_string(self, name, value, stat, errmsg, default)

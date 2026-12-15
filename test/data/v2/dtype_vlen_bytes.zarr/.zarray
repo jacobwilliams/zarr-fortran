@@ -1,0 +1,19 @@
+{
+  "shape": [
+    4
+  ],
+  "chunks": [
+    3
+  ],
+  "dtype": "|O",
+  "fill_value": "",
+  "order": "C",
+  "filters": [
+    {
+      "id": "vlen-bytes"
+    }
+  ],
+  "dimension_separator": ".",
+  "compressor": null,
+  "zarr_format": 2
+}

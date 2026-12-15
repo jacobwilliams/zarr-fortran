@@ -26,6 +26,11 @@ the fill value). Arrays with "written" in the index had only that box written
 and chunks outside it are not stored. Fixtures
 that zarr-fortran must reject carry "expect_error".
 
+Fixtures whose values do not follow the formula (lossy filters, text,
+bytes and datetimes) give the values zarr-python reads back instead:
+"values_hex" (the whole array, C order, little-endian), or for strings and
+bytes of any length "items_hex" (one hex string per element, C order).
+
 The output directories and index.json are deleted and written again, so the
 fixtures always match this script exactly (CI checks with `git diff`).
 """
@@ -49,8 +54,10 @@ from zarr.codecs import (
     TransposeCodec,
     ZstdCodec,
 )
+from zarr.codecs import numcodecs as nc3
 from zarr.codecs.numcodecs import LZ4 as NumcodecsLZ4
 from zarr.codecs.numcodecs import Zlib as NumcodecsZlib
+from zarr.dtype import VariableLengthBytes
 from zarr.storage import LocalStore, ZipStore
 
 ROOT: Path
@@ -100,9 +107,14 @@ def values(shape, dtype, formula=None):
 
 
 def fill_hex(fill, dtype):
-    """Fill value as hex of its little-endian bytes, or None for v2's null."""
+    """Fill value as hex of its little-endian bytes, or None for v2's null.
+    Strings and bytes of any length: their UTF-8 or raw bytes."""
     if fill is None:
         return None
+    if np.dtype(dtype).kind == "T":
+        return str(fill).encode("utf-8").hex()
+    if np.dtype(dtype).kind == "O":
+        return bytes(fill).hex()
     dtype = np.dtype(dtype).newbyteorder("<") if np.dtype(dtype).itemsize > 1 else np.dtype(dtype)
     return np.array([fill], dtype=dtype).tobytes().hex()
 
@@ -178,8 +190,116 @@ def add_array_entry(path, a, extra=None):
 
 
 def canonical_type(dtype):
+    """The data type's name as zarr-fortran gives it (NumPy-style)."""
     dtype = np.dtype(dtype)
+    if dtype.kind == "T":
+        return "string"
+    if dtype.kind == "O":
+        return "variable_length_bytes"
+    if dtype.kind == "U":
+        return f"U{dtype.itemsize // 4}"
+    if dtype.kind in "SV":
+        return f"{dtype.kind}{dtype.itemsize}"
+    if dtype.kind in "Mm":
+        unit, count = np.datetime_data(dtype)
+        base = "datetime64" if dtype.kind == "M" else "timedelta64"
+        return f"{base}[{count if count != 1 else ''}{unit}]"
     return {"b": "bool"}.get(dtype.kind, dtype.newbyteorder("=").name)
+
+
+def readback(a):
+    """What zarr-python reads from the array, for the index."""
+    r = np.ascontiguousarray(a[...])
+    if r.dtype.kind in "TO":
+        return {"items_hex": [(x.encode("utf-8") if isinstance(x, str) else bytes(x)).hex() for x in r.ravel()]}
+    if r.dtype.itemsize > 1 and r.dtype.kind not in "SV":
+        r = r.astype(r.dtype.newbyteorder("<"))
+    return {"values_hex": r.tobytes().hex()}
+
+
+def given(fmt, name, shape, chunks, dtype, data, *, fill=None, box=None, **kwargs):
+    """An array holding `data` (only the box `box` written, if given),
+    indexed with the values zarr-python reads back."""
+    path = ROOT / f"v{fmt}" / f"{name}.zarr"
+    a = zarr.create_array(store=LocalStore(path), shape=shape, chunks=chunks, dtype=dtype,
+                          fill_value=fill, zarr_format=fmt, **kwargs)
+    data = np.asarray(data, dtype=object if a.dtype.kind in "TO" else a.dtype).reshape(shape)
+    sel = tuple(slice(lo, hi) for lo, hi in box) if box else ...
+    a[sel] = data[sel]
+    add_array_entry(path, a, readback(a))
+
+
+TEXT = ["", "a", "caf\u00e9", "\U0001f600 x", "tab\there", "ab cd", "zz", "\u00fc\u00df", "7", "end", "q", "longer text"]
+
+
+def phase5_fixtures(fmt):
+    """Phase 5: text, bytes and datetime types; numcodecs filters and checksums."""
+    # strings and bytes of any length
+    given(fmt, "dtype_string", (3, 4), (2, 3), str, TEXT, fill="", compressors=None)
+    given(fmt, "dtype_string_fill", (5,), (2,), str, ["", "x", "y", "", ""], fill="fill", box=((1, 3),),
+          compressors=None)
+    given(fmt, "dtype_string_zstd", (40,), (16,), str, [f"item {i} " * (i % 4) for i in range(40)], fill="")
+    vlen = VariableLengthBytes() if fmt == 2 else "variable_length_bytes"
+    given(fmt, "dtype_vlen_bytes", (4,), (3,), vlen, [b"", b"\x00\xff", b"abc", b"\x80"], fill=b"",
+          compressors=None)
+    # fixed-length text and bytes
+    given(fmt, "dtype_U5", (2, 3), (2, 2), "<U5", ["a", "caf\u00e9", "", "\U0001f600", "abcde", "x y"],
+          fill="", compressors=None)
+    given(fmt, "dtype_U3_fill", (5,), (2,), "<U3", ["", "ab", "c", "", ""], fill="zz", box=((1, 3),),
+          compressors=None)
+    given(fmt, "dtype_S4", (5,), (2,), "|S4", [b"ab", b"abcd", b"", b"a\x00b", b"x"], fill=b"", compressors=None)
+    given(fmt, "dtype_V3", (4,), (3,), "|V3", [b"abc", b"\x00\x01\x02", b"\xff\x00\x00", b"zzz"],
+          fill=b"\x00\x00\x00", compressors=None)
+    # datetimes
+    given(fmt, "dtype_datetime64_10ms", (5,), (2,), "<M8[10ms]",
+          np.array([0, 1, -5, 2**40, -2**63], dtype="<i8").view("<M8[10ms]"), fill=None, compressors=None)
+    given(fmt, "dtype_timedelta64_D", (4,), (3,), "<m8[D]", np.array([1, -2, 3, 400], dtype="<m8[D]"),
+          fill=None, compressors=None)
+    if fmt == 2:
+        given(2, "dtype_datetime64_s_big_endian", (4,), (3,), ">M8[s]",
+              np.array([0, 1, 1700000000, -1], dtype=">M8[s]"), fill=None, compressors=None)
+        given(2, "dtype_U4_big_endian", (3,), (2,), ">U4", ["ab", "\u00e9t\u00e9", "xyzw"], fill="",
+              compressors=None)
+    # numcodecs filters, on data that they change
+    x = (np.arange(100, dtype=np.float64) / 7 - 3).reshape(10, 10)
+    if fmt == 2:
+        f = dict(fixedscaleoffset=numcodecs.FixedScaleOffset(offset=1, scale=0.5, dtype="<f8", astype="|u1"),
+                 quantize=numcodecs.Quantize(digits=2, dtype="<f8"),
+                 bitround=numcodecs.BitRound(keepbits=5),
+                 astype=numcodecs.AsType(encode_dtype="<f4", decode_dtype="<f8"),
+                 fso_int=numcodecs.FixedScaleOffset(offset=-3, scale=100, dtype="<f8", astype="<i2"),
+                 fso_delta=[numcodecs.FixedScaleOffset(offset=0, scale=10, dtype="<f8", astype="<i2"),
+                            numcodecs.Delta(dtype="<i2")])
+    else:
+        f = dict(fixedscaleoffset=nc3.FixedScaleOffset(offset=1, scale=0.5, dtype="<f8", astype="|u1"),
+                 quantize=nc3.Quantize(digits=2, dtype="<f8"),
+                 bitround=nc3.BitRound(keepbits=5),
+                 astype=nc3.AsType(encode_dtype="<f4", decode_dtype="<f8"),
+                 fso_int=nc3.FixedScaleOffset(offset=-3, scale=100, dtype="<f8", astype="<i2"),
+                 fso_delta=[nc3.FixedScaleOffset(offset=0, scale=10, dtype="<f8", astype="<i2"),
+                            nc3.Delta(dtype="<i2")])
+    for name, codec in f.items():
+        data = np.abs(x) if name == "fixedscaleoffset" else x
+        dtype = "<f4" if name == "bitround" else "<f8"
+        given(fmt, f"codec_{name}", (10, 10), (4, 4), dtype, data, fill=0,
+              filters=codec if isinstance(codec, list) else [codec], compressors=None)
+    given(fmt, "codec_quantize_blosc", (10, 10), (4, 4), "<f4", x,
+          fill=0, filters=[(numcodecs.Quantize if fmt == 2 else nc3.Quantize)(digits=1, dtype="<f4")],
+          compressors=numcodecs.Blosc(cname="lz4", clevel=5, shuffle=1) if fmt == 2
+          else BloscCodec(cname="lz4", clevel=5, shuffle="shuffle"))
+    packbits = numcodecs.PackBits() if fmt == 2 else nc3.PackBits()
+    array(fmt, "codec_packbits", (13, 3), (10, 2), "bool", filters=[packbits], compressors=None)
+    if fmt == 3:
+        array(3, "codec_numcodecs_delta", (10, 10), (4, 4), "int32", filters=[nc3.Delta(dtype="<i4")],
+              compressors=None)
+    # bytes→bytes: shuffle and checksums
+    m = numcodecs if fmt == 2 else nc3
+    for name, codec in [("shuffle", m.Shuffle(elementsize=4)), ("crc32", m.CRC32()), ("adler32", m.Adler32()),
+                        ("fletcher32", m.Fletcher32()), ("crc32_end", m.CRC32(location="end"))]:
+        array(fmt, f"codec_{name}", (10, 10), (4, 4), "<i4" if fmt == 2 else "int32", compressors=codec)
+    array(fmt, "codec_shuffle_zlib", (10, 10), (4, 4), "<u2" if fmt == 2 else "uint16",
+          filters=[numcodecs.Shuffle(elementsize=2)] if fmt == 2 else None,
+          compressors=numcodecs.Zlib(level=1) if fmt == 2 else [nc3.Shuffle(elementsize=2), NumcodecsZlib(level=1)])
 
 
 def group(fmt, name, attributes=None):
@@ -302,6 +422,7 @@ def v3_fixtures():
     add_group_entry(path / "sub", sub, ["b"])
     add_array_entry(path / "sub" / "b", b)
     consolidated(3)
+    phase5_fixtures(3)
 
 
 def consolidated(fmt):
@@ -373,6 +494,7 @@ def v2_fixtures():
     add_group_entry(path / "sub", sub, ["b"])
     add_array_entry(path / "sub" / "b", b)
     consolidated(2)
+    phase5_fixtures(2)
 
 
 # Blosc's inner compressors and shuffles, with the data types they run over.

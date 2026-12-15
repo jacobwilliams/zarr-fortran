@@ -12,6 +12,8 @@ program test_fill
     call test_complex()
     call test_writing()
     call test_round_trips()
+    call test_extension_types()
+    call test_base64()
     call assert_summary()
 
 contains
@@ -203,6 +205,66 @@ contains
         call round_trip('4294967295', 'uint32')
         call round_trip('false', 'bool')
     end subroutine test_round_trips
+
+    !> Fill values of strings, bytes and times, in the forms zarr-python
+    !> writes them.
+    subroutine test_extension_types()
+        ! text (zarr-python writes non-ASCII as \u escapes)
+        call ok('"ab"', 'string', [97, 98], 'string')
+        call ok('""', 'string', [integer ::], 'empty string')
+        call ok('"\u00e9\u20ac"', 'string', [195, 169, 226, 130, 172], 'string: \u escapes become UTF-8')
+        call ok('"\u00e9"', 'U2', [233, 0, 0, 0, 0, 0, 0, 0], 'U2: code points, zero-padded')
+        call ok('"ab"', 'U2', [97, 0, 0, 0, 98, 0, 0, 0], 'U2: full')
+        call fails('"abc"', 'U2', ZARR_ERR_METADATA, 'U2: too long')
+        call fails('0', 'string', ZARR_ERR_METADATA, 'string: a number')
+        ! bytes: base64; r<N>: integers
+        call ok('"YWI="', 'S3', [97, 98, 0], 'S3: base64, zero-padded')
+        call ok('"AQID"', 'V3', [1, 2, 3], 'V3: base64')
+        call ok('"YWIA"', 'variable_length_bytes', [97, 98, 0], 'variable_length_bytes: base64')
+        call fails('"AQIDBA=="', 'V3', ZARR_ERR_METADATA, 'V3: too many bytes')
+        call fails('"AQI"', 'V3', ZARR_ERR_METADATA, 'V3: base64 without padding')
+        call fails('"A*=="', 'S3', ZARR_ERR_METADATA, 'S3: not base64')
+        call ok('[1, 255]', 'r16', [1, 255], 'r16: integers')
+        call fails('[1, 256]', 'r16', ZARR_ERR_METADATA, 'r16: above 255')
+        call fails('[1]', 'r16', ZARR_ERR_METADATA, 'r16: too few')
+        ! times
+        call ok('-9223372036854775808', 'datetime64[s]', [0, 0, 0, 0, 0, 0, 0, 128], 'datetime64: NaT')
+        call ok('"NaT"', 'timedelta64[D]', [0, 0, 0, 0, 0, 0, 0, 128], 'timedelta64: "NaT"')
+        call ok('5', 'datetime64[10ms]', [5, 0, 0, 0, 0, 0, 0, 0], 'datetime64: 5')
+        call fails('"now"', 'datetime64[s]', ZARR_ERR_METADATA, 'datetime64: other strings')
+
+        call written('string', [195, 169], 3, '"é"', 'string written as UTF-8')
+        call written('U2', [97, 0, 0, 0, 0, 0, 0, 0], 2, '"a"', 'U2 written without its padding')
+        call written('S3', [97, 98, 0], 3, '"YWI="', 'S3 written as base64, without its padding')
+        call written('V3', [1, 2, 3], 2, '"AQID"', 'V3 written as base64')
+        call written('r16', [1, 255], 3, '[1,255]', 'r16 written as integers')
+        call written('datetime64[s]', [0, 0, 0, 0, 0, 0, 0, 128], 3, '-9223372036854775808', 'NaT written')
+
+        call round_trip('"\u00e9 \ud83d\ude00"', 'string')
+        call round_trip('"\u00e9\u20ac"', 'U3')
+        call round_trip('"AAECAwQ="', 'variable_length_bytes')
+        call round_trip('[0, 128, 255]', 'r24')
+    end subroutine test_extension_types
+
+    !> Base64 encoding and decoding (RFC 4648 test vectors).
+    subroutine test_base64()
+        character(len=6), parameter :: plain = 'foobar'
+        character(len=8), parameter :: coded(0:6) = [character(len=8) :: '', 'Zg==', 'Zm8=', 'Zm9v', 'Zm9vYg==', &
+                                                     'Zm9vYmE=', 'Zm9vYmFy']
+        integer(int8), allocatable :: b(:)
+        integer :: n, stat
+        do n = 0, 6
+            call assert_equal(zarr_base64_encode(transfer(plain(1:n), [0_int8], n)), trim(coded(n)), &
+                              'base64 of "' // plain(1:n) // '"')
+            call zarr_base64_decode(trim(coded(n)), b, stat)
+            call check(stat == ZARR_OK .and. all(b == transfer(plain(1:n), [0_int8], n)) .and. size(b) == n, &
+                       'base64 decoding "' // trim(coded(n)) // '"')
+        end do
+        call zarr_base64_decode('Zm9', b, stat)
+        call assert_equal(stat, ZARR_ERR_METADATA, 'base64: length not a multiple of 4')
+        call zarr_base64_decode('Zm 9', b, stat)
+        call assert_equal(stat, ZARR_ERR_METADATA, 'base64: a space')
+    end subroutine test_base64
 
     !> A fill value parsed, written and parsed again is unchanged.
     subroutine round_trip(value, type_name)

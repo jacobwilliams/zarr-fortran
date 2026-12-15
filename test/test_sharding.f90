@@ -296,8 +296,8 @@ contains
         call zarr_create_array(mem, a, 'int32', [12, 8], [3, 2], stat, msg, shards=[6, 4], zarr_format=2)
         call check(stat == ZARR_ERR_ARGUMENT .and. index(msg, 'v2') > 0, 'shards: not in v2')
         call zarr_create_array(mem, a, 'int32', [12, 8], [3, 2], stat, msg, shards=[6, 4], &
-                               filters=[zarr_delta()])
-        call assert_equal(stat, ZARR_ERR_UNSUPPORTED, 'shards: a v2-only filter inside')
+                               filters=[zarr_packbits()])
+        call assert_equal(stat, ZARR_ERR_ARGUMENT, 'shards: a filter that does not fit the data inside')
         call check(mem%size() == 0, 'shards: nothing written')
         call mem%destroy()
     end subroutine creation_errors
