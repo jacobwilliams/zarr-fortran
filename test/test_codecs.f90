@@ -494,7 +494,8 @@ contains
         if (stat /= want .and. allocated(msg)) write(*, '(4x,a)') msg
     end subroutine expect_decode
 
-    !> gzip members with the optional header fields, and damaged ones.
+    !> gzip members with the optional header fields, and damaged ones (and
+    !> a zstd frame with a damaged checksum).
     subroutine test_gzip_headers()
         type(zarr_chunk_repr) :: repr
         class(zarr_codec), allocatable :: codec
@@ -526,6 +527,13 @@ contains
         x = e
         x(n) = 1_int8
         call expect_decode(codec, x, ZARR_ERR_CORRUPT, 'gzip: size mismatch')
+        ! zstd: the content checksum (the frame's last 4 bytes)
+        call make('zstd', '{"level": 3, "checksum": true}', 3, repr, codec, stat, msg)
+        call codec%encode(sample(200, 1), e, stat, msg)
+        e(size(e)) = not(e(size(e)))
+        call codec%decode(e, d, stat, msg)
+        ! (zip-fortran reports it as malformed data, not as a checksum error)
+        call check(any(stat == [ZARR_ERR_CHECKSUM, ZARR_ERR_CORRUPT]), 'zstd: content checksum mismatch')
         ! zlib: not zlib, a preset dictionary, too short
         call expect_zlib([120_int8, 1_int8, 0_int8], ZARR_ERR_CORRUPT, 'zlib: too short')
         call expect_zlib([121_int8, 1_int8, 0_int8, 0_int8, 0_int8, 0_int8, 0_int8], ZARR_ERR_CORRUPT, 'zlib: not zlib')

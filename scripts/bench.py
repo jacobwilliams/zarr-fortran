@@ -7,8 +7,8 @@ libraries then write the same data into copies of it, and both read the
 store zarr-python wrote. So the metadata, the codecs and the bytes read are
 the same for both. Every measurement runs in a fresh process:
 `bench/bench.f90` (fpm's release profile) for Fortran, and this script with
-`--worker` for zarr-python, once with its defaults (which use threads) and
-once limited to one thread, as zarr-fortran is. Each time is the fastest of
+`--worker` for zarr-python. Each library is measured twice: limited to one
+thread, and at its defaults (which use threads). Each time is the fastest of
 the repeats; only the write or read call is timed.
 """
 
@@ -83,9 +83,13 @@ def worker(threads, mode, path, repeats):
 
 # ---- the driver ----------------------------------------------------------------
 
-def run(cmd):
-    """Run a measurement; return (fastest, median, checksum)."""
-    done = subprocess.run(cmd, capture_output=True, text=True)
+def run(cmd, threads=0):
+    """Run a measurement (on one thread, or 0 for the default); return (fastest, median, checksum)."""
+    env = dict(os.environ)
+    env.pop('OMP_NUM_THREADS', None)
+    if threads:
+        env['OMP_NUM_THREADS'] = str(threads)
+    done = subprocess.run(cmd, capture_output=True, text=True, env=env)
     if done.returncode != 0:
         raise SystemExit(f'failed: {" ".join(cmd)}\n{done.stdout}{done.stderr}')
     out = done.stdout.split()
@@ -158,30 +162,35 @@ def main():
         base = out / name
         zarr.create_array(store=str(base / 'python.zarr'), shape=SHAPE, chunks=CHUNKS, dtype='float32',
                           fill_value=0, zarr_format=3, **kwargs)
-        shutil.copytree(base / 'python.zarr', base / 'fortran.zarr')
-        shutil.copytree(base / 'python.zarr', base / 'python1.zarr')
+        for copy in ('fortran.zarr', 'fortran1.zarr', 'python1.zarr'):
+            shutil.copytree(base / 'python.zarr', base / copy)
         r = dict(name=name, description=description)
 
         # writes: each into its own copy of the empty array
+        r['write_fortran1'] = run([fortran, 'write', str(base / 'fortran1.zarr'), str(args.repeats)], threads=1)
         r['write_fortran'] = run([fortran, 'write', str(base / 'fortran.zarr'), str(args.repeats)])
         r['write_python1'] = run(me + ['--worker', '1', 'write', str(base / 'python1.zarr'), str(args.repeats)])
         r['write_python'] = run(me + ['--worker', '0', 'write', str(base / 'python.zarr'), str(args.repeats)])
-        got = zarr.open_array(str(base / 'fortran.zarr'), mode='r')[...]
-        if not np.allclose(got, x, rtol=1e-6, atol=0):
-            raise SystemExit(f'{name}: zarr-python reads different values from the array Fortran wrote')
+        for copy in ('fortran.zarr', 'fortran1.zarr'):
+            got = zarr.open_array(str(base / copy), mode='r')[...]
+            if not np.allclose(got, x, rtol=1e-6, atol=0):
+                raise SystemExit(f'{name}: zarr-python reads different values from the array Fortran wrote ({copy})')
 
         # reads: of the store zarr-python wrote
         src = str(base / 'python.zarr')
+        r['read_fortran1'] = run([fortran, 'read', src, str(args.repeats)], threads=1)
         r['read_fortran'] = run([fortran, 'read', src, str(args.repeats)])
         r['read_python1'] = run(me + ['--worker', '1', 'read', src, str(args.repeats)])
         r['read_python'] = run(me + ['--worker', '0', 'read', src, str(args.repeats)])
-        r['part_fortran'] = run([fortran, 'part', src, str(PART_REPEATS)] + [str(v) for v in start + count])
+        box = [str(v) for v in start + count]
+        r['part_fortran1'] = run([fortran, 'part', src, str(PART_REPEATS)] + box, threads=1)
+        r['part_fortran'] = run([fortran, 'part', src, str(PART_REPEATS)] + box)
         r['part_python1'] = run(me + ['--worker', '1', 'part', src, str(PART_REPEATS)])
         r['part_python'] = run(me + ['--worker', '0', 'part', src, str(PART_REPEATS)])
-        for key in ('read_fortran', 'read_python1', 'read_python'):
+        for key in ('read_fortran1', 'read_fortran', 'read_python1', 'read_python'):
             if not np.isclose(r[key][2], want, rtol=1e-9):
                 raise SystemExit(f'{name}: {key} read the wrong values (sum {r[key][2]}, want {want})')
-        for key in ('part_fortran', 'part_python1', 'part_python'):
+        for key in ('part_fortran1', 'part_fortran', 'part_python1', 'part_python'):
             if not np.isclose(r[key][2], want_box, rtol=1e-9):
                 raise SystemExit(f'{name}: {key} read the wrong box (sum {r[key][2]}, want {want_box})')
         r['stored'] = store_bytes(base / 'python.zarr')
@@ -196,7 +205,7 @@ def main():
         fpm=first_line(['fpm', '--version']).split(':')[-1].split(',')[0].strip(),
         python=platform.python_version(),
         zarr=zarr.__version__, numcodecs=numcodecs.__version__, numpy=np.__version__,
-        repeats=args.repeats, part_repeats=PART_REPEATS, nbytes=nbytes)
+        repeats=args.repeats, part_repeats=PART_REPEATS, nbytes=nbytes, cores=os.cpu_count())
     (out / 'results.json').write_text(json.dumps(dict(info=info, results=results), indent=1))
     Path(args.doc).parent.mkdir(parents=True, exist_ok=True)
     Path(args.doc).write_text(report(info, results))
@@ -216,13 +225,20 @@ def report(info, results):
     def ratio(a, b):
         return f'{b[0] / a[0]:.2f}'
 
+    def row(r, op, show):
+        """The cells of one operation: one thread, then the defaults."""
+        f1, p1, f, p = (r[f'{op}_{who}'] for who in ('fortran1', 'python1', 'fortran', 'python'))
+        return f'| {show(f1)} | {show(p1)} | {ratio(f1, p1)} | {show(f)} | {show(p)} | {ratio(f, p)} |'
+
+    head = '| 1 thread: Fortran | Python | × | Defaults: Fortran | Python | × |'
+    rule = '--:|--:|--:|--:|--:|--:|'
     lines = [
         '# Performance',
         '',
         f'zarr-fortran against zarr-python, measured with `pixi run -e py bench` on {info["date"]}.',
         '',
         f'- **Machine:** {info["machine"]}.',
-        f'- **zarr-fortran:** {info["gfortran"]}, fpm {info["fpm"]}\'s release profile.',
+        f'- **zarr-fortran:** {info["gfortran"]}, fpm {info["fpm"]}\'s release profile, with OpenMP.',
         f'- **zarr-python:** {info["zarr"]} with numcodecs {info["numcodecs"]}, NumPy {info["numpy"]}, Python {info["python"]}.',
         '',
         '## Method',
@@ -234,36 +250,44 @@ def report(info, results):
         '- **Checked:** zarr-python reads back what zarr-fortran wrote, and every read must give the right values.',
         f'- **Timing:** the fastest of {info["repeats"]} runs ({info["part_repeats"]} for the box), timing only the write or read call. '
         'Each measurement runs in a fresh process. Reads come from the operating system\'s file cache, so they measure decoding, not the disk.',
-        '- **Threads:** zarr-fortran uses one thread. zarr-python is measured both at its defaults, which run chunks concurrently, '
-        'and limited to one thread (`async.concurrency`, `threading.max_workers` and `codec_pipeline.max_workers` set to 1; Blosc without threads).',
+        '- **Threads:** each library is measured on one thread and at its defaults. '
+        f'zarr-fortran\'s default is an OpenMP thread for each of the {info["cores"]} cores (`OMP_NUM_THREADS=1` for one thread). '
+        'zarr-python\'s defaults run chunks concurrently; for one thread, `async.concurrency`, `threading.max_workers` and '
+        '`codec_pipeline.max_workers` are set to 1, and Blosc runs without threads.',
+        '- **×** is zarr-fortran\'s speed divided by zarr-python\'s: above 1, zarr-fortran is faster.',
         '',
-        '## Whole array',
+        '## Writing the whole array',
         '',
-        'MiB per second of uncompressed data (higher is faster). "× 1 thread" is zarr-fortran\'s speed divided by zarr-python\'s on one thread. '
-        '"Stored" is the size of the chunks each library wrote, as a share of the data.',
+        'MiB per second of uncompressed data (higher is faster). "Stored" is the size of the chunks each library wrote, as a share of the data.',
         '',
-        '| Codecs | Stored: Fortran | Python | Write: Fortran | Python, 1 thread | Python | × 1 thread | Read: Fortran | Python, 1 thread | Python | × 1 thread |',
-        '|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|',
+        '| Codecs | Stored: Fortran | Python ' + head,
+        '|---|--:|--:|' + rule,
     ]
     for r in results:
-        lines.append(
-            f'| {r["description"]} | {100 * r["stored_fortran"] / info["nbytes"]:.1f}% | {100 * r["stored"] / info["nbytes"]:.1f}% '
-            f'| {rate(r["write_fortran"])} | {rate(r["write_python1"])} | {rate(r["write_python"])} '
-            f'| {ratio(r["write_fortran"], r["write_python1"])} '
-            f'| {rate(r["read_fortran"])} | {rate(r["read_python1"])} | {rate(r["read_python"])} '
-            f'| {ratio(r["read_fortran"], r["read_python1"])} |')
+        lines.append(f'| {r["description"]} | {100 * r["stored_fortran"] / info["nbytes"]:.1f}% '
+                     f'| {100 * r["stored"] / info["nbytes"]:.1f}% ' + row(r, 'write', rate))
     lines += [
         '',
-        '## A box across chunks',
+        '## Reading the whole array',
         '',
-        'Reading an 8 × 100 × 100 box that touches 8 chunks, in milliseconds (lower is faster).',
+        'MiB per second (higher is faster).',
         '',
-        '| Codecs | Fortran | Python, 1 thread | Python | × 1 thread |',
-        '|---|--:|--:|--:|--:|',
+        '| Codecs ' + head,
+        '|---|' + rule,
     ]
     for r in results:
-        lines.append(f'| {r["description"]} | {ms(r["part_fortran"])} | {ms(r["part_python1"])} | {ms(r["part_python"])} '
-                     f'| {ratio(r["part_fortran"], r["part_python1"])} |')
+        lines.append(f'| {r["description"]} ' + row(r, 'read', rate))
+    lines += [
+        '',
+        '## Reading a box across chunks',
+        '',
+        'An 8 × 100 × 100 box that touches 8 chunks, in milliseconds (lower is faster).',
+        '',
+        '| Codecs ' + head,
+        '|---|' + rule,
+    ]
+    for r in results:
+        lines.append(f'| {r["description"]} ' + row(r, 'part', ms))
     lines.append('')
     return '\n'.join(lines)
 

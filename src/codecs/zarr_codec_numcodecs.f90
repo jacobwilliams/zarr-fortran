@@ -305,12 +305,13 @@ contains
         integer(int8), allocatable, intent(out) :: output(:)  !! the data coming out
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        integer(int8), allocatable :: block(:)
+        integer(int8), allocatable :: block(:), data(:)
         if (size(input, kind=int64) > 2147483647_int64 - 4) then
             call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_ARGUMENT, 'chunks are limited to 2 GiB')
             return
         end if
-        call zarr_lz4_compress(input, block, self%acceleration)
+        data = input   ! contiguous, as the compressor wants: gfortran would copy it anyway
+        call zarr_lz4_compress(data, block, self%acceleration)
         output = [zarr_put_le(size(input, kind=int64), 4), block]
         stat = ZARR_OK
     end subroutine lz4_encode

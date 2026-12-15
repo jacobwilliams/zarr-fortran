@@ -1,6 +1,7 @@
 !> Sharding (`sharding_indexed`): creating sharded arrays, reading only the
 !> bytes a selection needs, partial writes, inner chunks and shards that are
-!> left out, codecs around and inside the sharding codec, the Morton layout,
+!> left out, codecs around and inside the sharding codec (filters that
+!> change the type included), the Morton layout,
 !> configuration errors, and damaged shards. (The fixtures written by
 !> zarr-python are read in `test_array` and copied in `test_nodes`.)
 program test_sharding
@@ -18,6 +19,7 @@ program test_sharding
     call partial_writes()
     call index_at_start()
     call around_and_inside()
+    call filters_inside()
     call creation_errors()
     call config_errors()
     call damaged()
@@ -281,6 +283,26 @@ contains
         call assert_equal(stat, ZARR_OK, what // ': read')
         call check(all(y == x), what // ': every element')
     end subroutine round_trip
+
+    !> A filter that changes the type, inside the shards: the sharding codec
+    !> takes the array's own chunks, not what the filter makes of them.
+    subroutine filters_inside()
+        type(zarr_memory_store) :: mem
+        type(zarr_array) :: a
+        real(real64) :: x(16), y(16)
+        integer :: k
+        mem = zarr_memory_store()
+        call zarr_create_array(mem, a, 'float64', [16], [2], stat, msg, shards=[8], &
+                               filters=[zarr_fixedscaleoffset(10.0_real64, 0.0_real64, 'uint8')])
+        call assert_equal(stat, ZARR_OK, 'filters inside: create, float64 stored as uint8')
+        x = [(0.5_real64 * k, k = 1, 16)]
+        call a%write(x, stat, msg)
+        call assert_equal(stat, ZARR_OK, 'filters inside: write')
+        call a%read(y, stat, msg)
+        call assert_equal(stat, ZARR_OK, 'filters inside: read')
+        call check(all(y == x), 'filters inside: the values come back')
+        call mem%destroy()
+    end subroutine filters_inside
 
     !> Wrong `shards` arguments.
     subroutine creation_errors()

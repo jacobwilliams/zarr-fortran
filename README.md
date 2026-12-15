@@ -11,7 +11,7 @@
 
 A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for chunked, compressed N-dimensional arrays: read and write Zarr v2 and v3 arrays and groups from Fortran, with every codec written in Fortran and no C library.
 
-**Status:** early development. v2 and v3 arrays and groups can be read and written: every core data type, text and bytes (`string`, `U<n>`, `S<n>`, `V<n>`, bytes of any length), `datetime64`/`timedelta64`, both byte orders, reads and writes that convert between number kinds, v2 `order: "F"`, partial reads and writes, attributes, dimension names, with the codecs zarr-python uses (below), sharding, and consolidated metadata, in a directory, a ZIP archive or in memory. Groups list and delete their members. Data written by zarr-python reads correctly, and zarr-python reads what zarr-fortran writes. Remaining data types, documentation and performance are next. See [PLAN.md](PLAN.md), and [doc/performance.md](doc/performance.md) for speed against zarr-python.
+**Status:** early development. v2 and v3 arrays and groups can be read and written: every core data type, text and bytes (`string`, `U<n>`, `S<n>`, `V<n>`, bytes of any length), `datetime64`/`timedelta64`, both byte orders, reads and writes that convert between number kinds, v2 `order: "F"`, partial reads and writes, attributes, dimension names, with the codecs zarr-python uses (below), sharding, and consolidated metadata, in a directory, a ZIP archive or in memory. Groups list and delete their members. Data written by zarr-python reads correctly, and zarr-python reads what zarr-fortran writes. Chunks are read and written in parallel with OpenMP. Remaining data types and documentation are next. See [PLAN.md](PLAN.md), and [doc/performance.md](doc/performance.md) for speed against zarr-python: faster for most codecs, slower with zstd.
 
 **Codecs**, all in Fortran, for reading and writing:
 
@@ -76,9 +76,13 @@ call zip%close(stat, errmsg)                                   ! writes the arch
 
 Dimensions are given in Fortran order, the reverse of Zarr's (as in netCDF-Fortran), so an array that zarr-python sees as `[lat, lon]` is `x(lon, lat)` here, with no copying. Indices are 1-based. Every procedure returns a status (`ZARR_OK` or a `ZARR_ERR_*` code) and an optional message; the library never stops the program.
 
+## Threads
+
+A read or write that touches several chunks (or several inner chunks of a shard) decodes and encodes them in parallel with OpenMP, one chunk per thread. `OMP_NUM_THREADS` sets how many threads; `OMP_NUM_THREADS=1` turns it off. Results, and the error reported when something fails, are the same as on one thread: the first chunk to fail, in order, is the one reported. Directory stores are used from several threads at once, memory stores only for reading, and ZIP stores from one thread. A store of your own runs on one thread unless it overrides `concurrent`, which says whether several threads may call it at once.
+
 ## Dependencies
 
-Both are pure Fortran fpm packages, fetched by fpm:
+All are fpm packages, fetched by fpm. OpenMP (fpm's `openmp` metapackage) is the compiler's own; json-fortran and zip-fortran are pure Fortran:
 
 - [json-fortran](https://github.com/jacobwilliams/json-fortran): metadata and attributes, built with 64-bit integers (its `int64` fpm feature). If your project also lists json-fortran in its own `fpm.toml`, add `features = ["int64"]` there too; zarr-fortran will not compile otherwise.
 - [zip-fortran](https://github.com/jacobwilliams/zip-fortran): DEFLATE and Zstandard, CRC-32, file operations, ZIP archives (the ZIP store). gzip and zlib framing, LZ4, BloscLZ, the Blosc frame format, shuffles and CRC-32C are in zarr-fortran.
@@ -119,9 +123,9 @@ The tests compare these exactly, so the `ifx` environment sets `FPM_FFLAGS="-fp-
 | `src/zarr_meta.f90` | array and group metadata: one model for v2 and v3, parse and write |
 | `src/zarr_chunk_grid.f90` | chunk keys, selection checks, chunks a selection touches |
 | `src/zarr_layout.f90` | copying boxes between buffers, permuting axes |
-| `src/zarr_os.f90` | directory listing and recursive deletion (C library, no preprocessor) |
+| `src/zarr_os.f90` | directory listing, creation and recursive deletion (C library, no preprocessor) |
 | `src/stores/` | the abstract store; directory, memory and ZIP stores |
-| `src/codecs/` | the codec framework (`zarr_codec_base`), the pipeline and registry (`zarr_codec_pipeline`), each codec (sharding in the submodule `zarr_codec_sharding`; the numcodecs filters in `zarr_codec_numcodecs` and `zarr_codec_scale`; `vlen-utf8`/`vlen-bytes` in `zarr_codec_vlen`), LZ4, BloscLZ and shuffles |
+| `src/codecs/` | the codec framework (`zarr_codec_base`), the pipeline and registry (`zarr_codec_pipeline`), each codec (sharding in the submodule `zarr_codec_sharding`; the numcodecs filters in `zarr_codec_numcodecs` and `zarr_codec_scale`; `vlen-utf8`/`vlen-bytes` in `zarr_codec_vlen`; zip-fortran's streams in `zarr_zip_io`), LZ4, BloscLZ and shuffles |
 | `src/zarr_nodes.f90` | groups and arrays: open, create, delete, attributes, consolidated metadata, the chunk-by-chunk byte engine (with ranged reads of shards) |
 | `src/zarr_array_typed.f90` | `zarr_array` with typed `read` and `write` (generated by `scripts/gen_typed.py`) |
 | `src/zarr.f90` | umbrella module: `use zarr` |

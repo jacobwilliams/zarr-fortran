@@ -34,6 +34,7 @@ module zarr_chunk_grid
     contains
         procedure :: init => iterator_init
         procedure :: next => iterator_next
+        procedure :: all => iterator_all
     end type zarr_chunk_iterator
 
 contains
@@ -60,26 +61,17 @@ contains
                 key = '0'
                 return
             end if
-            key = to_string(coords(1))
+            key = zarr_itoa(coords(1))
             do i = 2, size(coords)
-                key = key // separator // to_string(coords(i))
+                key = key // separator // zarr_itoa(coords(i))
             end do
         else
             key = 'c'
             do i = 1, size(coords)
-                key = key // separator // to_string(coords(i))
+                key = key // separator // zarr_itoa(coords(i))
             end do
         end if
     end function zarr_chunk_key
-
-    !> Decimal digits of an integer.
-    pure function to_string(v) result(s)
-        integer(int64), intent(in) :: v  !! the integer
-        character(len=:), allocatable :: s
-        character(len=20) :: buf
-        write(buf, '(i0)') v
-        s = trim(buf)
-    end function to_string
 
     !> A selection fits the array: same rank, non-negative start and count,
     !> and `start + count <= shape`.
@@ -154,5 +146,22 @@ contains
             self%current(d) = self%first(d)
         end do
     end function iterator_next
+
+    !> Every chunk the selection touches, in the order `next` gives them:
+    !> the work list for reading or writing the chunks in parallel. Call it
+    !> instead of `next`, just after `init`.
+    subroutine iterator_all(self, overlaps)
+        class(zarr_chunk_iterator), intent(inout) :: self  !! the iterator, just after `init`
+        type(zarr_chunk_overlap), allocatable, intent(out) :: overlaps(:)  !! the chunks and the part of each covered
+        integer(int64) :: k, n
+        logical :: found
+
+        n = 0
+        if (.not. self%done) n = product(self%last - self%first + 1)
+        allocate(overlaps(n))
+        do k = 1, n
+            found = self%next(overlaps(k))
+        end do
+    end subroutine iterator_all
 
 end module zarr_chunk_grid

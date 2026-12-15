@@ -80,7 +80,8 @@ gcovr = "*"
 
 [feature.coverage.tasks]
 # Line coverage of the library (src/ only, not tests) as Cobertura XML for Codecov.
-coverage-test = { cmd = "fpm test --profile debug --flag --coverage", description = "Run the tests (debug) with gcov instrumentation" }
+# Atomic counter updates: the chunks of an array are read and written in parallel (OpenMP).
+coverage-test = { cmd = "fpm test --profile debug --flag '--coverage -fprofile-update=atomic'", description = "Run the tests (debug) with gcov instrumentation" }
 coverage-report = { cmd = "gcovr --root . --filter src/ --gcov-executable gcov --xml build/coverage.xml --print-summary", description = "Line coverage of src/ into build/coverage.xml" }
 coverage = { depends-on = ["coverage-test", "coverage-report"], description = "Instrumented tests, then build/coverage.xml" }
 

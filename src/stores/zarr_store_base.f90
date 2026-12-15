@@ -35,6 +35,11 @@ module zarr_store_base
         procedure(store_delete_prefix), deferred :: delete_prefix
         !> Text identifying the store and `key` in error messages.
         procedure(store_describe), deferred :: describe
+        !> True if several threads may call `get` and `get_range` at once
+        !> (and, for `writing`, also `set` and `delete`, of different keys).
+        !> Arrays then read and write their chunks in parallel (OpenMP).
+        !> False unless a store says otherwise.
+        procedure :: concurrent => store_concurrent
     end type zarr_store
 
     abstract interface
@@ -117,6 +122,14 @@ module zarr_store_base
     end interface
 
 contains
+
+    !> Not safe for several threads: the default for a store.
+    pure logical function store_concurrent(self, writing)
+        class(zarr_store), intent(in) :: self  !! the store
+        logical, intent(in) :: writing  !! the calls include `set` and `delete`
+        store_concurrent = .false.
+        if (same_type_as(self, self) .or. writing) continue
+    end function store_concurrent
 
     !> `a/b` from `a` and `b`; either may be empty.
     pure function zarr_key_join(a, b) result(key)

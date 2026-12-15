@@ -104,16 +104,16 @@ contains
         select case (self%kind)
         case (ZARR_KIND_RAW)
             if (self%bits_name) then
-                name = 'r' // itoa(8_int64 * self%item_size)
+                name = 'r' // zarr_itoa(8_int64 * self%item_size)
             else
-                name = 'V' // itoa(int(self%item_size, int64))
+                name = 'V' // zarr_itoa(int(self%item_size, int64))
             end if
             return
         case (ZARR_KIND_BYTES)
-            name = 'S' // itoa(int(self%item_size, int64))
+            name = 'S' // zarr_itoa(int(self%item_size, int64))
             return
         case (ZARR_KIND_UTF32)
-            name = 'U' // itoa(int(self%item_size / 4, int64))
+            name = 'U' // zarr_itoa(int(self%item_size / 4, int64))
             return
         case (ZARR_KIND_STRING)
             name = 'string'
@@ -153,13 +153,13 @@ contains
         end if
         select case (self%kind)
         case (ZARR_KIND_RAW)
-            s = '|V' // itoa(int(self%item_size, int64))
+            s = '|V' // zarr_itoa(int(self%item_size, int64))
             return
         case (ZARR_KIND_BYTES)
-            s = '|S' // itoa(int(self%item_size, int64))
+            s = '|S' // zarr_itoa(int(self%item_size, int64))
             return
         case (ZARR_KIND_UTF32)
-            s = order // 'U' // itoa(int(self%item_size / 4, int64))
+            s = order // 'U' // zarr_itoa(int(self%item_size / 4, int64))
             return
         case (ZARR_KIND_STRING, ZARR_KIND_VLEN_BYTES, ZARR_KIND_OBJECT)
             s = '|O'
@@ -251,7 +251,7 @@ contains
         else if (dt%scale_factor == 1) then
             s = '[' // trim(dt%unit) // ']'
         else
-            s = '[' // itoa(dt%scale_factor) // trim(dt%unit) // ']'
+            s = '[' // zarr_itoa(dt%scale_factor) // trim(dt%unit) // ']'
         end if
     end function time_suffix
 
@@ -266,7 +266,7 @@ contains
         stat = ZARR_OK
         if (length_bytes < 1 .or. length_bytes > 2_int64**30 .or. &
             (kind == ZARR_KIND_UTF32 .and. mod(length_bytes, 4_int64) /= 0)) then
-            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'invalid length_bytes: ' // itoa(length_bytes))
+            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'invalid length_bytes: ' // zarr_itoa(length_bytes))
             return
         end if
         dt%kind = kind
@@ -287,7 +287,7 @@ contains
             return
         end if
         if (scale_factor < 1 .or. scale_factor > 2_int64**31 - 1) then
-            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'invalid scale_factor: ' // itoa(scale_factor))
+            call zarr_fail(stat, errmsg, ZARR_ERR_METADATA, 'invalid scale_factor: ' // zarr_itoa(scale_factor))
             return
         end if
         dt%kind = kind
@@ -732,14 +732,5 @@ contains
         end if
         stat = ZARR_OK
     end subroutine zarr_text_to
-
-    !> Decimal text of an integer.
-    pure function itoa(i) result(s)
-        integer(int64), intent(in) :: i  !! the integer
-        character(len=:), allocatable :: s
-        character(len=20) :: buf
-        write(buf, '(i0)') i
-        s = trim(buf)
-    end function itoa
 
 end module zarr_data_types

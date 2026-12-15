@@ -2,8 +2,8 @@
 !> fails on purpose under reads and writes (plain, sharded, strings,
 !> consolidated metadata), codecs that fail inside a write, damaged inner
 !> chunks under a partial write, typed selections and text requests that
-!> must be refused, character fill values, and the `int32` and path forms
-!> of the creation procedures.
+!> must be refused, character fill values, the `int32` and path forms of
+!> the creation procedures, and errors in chunks read and written in parallel.
 program test_errors
     use zarr
     use zarr_os, only: zarr_remove_tree
@@ -21,6 +21,7 @@ program test_errors
     call text_requests()
     call fill_values()
     call creation_forms()
+    call parallel_failures()
     call zarr_remove_tree(scratch, stat)
     call assert_summary()
 
@@ -278,5 +279,72 @@ contains
         call zarr_open_group(scratch // '/g', g, stat)
         call check(stat == ZARR_OK .and. g%is_consolidated(), 'forms: ... and it is')
     end subroutine creation_forms
+
+    !> A directory store's chunks, and the inner chunks of a shard, are read
+    !> and written in parallel. When several fail, the error reported is the
+    !> first in grid order, every time.
+    subroutine parallel_failures()
+        type(zarr_directory_store) :: dir
+        type(zarr_array) :: a
+        integer(int8), allocatable :: shard(:)
+        integer(int32) :: i(64)
+        real(real64) :: x(64)
+        character(len=:), allocatable :: msg
+        integer :: k, rep, worst
+
+        dir = zarr_directory_store(scratch // '/parallel')
+        call zarr_create_array(dir, a, 'int32', [64], [2], stat, compressors=[zarr_gzip()])
+        i = [(k, k = 1, 64)]
+        call a%write(i, stat)
+        call assert_equal(stat, ZARR_OK, 'parallel: write 32 chunks')
+        do k = 1, 3
+            call dir%set('c/' // zarr_itoa(int(10 * k - 5, int64)), [(1_int8, rep = 1, 9)], stat)
+        end do
+        worst = 0
+        do rep = 1, 20
+            call a%read(i, stat, msg)
+            if (stat /= ZARR_ERR_CORRUPT .or. .not. says(msg, '/c/5"')) worst = rep
+        end do
+        call assert_equal(worst, 0, 'parallel: chunks 5, 15 and 25 are corrupt; chunk 5 is reported')
+
+        call zarr_create_array(dir, a, 'float64', [64], [2], stat, &
+                               filters=[zarr_fixedscaleoffset(1.0_real64, 0.0_real64, 'uint8')], overwrite=.true.)
+        call assert_equal(stat, ZARR_OK, 'parallel: create')
+        x = [(10 * k, k = 1, 64)]
+        worst = 0
+        do rep = 1, 20
+            call a%write(x, stat, msg)
+            if (stat /= ZARR_ERR_ARGUMENT .or. .not. says(msg, '/c/12"')) worst = rep
+        end do
+        call assert_equal(worst, 0, 'parallel: values over 255 from chunk 12 on; chunk 12 is reported')
+
+        ! One shard: its inner chunks are read in parallel.
+        call zarr_create_array(dir, a, 'int32', [64], [2], stat, shards=[64], compressors=[zarr_gzip()], &
+                               overwrite=.true.)
+        i = [(k, k = 1, 64)]
+        call a%write(i, stat)
+        call assert_equal(stat, ZARR_OK, 'parallel: write a shard of 32 inner chunks')
+        call dir%get('c/0', shard, stat)
+        shard(1:size(shard) - 32 * 16 - 4) = 0   ! every inner chunk, not the index
+        call dir%set('c/0', shard, stat)
+        worst = 0
+        do rep = 1, 20
+            call a%read(i, stat, msg)
+            if (stat == ZARR_OK .or. .not. says(msg, 'inner chunk [0]:')) worst = rep
+        end do
+        call assert_equal(worst, 0, 'parallel: every inner chunk is corrupt; the first is reported')
+
+        ! Eight shards, written in steps: as when written in turn, the shards
+        ! before the first that fails are written, and the rest are not.
+        worst = 0
+        do rep = 1, 20
+            call zarr_create_array(dir, a, 'float64', [64], [2], stat, shards=[8], overwrite=.true., &
+                                   filters=[zarr_fixedscaleoffset(1.0_real64, 0.0_real64, 'uint8')])
+            call a%write(x, stat, msg)
+            if (stat /= ZARR_ERR_ARGUMENT .or. .not. says(msg, '/c/3"')) worst = rep
+            if (.not. (dir%exists('c/2') .and. .not. dir%exists('c/3') .and. .not. dir%exists('c/7'))) worst = rep
+        end do
+        call assert_equal(worst, 0, 'parallel: values over 255 from shard 3 on; shards 0 to 2 are written')
+    end subroutine parallel_failures
 
 end program test_errors

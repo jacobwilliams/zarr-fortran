@@ -668,13 +668,19 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int8), allocatable :: next(:)
         integer :: k
-        encoded = chunk
         stat = ZARR_OK
         do k = 1, size(self%codecs)
-            call self%codecs(k)%c%encode(encoded, next, stat, errmsg)
+            if (self%codecs(k)%c%passthrough()) cycle
+            ! the first codec that changes the data reads `chunk` itself: no copy
+            if (allocated(encoded)) then
+                call self%codecs(k)%c%encode(encoded, next, stat, errmsg)
+            else
+                call self%codecs(k)%c%encode(chunk, next, stat, errmsg)
+            end if
             if (stat /= ZARR_OK) return
             call move_alloc(next, encoded)
         end do
+        if (.not. allocated(encoded)) encoded = chunk
     end subroutine pipeline_encode
 
     !> Decode a chunk.
@@ -686,13 +692,19 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int8), allocatable :: next(:)
         integer :: k
-        chunk = encoded
         stat = ZARR_OK
         do k = size(self%codecs), 1, -1
-            call self%codecs(k)%c%decode(chunk, next, stat, errmsg)
+            if (self%codecs(k)%c%passthrough()) cycle
+            ! the first codec that changes the data reads `encoded` itself: no copy
+            if (allocated(chunk)) then
+                call self%codecs(k)%c%decode(chunk, next, stat, errmsg)
+            else
+                call self%codecs(k)%c%decode(encoded, next, stat, errmsg)
+            end if
             if (stat /= ZARR_OK) return
             call move_alloc(next, chunk)
         end do
+        if (.not. allocated(chunk)) chunk = encoded
         if (size(chunk, kind=int64) /= self%chunk_bytes) &
             call zarr_fail(stat, errmsg, ZARR_ERR_CORRUPT, 'decoded chunk has ' // &
                 zarr_itoa(size(chunk, kind=int64)) // ' bytes instead of ' // zarr_itoa(self%chunk_bytes))
@@ -854,10 +866,14 @@ contains
             call zarr_codec_list_text(out(1:n), list, stat, errmsg)
             if (stat /= ZARR_OK) return
             sharding%name = 'sharding_indexed'
-            sharding%configuration = '{"chunk_shape": ' // int_list(md%chunks) // ', "codecs": ' // list // &
+            sharding%configuration = '{"chunk_shape": ' // zarr_int_list(md%chunks) // ', "codecs": ' // list // &
                 ', "index_codecs": [{"name": "bytes", "configuration": {"endian": "little"}}, ' // &
                 '{"name": "crc32c"}], "index_location": "end"}'
+            ! It takes the array's own chunks: not what the filters made of them.
             repr%shape = shards
+            repr%dtype = md%dtype
+            if (allocated(repr%fill)) deallocate(repr%fill)
+            if (allocated(md%fill_value)) repr%fill = md%fill_value
             call zarr_make_codec(sharding, 3, repr, codec, stat, errmsg)
             if (stat /= ZARR_OK) then
                 if (stat == ZARR_ERR_METADATA) stat = ZARR_ERR_ARGUMENT
@@ -908,19 +924,6 @@ contains
             n = n + 1
             call codec%to_spec(fmt, out(n), stat, errmsg)
         end subroutine add
-
-        !> `[a, b, ...]`.
-        pure function int_list(v) result(text)
-            integer(int64), intent(in) :: v(:)  !! the values
-            character(len=:), allocatable :: text
-            integer :: j
-            text = '['
-            do j = 1, size(v)
-                if (j > 1) text = text // ', '
-                text = text // zarr_itoa(v(j))
-            end do
-            text = text // ']'
-        end function int_list
 
     end subroutine zarr_set_array_codecs
 

@@ -12,7 +12,7 @@ module zarr_lz4_block
     implicit none
     private
 
-    public :: zarr_lz4_compress, zarr_lz4_decompress, zarr_lz4_bound
+    public :: zarr_lz4_compress, zarr_lz4_decompress, zarr_lz4_bound, zarr_copy_match
 
     integer, parameter :: HASH_BITS = 14
     integer, parameter :: MIN_MATCH = 4
@@ -30,10 +30,14 @@ contains
 
     !> Compress `src` into one LZ4 block. `acceleration` (1 or more) trades
     !> compression for speed by skipping ahead faster after failed matches.
-    subroutine zarr_lz4_compress(src, dst, acceleration)
-        integer(int8), intent(in) :: src(0:)  !! the data
+    !> With `nout`, `dst` keeps the size of the worst case (`zarr_lz4_bound`)
+    !> and the block is `dst(1:nout)`, which saves a copy.
+    subroutine zarr_lz4_compress(src, dst, acceleration, nout)
+        ! contiguous: else each 4 bytes read with `transfer` is packed into a new temporary
+        integer(int8), intent(in), contiguous :: src(0:)  !! the data
         integer(int8), allocatable, intent(out) :: dst(:)  !! the compressed block
         integer, intent(in), optional :: acceleration  !! 1 (default) for the best compression
+        integer, intent(out), optional :: nout  !! length of the block in `dst`
         integer(int8), allocatable :: out(:)
         integer :: table(0:2**HASH_BITS - 1)
         integer :: n, ip, anchor, ref, ml, op, h, step, misses, accel, limit, match_end
@@ -83,7 +87,12 @@ contains
         ! The last literals.
         call literals_token(n - anchor, 0)
         call put_literals(anchor, n - anchor)
-        dst = out(1:op)
+        if (present(nout)) then
+            nout = op
+            call move_alloc(out, dst)
+        else
+            dst = out(1:op)
+        end if
 
     contains
 
@@ -153,7 +162,7 @@ contains
         integer(int64), intent(in) :: n  !! size of the decompressed data
         integer(int8), allocatable, intent(out) :: dst(:)  !! the data
         logical, intent(out) :: ok  !! true on success
-        integer(int64) :: ip, op, nlit, mlen, offset, k, nin
+        integer(int64) :: ip, op, nlit, mlen, offset, nin
         integer :: token, b
 
         allocate(dst(n))
@@ -197,16 +206,39 @@ contains
             end if
             mlen = mlen + MIN_MATCH
             if (mlen > n - op) return
-            if (offset >= mlen) then
-                dst(op + 1 : op + mlen) = dst(op + 1 - offset : op + mlen - offset)
-            else
-                do k = 1, mlen
-                    dst(op + k) = dst(op + k - offset)
-                end do
-            end if
+            call zarr_copy_match(dst, op, offset, mlen)
             op = op + mlen
         end do
         ok = op == n
     end subroutine zarr_lz4_decompress
+
+    !> Copy a match: `n` bytes from `dist` back, to `dst(op + 1:)`. A match
+    !> that overlaps itself (`dist < n`) repeats its bytes, so they are copied
+    !> one at a time; otherwise in one go, without the temporary that an
+    !> assignment between two parts of `dst` would make.
+    pure subroutine zarr_copy_match(dst, op, dist, n)
+        integer(int8), intent(inout) :: dst(:)  !! the output so far
+        integer(int64), intent(in) :: op  !! bytes of output so far
+        integer(int64), intent(in) :: dist  !! how far back the match starts (1 to `op`)
+        integer(int64), intent(in) :: n  !! length of the match
+        integer(int64) :: k
+        if (dist >= n) then
+            call copy(dst(op + 1 - dist:op + n - dist), dst(op + 1:op + n))
+        else
+            do k = 1, n
+                dst(op + k) = dst(op + k - dist)
+            end do
+        end if
+
+    contains
+
+        !> `to = from`, for parts of `dst` that do not overlap.
+        pure subroutine copy(from, to)
+            integer(int8), intent(in) :: from(:)  !! the match
+            integer(int8), intent(out) :: to(:)  !! where it goes
+            to = from
+        end subroutine copy
+
+    end subroutine zarr_copy_match
 
 end module zarr_lz4_block

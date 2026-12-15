@@ -27,6 +27,9 @@ library = true
 json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.2.0", features = ["int64"] }
 # DEFLATE and Zstandard codecs, CRC-32, ZIP stores, mkdir/rename.
 zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.6.0" }
+# Reads and writes the chunks of an array in parallel (OMP_NUM_THREADS sets
+# how many threads; 1 turns it off).
+openmp = "*"
 
 # The benchmark program that scripts/bench.py runs (`pixi run -e py bench`).
 [[example]]

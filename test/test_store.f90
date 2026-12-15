@@ -352,6 +352,7 @@ contains
         type(zarr_directory_store) :: s
         integer(int8), allocatable :: v(:)
         type(zarr_string), allocatable :: keys(:), prefixes(:)
+        character(len=4096) :: cwd
         integer :: stat, unit
 
         s = zarr_directory_store(scratch // '/files///')
@@ -382,6 +383,16 @@ contains
         s = zarr_directory_store('fpm.toml')
         call s%set('k', bytes(1), stat)
         call assert_equal(stat, ZARR_ERR_IO, 'directory: writing where no directory can be made')
+
+        ! An absolute path: the directories above the store (such as /home or
+        ! /Users) need not be writable.
+        call get_environment_variable('PWD', cwd, status=stat)
+        if (stat == 0) then
+            s = zarr_directory_store(trim(cwd) // '/' // scratch // '/absolute')
+            call s%set('c/0/0', bytes(3), stat)
+            call assert_equal(stat, ZARR_OK, 'directory: an absolute path below read-only directories')
+            call check(file_exists(scratch // '/absolute/c/0/0'), 'directory: ... makes the missing ones')
+        end if
 
         s = zarr_directory_store('')
         call assert_equal(s%describe('k'), '"k"', 'directory: empty root is the current directory')

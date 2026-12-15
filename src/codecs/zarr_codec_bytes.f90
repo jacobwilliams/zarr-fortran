@@ -24,6 +24,7 @@ module zarr_codec_bytes
         procedure :: encode => bytes_encode
         procedure :: decode => bytes_decode
         procedure :: to_spec => bytes_to_spec
+        procedure :: passthrough => bytes_passthrough
     end type zarr_bytes_codec
 
     !> `transpose`: axis `k` of the encoded chunk is axis `order(k)` of the
@@ -92,12 +93,19 @@ contains
     end subroutine bytes_configure
 
     !> True if the encoded byte order is not the host's.
-    logical function needs_swap(self)
+    pure logical function needs_swap(self)
         class(zarr_bytes_codec), intent(in) :: self  !! the codec
         needs_swap = self%component_size > 1 .and. &
             ((self%endian == ZARR_ENDIAN_BIG .and. ZARR_LITTLE_ENDIAN_HOST) .or. &
              (self%endian == ZARR_ENDIAN_LITTLE .and. .not. ZARR_LITTLE_ENDIAN_HOST))
     end function needs_swap
+
+    !> In the host's byte order (or of one-byte elements), the bytes are the
+    !> elements as they are.
+    pure logical function bytes_passthrough(self)
+        class(zarr_bytes_codec), intent(in) :: self  !! the codec
+        bytes_passthrough = .not. needs_swap(self)
+    end function bytes_passthrough
 
     !> Native elements to the encoded byte order.
     subroutine bytes_encode(self, input, output, stat, errmsg)

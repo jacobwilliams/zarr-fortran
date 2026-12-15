@@ -15,6 +15,7 @@
 !> a match at the very end, so the compressor always ends with literals.
 module zarr_blosclz
     use zarr_kinds, only: int8, int32, int64
+    use zarr_lz4_block, only: zarr_copy_match
     implicit none
     private
 
@@ -29,9 +30,13 @@ contains
 
     !> Compress `src`. The result may be larger than `src` (c-blosc then
     !> stores the data as it is); inputs under 16 bytes are only literals.
-    subroutine zarr_blosclz_compress(src, dst)
-        integer(int8), intent(in) :: src(0:)  !! the data
+    !> With `nout`, `dst` keeps the size of the worst case and the compressed
+    !> data is `dst(1:nout)`, which saves a copy.
+    subroutine zarr_blosclz_compress(src, dst, nout)
+        ! contiguous: else each 4 bytes read with `transfer` is packed into a new temporary
+        integer(int8), intent(in), contiguous :: src(0:)  !! the data
         integer(int8), allocatable, intent(out) :: dst(:)  !! the compressed data
+        integer, intent(out), optional :: nout  !! length of the compressed data in `dst`
         integer(int8), allocatable :: out(:)
         integer :: table(0:2**HASH_BITS - 1)
         integer :: n, ip, anchor, ref, len, op, h, dist, limit, bound
@@ -76,7 +81,12 @@ contains
         end if
         call literals(anchor, n - anchor)
         out(1) = ior(out(1), 32_int8)   ! the marker
-        dst = out(1:op)
+        if (present(nout)) then
+            nout = op
+            call move_alloc(out, dst)
+        else
+            dst = out(1:op)
+        end if
 
     contains
 
@@ -152,7 +162,7 @@ contains
         integer(int64), intent(in) :: n  !! size of the decompressed data
         integer(int8), allocatable, intent(out) :: dst(:)  !! the data
         logical, intent(out) :: ok  !! true on success
-        integer(int64) :: ip, op, nin, len, ofs, dist, k
+        integer(int64) :: ip, op, nin, len, ofs, dist
         integer :: ctrl, code
 
         allocate(dst(n))
@@ -188,13 +198,7 @@ contains
                     ip = ip + 2
                 end if
                 if (len > n - op .or. dist > op) return
-                if (dist >= len) then
-                    dst(op + 1 : op + len) = dst(op + 1 - dist : op + len - dist)
-                else
-                    do k = 1, len
-                        dst(op + k) = dst(op + k - dist)
-                    end do
-                end if
+                call zarr_copy_match(dst, op, dist, len)
                 op = op + len
             else
                 len = ctrl + 1

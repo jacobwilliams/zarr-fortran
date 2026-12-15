@@ -61,7 +61,7 @@ contains
         end if
         if (any(mod(self%shard_shape, v) /= 0)) then
             call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_METADATA, &
-                'chunk_shape ' // shape_text(v) // ' does not divide the shard shape ' // shape_text(self%shard_shape))
+                'chunk_shape ' // zarr_int_list(v) // ' does not divide the shard shape ' // zarr_int_list(self%shard_shape))
             return
         end if
         self%inner_chunks = v
@@ -181,7 +181,7 @@ contains
             if (.not. allocated(parts(k)%b)) cycle
             call self%inner%decode(parts(k)%b, chunk, stat, msg)
             if (stat /= ZARR_OK) then
-                if (present(errmsg)) errmsg = 'inner chunk ' // shape_text(inner_coords(self, k)) // ': ' // msg
+                if (present(errmsg)) errmsg = 'inner chunk ' // zarr_int_list(inner_coords(self, k)) // ': ' // msg
                 return
             end if
             call zarr_copy_box(chunk, self%inner_chunks, spread(0_int64, 1, size(self%inner_chunks)), &
@@ -285,7 +285,7 @@ contains
             if (offsets(k) == -1) cycle
             if (offsets(k) > n - lengths(k)) then
                 call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_CORRUPT, 'inner chunk ' // &
-                    shape_text(inner_coords(self, k)) // ' extends past the end of the shard')
+                    zarr_int_list(inner_coords(self, k)) // ' extends past the end of the shard')
                 return
             end if
             parts(k)%b = shard(offsets(k) + 1:offsets(k) + lengths(k))
@@ -438,18 +438,5 @@ contains
         integer(int64), allocatable :: origin(:)
         origin = inner_coords(self, k) * self%inner_chunks
     end function inner_origin
-
-    !> `[a, b, c]`.
-    pure function shape_text(v) result(s)
-        integer(int64), intent(in) :: v(:)  !! the values
-        character(len=:), allocatable :: s
-        integer :: k
-        s = '['
-        do k = 1, size(v)
-            if (k > 1) s = s // ', '
-            s = s // zarr_itoa(v(k))
-        end do
-        s = s // ']'
-    end function shape_text
 
 end submodule zarr_codec_sharding

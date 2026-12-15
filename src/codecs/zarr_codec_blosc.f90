@@ -211,9 +211,9 @@ contains
         integer(int8), allocatable, intent(out) :: output(:)  !! the data coming out
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        integer(int8), allocatable :: out(:), block(:), shuffled(:), packed(:)
-        integer :: nbytes, typesize, bs, nblocks, leftover, flags, j, s, bsize, nsplits, neblock, first, op
-        logical :: dont_split, leftover_block
+        integer(int8), allocatable :: out(:), shuffled(:), packed(:)
+        integer :: nbytes, typesize, bs, nblocks, leftover, flags, j, bsize, first, op
+        logical :: dont_split, leftover_block, fits
 
         stat = ZARR_OK
         if (self%cname == SNAPPY) then
@@ -241,38 +241,26 @@ contains
         if (self%clevel > 0 .and. nbytes >= MIN_BUFFERSIZE) then
             allocate(out(OVERHEAD + 4 * nblocks + nbytes + 4 * nblocks * typesize))
             op = OVERHEAD + 4 * nblocks
+            allocate(shuffled(bs))
             do j = 0, nblocks - 1
                 out(OVERHEAD + 4 * j + 1 : OVERHEAD + 4 * j + 4) = zarr_put_le(int(op, int64), 4)
                 leftover_block = j == nblocks - 1 .and. leftover > 0
                 bsize = merge(leftover, bs, leftover_block)
-                block = input(j * bs + 1 : j * bs + bsize)
+                first = j * bs + 1
+                ! each block shuffled (or copied) into `shuffled`, then compressed from there
                 if (self%shuffle == BYTESHUFFLE .and. typesize > 1) then
-                    allocate(shuffled(bsize))
-                    call zarr_shuffle_bytes(typesize, block, shuffled)
-                    call move_alloc(shuffled, block)
+                    call zarr_shuffle_bytes(typesize, input(first : first + bsize - 1), shuffled(1:bsize))
+                    call add_block(shuffled(1:bsize), fits)
                 else if (self%shuffle == BITSHUFFLE .and. bsize >= typesize) then
-                    allocate(shuffled(bsize))
-                    call zarr_bitshuffle(typesize, block, shuffled)
-                    call move_alloc(shuffled, block)
+                    call zarr_bitshuffle(typesize, input(first : first + bsize - 1), shuffled(1:bsize))
+                    call add_block(shuffled(1:bsize), fits)
+                else
+                    ! copied: `input` is not declared contiguous, so gfortran would copy it anyway
+                    shuffled(1:bsize) = input(first : first + bsize - 1)
+                    call add_block(shuffled(1:bsize), fits)
                 end if
-                nsplits = merge(1, typesize, dont_split .or. leftover_block)
-                neblock = bsize / nsplits
-                do s = 0, nsplits - 1
-                    first = s * neblock + 1
-                    call compress(block(first : first + neblock - 1), packed)
-                    if (stat /= ZARR_OK) return
-                    if (op + 4 + min(size(packed), neblock) > nbytes + OVERHEAD) exit
-                    if (size(packed) == 0 .or. size(packed) >= neblock) then
-                        out(op + 1 : op + 4) = zarr_put_le(int(neblock, int64), 4)
-                        out(op + 5 : op + 4 + neblock) = block(first : first + neblock - 1)
-                        op = op + 4 + neblock
-                    else
-                        out(op + 1 : op + 4) = zarr_put_le(size(packed, kind=int64), 4)
-                        out(op + 5 : op + 4 + size(packed)) = packed
-                        op = op + 4 + size(packed)
-                    end if
-                end do
-                if (s < nsplits) exit   ! would not fit: store the data as it is
+                if (stat /= ZARR_OK) return
+                if (.not. fits) exit   ! would not fit: store the data as it is
             end do
             if (j == nblocks) then
                 output = out(1:op)
@@ -300,23 +288,55 @@ contains
             output(13:16) = zarr_put_le(int(cbytes, int64), 4)
         end subroutine put_header
 
-        !> Compress one split with the inner compressor.
-        subroutine compress(data, packed_data)
-            integer(int8), intent(in) :: data(:)  !! the split
-            integer(int8), allocatable, intent(out) :: packed_data(:)  !! compressed
+        !> Append the splits of one block to `out`, each compressed or, if that
+        !> does not make it smaller, as it is. `fits` is false if they would
+        !> not fit in the size of the data (which is then stored as it is).
+        subroutine add_block(block, fits)
+            ! contiguous: else gfortran copies each split into a new temporary
+            integer(int8), intent(in), contiguous :: block(:)  !! the block, shuffled if it is to be
+            logical, intent(out) :: fits  !! the splits fit
+            integer :: s, at, nsplits, neblock, np
+            fits = .false.
+            nsplits = merge(1, typesize, dont_split .or. leftover_block)
+            neblock = size(block) / nsplits
+            do s = 0, nsplits - 1
+                at = s * neblock + 1
+                call compress(block(at : at + neblock - 1), np)
+                if (stat /= ZARR_OK) return
+                if (op + 4 + min(np, neblock) > nbytes + OVERHEAD) return
+                if (np == 0 .or. np >= neblock) then
+                    out(op + 1 : op + 4) = zarr_put_le(int(neblock, int64), 4)
+                    out(op + 5 : op + 4 + neblock) = block(at : at + neblock - 1)
+                    op = op + 4 + neblock
+                else
+                    out(op + 1 : op + 4) = zarr_put_le(int(np, int64), 4)
+                    out(op + 5 : op + 4 + np) = packed(1:np)
+                    op = op + 4 + np
+                end if
+            end do
+            fits = .true.
+        end subroutine add_block
+
+        !> Compress one split with the inner compressor, into `packed(1:np)`.
+        subroutine compress(data, np)
+            integer(int8), intent(in), contiguous :: data(:)  !! the split
+            integer, intent(out) :: np  !! its compressed size
+            np = 0
             select case (self%cname)
             case (BLOSCLZ)
-                call zarr_blosclz_compress(data, packed_data)
+                call zarr_blosclz_compress(data, packed, np)
             case (LZ4)
-                call zarr_lz4_compress(data, packed_data, 10 - self%clevel)
+                call zarr_lz4_compress(data, packed, 10 - self%clevel, np)
             case (LZ4HC)
-                call zarr_lz4_compress(data, packed_data, 1)
+                call zarr_lz4_compress(data, packed, 1, np)
             case (ZLIB)
-                call zarr_zlib_compress(data, self%clevel, packed_data, stat, errmsg)
+                call zarr_zlib_compress(data, self%clevel, packed, stat, errmsg)
+                if (stat == ZARR_OK) np = size(packed)
             case (ZSTD)
                 ! c-blosc's mapping of clevel to Zstandard levels.
                 call zarr_zstd_compress(data, merge(2 * self%clevel - 1, 22, self%clevel < 9), .false., &
-                                        packed_data, stat, errmsg)
+                                        packed, stat, errmsg)
+                if (stat == ZARR_OK) np = size(packed)
             end select
         end subroutine compress
 
@@ -482,10 +502,10 @@ contains
             case (1)
                 call zarr_lz4_decompress(data, n, unpacked, good)
             case (3)
-                call zarr_zlib_decompress(data, unpacked, st)
+                call zarr_zlib_decompress(data, unpacked, st, expected=n)
                 good = st == ZARR_OK
             case (4)
-                call zarr_zstd_decompress(data, unpacked, st)
+                call zarr_zstd_decompress(data, unpacked, st, expected=n)
                 good = st == ZARR_OK
             end select
             if (good) good = size(unpacked, kind=int64) == n

@@ -37,6 +37,7 @@ module zarr_store_memory
         procedure :: list_dir => mem_list_dir
         procedure :: delete_prefix => mem_delete_prefix
         procedure :: describe => mem_describe
+        procedure :: concurrent => mem_concurrent
         !> Number of keys.
         procedure :: size => mem_size
         !> Free the data. Every copy of this store becomes unusable.
@@ -135,6 +136,16 @@ contains
         call mem_get_range(self, key, 0_int64, -1_int64, value, stat, errmsg)
     end subroutine mem_get
 
+    !> Reads only look the table up, so threads may read at once; `set` and
+    !> `delete` change it, so writes are not. (Reads call no function with
+    !> a `character(len=:), allocatable` result: see `zarr_itoa`.)
+    pure logical function mem_concurrent(self, writing)
+        class(zarr_memory_store), intent(in) :: self  !! the store
+        logical, intent(in) :: writing  !! the calls include `set` and `delete`
+        mem_concurrent = .not. writing
+        if (same_type_as(self, self)) continue
+    end function mem_concurrent
+
     !> Part of a key's value (see `zarr_store%get_range`).
     subroutine mem_get_range(self, key, offset, length, value, stat, errmsg)
         class(zarr_memory_store), intent(in) :: self  !! the store
@@ -149,7 +160,7 @@ contains
         if (.not. created(self, stat, errmsg)) return
         call find(self%table, key, ib, ie)
         if (ie == 0) then
-            call zarr_fail(stat, errmsg, ZARR_ERR_NOT_FOUND, 'no key ' // self%describe(key))
+            call zarr_fail(stat, errmsg, ZARR_ERR_NOT_FOUND, 'no key "' // key // '" (memory store)')  ! not `describe`: see `mem_concurrent`
             return
         end if
         associate (v => self%table%b(ib)%e(ie)%value)

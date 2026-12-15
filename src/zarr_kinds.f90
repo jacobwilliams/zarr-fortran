@@ -23,7 +23,7 @@ module zarr_kinds
     integer, parameter, public :: ZARR_ERR_TYPE        = 9   !! wrong data type, or value out of range
     integer, parameter, public :: ZARR_ERR_ARGUMENT    = 10  !! invalid argument
 
-    public :: zarr_error_message, zarr_fail, zarr_sort_strings
+    public :: zarr_error_message, zarr_fail, zarr_sort_strings, zarr_itoa, zarr_int_list
 
     !> A string of any length, for lists of names and keys.
     type, public :: zarr_string
@@ -61,6 +61,59 @@ contains
         stat = code
         if (present(errmsg)) errmsg = message
     end subroutine zarr_fail
+
+    !> Characters `zarr_itoa(v)` takes.
+    pure integer function digits(v)
+        integer(int64), intent(in) :: v  !! the integer
+        integer(int64) :: u
+        digits = merge(2, 1, v < 0)
+        u = v
+        do while (u <= -10 .or. u >= 10)
+            u = u / 10
+            digits = digits + 1
+        end do
+    end function digits
+
+    !> Characters `zarr_int_list(v)` takes.
+    pure integer function list_length(v)
+        integer(int64), intent(in) :: v(:)  !! the values
+        integer :: k
+        list_length = 2 + 2 * max(size(v) - 1, 0)
+        do k = 1, size(v)
+            list_length = list_length + digits(v(k))
+        end do
+    end function list_length
+
+    !> `v` as text, such as `-12`.
+    !>
+    !> The text functions that code run in parallel calls have results of a
+    !> length known before the call, never `character(len=:), allocatable`:
+    !> gfortran (up to 16 at least) keeps the length of such a result in a
+    !> static variable of the caller, which threads would share.
+    pure function zarr_itoa(v) result(s)
+        integer(int64), intent(in) :: v  !! the integer
+        character(len=digits(v)) :: s
+        write(s, '(i0)') v
+    end function zarr_itoa
+
+    !> `[a, b, c]`: integers as a list in JSON and in messages.
+    pure function zarr_int_list(v) result(s)
+        integer(int64), intent(in) :: v(:)  !! the values
+        character(len=list_length(v)) :: s
+        integer :: k, at, n
+        s(1:1) = '['
+        at = 2
+        do k = 1, size(v)
+            if (k > 1) then
+                s(at:at + 1) = ', '
+                at = at + 2
+            end if
+            n = digits(v(k))
+            s(at:at + n - 1) = zarr_itoa(v(k))
+            at = at + n
+        end do
+        s(at:at) = ']'
+    end function zarr_int_list
 
     !> Sort strings in place, by byte value (insertion sort: the lists are
     !> directory listings, normally short).

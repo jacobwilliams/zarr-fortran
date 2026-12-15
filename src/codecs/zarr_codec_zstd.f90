@@ -5,9 +5,9 @@ module zarr_codec_zstd
     use zarr_kinds
     use zarr_meta, only: zarr_codec_spec
     use zarr_codec_base
-    use zarr_codec_gzip, only: zarr_zip_status
+    use zarr_zip_io
     use zip_errors, only: zip_error
-    use zip_stream, only: memory_source, memory_sink
+    use zip_stream, only: memory_sink
     use zip_zstd_encode, only: zstd_compress
     use zip_zstd_decode, only: zstd_decompress
     implicit none
@@ -45,46 +45,51 @@ contains
 
     !> One Zstandard frame of `input`, with its content size.
     subroutine zarr_zstd_compress(input, level, checksum, output, stat, errmsg)
-        integer(int8), intent(in) :: input(:)  !! the data
+        integer(int8), intent(in), target :: input(:)  !! the data
         integer, intent(in) :: level  !! level as libzstd reads it (see `zarr_zstd_level`)
         logical, intent(in) :: checksum  !! add the content checksum
         integer(int8), allocatable, intent(out) :: output(:)  !! the frame
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        type(memory_source) :: src
+        type(zarr_array_source) :: src
         type(memory_sink) :: sink
         type(zip_error) :: err
-        src%data = input
+        src%data => input
+        call zarr_make_room(sink, size(input, kind=int64) + size(input, kind=int64) / 128 + 64, .false.)
         call zstd_compress(src, sink, zarr_zstd_level(level), err, content_size=size(input, kind=int64), &
                            checksum=checksum)
         if (.not. err%ok()) then
             call zarr_fail(stat, errmsg, zarr_zip_status(err), err%message)
             return
         end if
-        output = sink%bytes()
+        call zarr_take_output(sink, output)
         stat = ZARR_OK
     end subroutine zarr_zstd_compress
 
     !> Decompress Zstandard frames.
-    subroutine zarr_zstd_decompress(input, output, stat, errmsg)
-        integer(int8), intent(in) :: input(:)  !! the frames
+    subroutine zarr_zstd_decompress(input, output, stat, errmsg, expected)
+        integer(int8), intent(in), target :: input(:)  !! the frames
         integer(int8), allocatable, intent(out) :: output(:)  !! the data
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        type(memory_source) :: src
+        integer(int64), intent(in), optional :: expected  !! size of the data, if known (ignored if negative)
+        type(zarr_array_source) :: src
         type(memory_sink) :: sink
         type(zip_error) :: err
         if (size(input) == 0) then
             call zarr_fail(stat, errmsg, ZARR_ERR_CORRUPT, 'empty zstd data')
             return
         end if
-        src%data = input
+        src%data => input
+        if (present(expected)) then
+            if (expected >= 0) call zarr_make_room(sink, expected, .true.)
+        end if
         call zstd_decompress(src, sink, err)
         if (.not. err%ok()) then
             call zarr_fail(stat, errmsg, zarr_zip_status(err), err%message)
             return
         end if
-        output = sink%bytes()
+        call zarr_take_output(sink, output)
         stat = ZARR_OK
     end subroutine zarr_zstd_decompress
 
@@ -128,7 +133,7 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         character(len=:), allocatable :: msg
         integer :: code
-        call zarr_zstd_decompress(input, output, code, msg)
+        call zarr_zstd_decompress(input, output, code, msg, self%max_decoded)
         stat = code
         if (code /= ZARR_OK) call zarr_codec_fail(self%name, stat, errmsg, code, msg)
     end subroutine zstd_decode

@@ -1,4 +1,4 @@
-!> Operating-system layer: directory listing and recursive deletion.
+!> Operating-system layer: directory listing, creation and recursive deletion.
 !>
 !> Standard Fortran can read, write and delete files, but cannot list or
 !> remove a directory. This module binds the few C library functions that
@@ -16,10 +16,11 @@ module zarr_os
     use, intrinsic :: iso_c_binding, only: c_int, c_char, c_ptr, c_null_char, &
         c_associated, c_f_pointer
     use zarr_kinds
+    use zip_os, only: zip_make_dir
     implicit none
     private
 
-    public :: zarr_list_directory, zarr_is_directory, zarr_remove_tree
+    public :: zarr_list_directory, zarr_is_directory, zarr_make_dirs, zarr_remove_tree
 
     interface
         !> C `opendir`: open a directory for listing (null on failure).
@@ -78,6 +79,25 @@ contains
         is_dir = c_associated(dir)
         if (is_dir) r = c_closedir(dir)
     end function zarr_is_directory
+
+    !> Create directory `path` and any missing parents (like `mkdir -p`).
+    !> Only the missing ones are made, so the others need not be writable
+    !> (zip-fortran's `zip_make_dirs` writes a probe file in each, so it fails
+    !> below an existing read-only directory such as `/home`).
+    subroutine zarr_make_dirs(path, stat)
+        character(len=*), intent(in) :: path  !! directory to create
+        integer, intent(out) :: stat  !! 0 if the directory exists afterwards, nonzero otherwise
+        integer :: i
+        stat = 0
+        do i = 2, len(path) + 1
+            if (i <= len(path)) then
+                if (path(i:i) /= '/' .and. path(i:i) /= '\') cycle
+            end if
+            if (zarr_is_directory(path(1:i - 1))) cycle
+            call zip_make_dir(path(1:i - 1), stat)
+            if (stat /= 0) return
+        end do
+    end subroutine zarr_make_dirs
 
     !> Names of the entries of directory `path`, without `.` and `..`, in no
     !> particular order. A missing directory is an error (`ZARR_ERR_NOT_FOUND`).

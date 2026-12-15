@@ -331,8 +331,12 @@ contains
         integer, intent(in) :: code  !! the error code
         integer, intent(out) :: stat  !! set to `code`
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message
+        ! One thread at a time: chunks are encoded in parallel, and `name` has a
+        ! `character(len=:), allocatable` result (see `zarr_itoa`).
+        !$omp critical (zarr_text)
         call zarr_codec_fail(name, stat, errmsg, code, 'element ' // zarr_itoa(k) // ' is not finite or out of the range of ' &
             // dt%name())
+        !$omp end critical (zarr_text)
     end subroutine not_fit
 
     !> Check that the data is a whole number of elements of `dt`.

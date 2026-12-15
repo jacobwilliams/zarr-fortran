@@ -33,6 +33,33 @@ module zarr_nodes
         character(len=:), allocatable :: msg    !! the error message, if any
     end type consolidated_entry
 
+    !> How a loop over chunks went, when its chunks may be done in parallel:
+    !> each chunk's status and message, and the first chunk in loop order
+    !> that failed. The chunks after that one are not started (in parallel,
+    !> some may be done already), so the error reported is the one a loop
+    !> without threads would stop at.
+    type :: chunk_outcomes
+        integer, allocatable :: stats(:)            !! status of each chunk
+        type(zarr_string), allocatable :: msgs(:)   !! message of each chunk that failed
+        integer(int64) :: first_bad = 1             !! first chunk that failed; past the last if none
+    contains
+        procedure :: init => outcomes_init
+        procedure :: skip => outcomes_skip
+        procedure :: record => outcomes_record
+        procedure :: report => outcomes_report
+    end type chunk_outcomes
+
+    !> A shard opened for reading or writing: its inner chunks (if it was read
+    !> whole, or is being written) or where they are (from its index), and
+    !> those the selection touches.
+    type :: shard_view
+        logical :: whole = .false.     !! read whole: the inner chunks are in `parts`
+        logical :: missing = .false.   !! there is no shard: every inner chunk is fill
+        type(zarr_bytes), allocatable :: parts(:)               !! the inner chunks, if whole or written
+        integer(int64), allocatable :: offsets(:), lengths(:)   !! where they are, if not
+        type(zarr_chunk_overlap), allocatable :: inners(:)      !! the inner chunks the selection touches
+    end type shard_view
+
     !> What groups and arrays have in common: where they are, their metadata
     !> and their attributes.
     type, public :: zarr_node
@@ -1355,6 +1382,27 @@ contains
         key = zarr_key_join(a%path(), zarr_chunk_key(coords, a%md%key_encoding, a%md%separator))
     end function chunk_key
 
+    !> `errmsg` = 'chunk <the key, as the store describes it>[, inner chunk
+    !> [i, j]]: <msg>'. One thread at a time: this runs in parallel, and
+    !> gfortran keeps the length of a `character(len=:), allocatable` function
+    !> result (here `describe`, which any store may implement) in a static
+    !> variable of the caller (see `zarr_itoa`).
+    subroutine chunk_error(a, key, msg, errmsg, inner)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        character(len=*), intent(in) :: key  !! the chunk's key
+        character(len=*), intent(in) :: msg  !! what went wrong
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! set to the message, if present
+        integer(int64), intent(in), optional :: inner(:)  !! position of the inner chunk in the shard
+        if (.not. present(errmsg)) return
+        !$omp critical (zarr_text)
+        if (present(inner)) then
+            errmsg = 'chunk ' // a%store%describe(key) // ', inner chunk ' // zarr_int_list(inner) // ': ' // msg
+        else
+            errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+        end if
+        !$omp end critical (zarr_text)
+    end subroutine chunk_error
+
     !> A whole chunk of fill values (for v2's null: zeros, or NaT for datetimes).
     function fill_chunk(a) result(chunk)
         class(zarr_array_core), intent(in) :: a  !! the array
@@ -1369,18 +1417,17 @@ contains
         end if
     end function fill_chunk
 
-    !> The decoded chunk at `coords`: native byte order, C order over the
-    !> chunk shape. A missing chunk is all fill values.
-    subroutine load_chunk(a, coords, chunk, stat, errmsg)
+    !> The decoded chunk at `key`: native byte order, C order over the chunk
+    !> shape. A missing chunk is all fill values.
+    subroutine load_chunk(a, key, chunk, stat, errmsg)
         class(zarr_array_core), intent(in) :: a  !! the array
-        integer(int64), intent(in) :: coords(:)  !! chunk position in the grid (Zarr order)
+        character(len=*), intent(in) :: key  !! the chunk's key (`chunk_key`)
         integer(int8), allocatable, intent(out) :: chunk(:)  !! the decoded chunk
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int8), allocatable :: raw(:)
-        character(len=:), allocatable :: key, msg
+        character(len=:), allocatable :: msg
 
-        key = chunk_key(a, coords)
         call a%store%get(key, raw, stat, msg)
         if (stat == ZARR_ERR_NOT_FOUND) then
             chunk = fill_chunk(a)
@@ -1391,22 +1438,21 @@ contains
             return
         end if
         call a%pipeline%decode(raw, chunk, stat, msg)
-        if (stat /= ZARR_OK .and. present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+        if (stat /= ZARR_OK) call chunk_error(a, key, msg, errmsg)
     end subroutine load_chunk
 
     !> Encode and store a chunk (native byte order, C order), or delete it if
     !> it is all fill values and empty chunks are not written.
-    subroutine store_chunk(a, coords, chunk, fill, stat, errmsg)
+    subroutine store_chunk(a, key, chunk, fill, stat, errmsg)
         class(zarr_array_core), intent(in) :: a  !! the array
-        integer(int64), intent(in) :: coords(:)  !! chunk position in the grid (Zarr order)
+        character(len=*), intent(in) :: key  !! the chunk's key (`chunk_key`)
         integer(int8), intent(in) :: chunk(:)  !! the chunk, decoded
         integer(int8), intent(in) :: fill(:)  !! a whole chunk of fill values
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int8), allocatable :: encoded(:)
-        character(len=:), allocatable :: key, msg
+        character(len=:), allocatable :: msg
 
-        key = chunk_key(a, coords)
         if (.not. a%write_empty) then
             if (all(chunk == fill)) then
                 call a%store%delete(key, stat, errmsg)
@@ -1415,7 +1461,7 @@ contains
         end if
         call a%pipeline%encode(chunk, encoded, stat, msg)
         if (stat /= ZARR_OK) then
-            if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+            call chunk_error(a, key, msg, errmsg)
             return
         end if
         call a%store%set(key, encoded, stat, errmsg)
@@ -1429,172 +1475,332 @@ contains
         extent = min(a%md%chunks, a%md%shape - coords * a%md%chunks)
     end function shard_extent
 
-    !> Read the part `ov` of the selection, which lies in one shard. If it
-    !> covers the shard, the shard is read whole; otherwise its index is
-    !> read, then only the inner chunks the selection needs, each with a
-    !> ranged read.
-    subroutine read_shard(a, ov, count, buffer, stat, errmsg)
+    !> Read the parts `ovs` of the selection, each in one shard, whose keys
+    !> are `keys`. First each shard is opened: read whole if the selection
+    !> covers it, else its index only. Then the inner chunks the selection
+    !> needs, of all the shards, are read and decoded: those of a shard
+    !> read whole from memory, the others each with a ranged read. Both
+    !> steps run in parallel (OpenMP) as far as the store allows, and the
+    !> error reported is the one reading the shards in turn would stop at.
+    subroutine read_shards(a, keys, ovs, count, buffer, stat, errmsg)
         class(zarr_array_core), intent(in) :: a  !! the array (sharded)
-        type(zarr_chunk_overlap), intent(in) :: ov  !! the shard and the part of the selection in it
+        type(zarr_string), intent(in) :: keys(:)  !! the shards' keys (`chunk_key`)
+        type(zarr_chunk_overlap), intent(in) :: ovs(:)  !! the shards and the part of the selection in each
         integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
         integer(int8), intent(inout) :: buffer(:)  !! the whole selection
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(shard_view), allocatable :: views(:)
+        type(chunk_outcomes) :: opened, done
+        integer(int64), allocatable :: owner(:), which(:)
+        integer(int64) :: k, j, m, n
+        logical :: concurrent
+
+        n = size(ovs, kind=int64)
+        concurrent = a%store%concurrent(.false.)
+        allocate(views(n))
+        call opened%init(n)
+        !$omp parallel do if (n > 1 .and. concurrent) schedule(dynamic) default(shared) private(k)
+        do k = 1, n
+            if (opened%skip(k)) cycle
+            call open_shard(a, keys(k)%s, ovs(k), views(k), opened%stats(k), opened%msgs(k)%s)
+            call opened%record(k)
+        end do
+        !$omp end parallel do
+
+        ! The inner chunks to read: those of the shards before the first that failed.
+        n = opened%first_bad - 1
+        m = 0
+        do k = 1, n
+            m = m + size(views(k)%inners, kind=int64)
+        end do
+        allocate(owner(m), which(m))
+        m = 0
+        do k = 1, n
+            do j = 1, size(views(k)%inners, kind=int64)
+                m = m + 1
+                owner(m) = k
+                which(m) = j
+            end do
+        end do
+        call done%init(m)
+        ! Ranged reads need a store that can be read in parallel; shards read whole do not.
+        !$omp parallel do if (m > 1 .and. (concurrent .or. all(views(1:n)%whole .or. views(1:n)%missing))) &
+        !$omp schedule(dynamic) default(shared) private(j)
+        do j = 1, m
+            if (done%skip(j)) cycle
+            associate (k => owner(j))
+                call read_inner(a, keys(k)%s, ovs(k), views(k), views(k)%inners(which(j)), count, buffer, &
+                                done%stats(j), done%msgs(j)%s)
+            end associate
+            call done%record(j)
+        end do
+        !$omp end parallel do
+        call done%report(stat, errmsg)
+        if (stat == ZARR_OK) call opened%report(stat, errmsg)
+    end subroutine read_shards
+
+    !> Open shard `key` for reading the part `ov` of the selection: read it
+    !> whole if the selection covers it, else only its index.
+    subroutine open_shard(a, key, ov, view, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        character(len=*), intent(in) :: key  !! the shard's key (`chunk_key`)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the shard and the part of the selection in it
+        type(shard_view), intent(inout) :: view  !! the shard, opened
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(zarr_chunk_iterator) :: it
-        type(zarr_chunk_overlap) :: inner
-        type(zarr_bytes), allocatable :: parts(:)
-        integer(int64), allocatable :: offsets(:), lengths(:)
-        integer(int8), allocatable :: raw(:), chunk(:)
-        character(len=:), allocatable :: key, msg
-        integer(int64) :: k
-        logical :: whole, missing
+        integer(int8), allocatable :: raw(:)
+        character(len=:), allocatable :: msg
 
         associate (sh => a%shard)
-            key = chunk_key(a, ov%coords)
-            whole = ov%covers_chunk
-            if (whole) then
+            view%whole = ov%covers_chunk
+            if (view%whole) then
                 call a%store%get(key, raw, stat, msg)
             else
                 call a%store%get_range(key, merge(0_int64, -sh%index_size, sh%index_at_start), sh%index_size, &
                                        raw, stat, msg)
             end if
-            missing = stat == ZARR_ERR_NOT_FOUND
-            if (missing) then
+            view%missing = stat == ZARR_ERR_NOT_FOUND
+            if (view%missing) then
                 stat = ZARR_OK
             else if (stat /= ZARR_OK) then
                 if (present(errmsg)) errmsg = msg
                 return
-            else if (whole) then
-                call sh%split(raw, parts, stat, msg)
+            else if (view%whole) then
+                call sh%split(raw, view%parts, stat, msg)
             else
-                call sh%decode_index(raw, offsets, lengths, stat, msg)
+                call sh%decode_index(raw, view%offsets, view%lengths, stat, msg)
             end if
             if (stat /= ZARR_OK) then
-                if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+                call chunk_error(a, key, msg, errmsg)
                 return
             end if
-
             call it%init(shard_extent(a, ov%coords), sh%inner_chunks, ov%chunk_start, ov%count)
-            do while (it%next(inner))
-                k = sh%inner_position(inner%coords)
-                if (missing) then
-                    chunk = sh%inner_fill
-                else if (whole) then
-                    if (allocated(parts(k)%b)) then
-                        call sh%inner%decode(parts(k)%b, chunk, stat, msg)
-                    else
-                        chunk = sh%inner_fill
-                    end if
-                else if (offsets(k) < 0) then
-                    chunk = sh%inner_fill
-                else
-                    call a%store%get_range(key, offsets(k), lengths(k), raw, stat, msg)
-                    if (stat == ZARR_OK .and. size(raw, kind=int64) /= lengths(k)) then
-                        stat = ZARR_ERR_CORRUPT
-                        msg = 'extends past the end of the shard'
-                    end if
-                    if (stat == ZARR_OK) call sh%inner%decode(raw, chunk, stat, msg)
-                end if
-                if (stat /= ZARR_OK) then
-                    if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ', inner chunk ' // &
-                        coords_text(inner%coords) // ': ' // msg
-                    return
-                end if
-                call zarr_copy_box(chunk, sh%inner_chunks, inner%chunk_start, buffer, count, &
-                                   ov%sel_start + inner%sel_start, inner%count, a%md%dtype%item_size)
-            end do
+            call it%all(view%inners)
         end associate
-    end subroutine read_shard
+    end subroutine open_shard
 
-    !> Write the part `ov` of `buffer` (the whole selection), which lies in
-    !> one shard. The shard is read first unless the selection covers it;
-    !> only the inner chunks the selection touches are decoded and encoded
-    !> again, and the others are kept as they are stored. A shard left with
-    !> no inner chunk is deleted.
-    subroutine write_shard(a, ov, count, buffer, stat, errmsg)
+    !> Read the part `inner` of the selection, which lies in one inner chunk
+    !> of the shard `view`.
+    subroutine read_inner(a, key, ov, view, inner, count, buffer, stat, errmsg)
         class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        character(len=*), intent(in) :: key  !! the shard's key (`chunk_key`)
         type(zarr_chunk_overlap), intent(in) :: ov  !! the shard and the part of the selection in it
+        type(shard_view), intent(in) :: view  !! the shard, opened
+        type(zarr_chunk_overlap), intent(in) :: inner  !! the inner chunk and the part of `ov` in it
+        integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
+        integer(int8), intent(inout) :: buffer(:)  !! the whole selection
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout) :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: raw(:), chunk(:)
+        character(len=:), allocatable :: msg
+        integer(int64) :: k
+
+        associate (sh => a%shard)
+            stat = ZARR_OK
+            k = sh%inner_position(inner%coords)
+            if (view%missing) then
+                chunk = sh%inner_fill
+            else if (view%whole) then
+                if (allocated(view%parts(k)%b)) then
+                    call sh%inner%decode(view%parts(k)%b, chunk, stat, msg)
+                else
+                    chunk = sh%inner_fill
+                end if
+            else if (view%offsets(k) < 0) then
+                chunk = sh%inner_fill
+            else
+                call a%store%get_range(key, view%offsets(k), view%lengths(k), raw, stat, msg)
+                if (stat == ZARR_OK .and. size(raw, kind=int64) /= view%lengths(k)) then
+                    stat = ZARR_ERR_CORRUPT
+                    msg = 'extends past the end of the shard'
+                end if
+                if (stat == ZARR_OK) call sh%inner%decode(raw, chunk, stat, msg)
+            end if
+            if (stat /= ZARR_OK) then
+                call chunk_error(a, key, msg, errmsg, inner%coords)
+                return
+            end if
+            call zarr_copy_box(chunk, sh%inner_chunks, inner%chunk_start, buffer, count, &
+                               ov%sel_start + inner%sel_start, inner%count, a%md%dtype%item_size)
+        end associate
+    end subroutine read_inner
+
+    !> Write the parts `ovs` of `buffer` (the whole selection), each in one
+    !> shard, whose keys are `keys`. Each shard the selection covers only in
+    !> part is read first. Then the inner chunks the selection touches, of
+    !> all the shards, are encoded (decoded first if only partly covered);
+    !> the others are kept as they are stored. Last, each shard is assembled
+    !> and stored, or deleted if no inner chunk is left. Each step runs in
+    !> parallel (OpenMP) as far as the store allows. The shards before the
+    !> first that fails are written and the others not, and its error is
+    !> reported: as when writing the shards in turn.
+    subroutine write_shards(a, keys, ovs, count, buffer, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        type(zarr_string), intent(in) :: keys(:)  !! the shards' keys (`chunk_key`)
+        type(zarr_chunk_overlap), intent(in) :: ovs(:)  !! the shards and the part of the selection in each
         integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
         integer(int8), intent(in) :: buffer(:)  !! the whole selection
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        type(shard_view), allocatable :: views(:)
+        type(chunk_outcomes) :: opened, done, stored
+        integer(int64), allocatable :: owner(:), which(:)
+        integer(int64) :: k, j, m, n, good
+
+        n = size(ovs, kind=int64)
+        allocate(views(n))
+        call opened%init(n)
+        !$omp parallel do if (n > 1 .and. a%store%concurrent(.false.)) schedule(dynamic) default(shared) private(k)
+        do k = 1, n
+            if (opened%skip(k)) cycle
+            call open_for_write(a, keys(k)%s, ovs(k), views(k), opened%stats(k), opened%msgs(k)%s)
+            call opened%record(k)
+        end do
+        !$omp end parallel do
+
+        ! The inner chunks of the shards before the first that failed.
+        good = opened%first_bad - 1
+        m = 0
+        do k = 1, good
+            m = m + size(views(k)%inners, kind=int64)
+        end do
+        allocate(owner(m), which(m))
+        m = 0
+        do k = 1, good
+            do j = 1, size(views(k)%inners, kind=int64)
+                m = m + 1
+                owner(m) = k
+                which(m) = j
+            end do
+        end do
+        call done%init(m)
+        ! Each inner chunk has its own part of its shard: no store access here.
+        !$omp parallel do if (m > 1) schedule(dynamic) default(shared) private(j)
+        do j = 1, m
+            if (done%skip(j)) cycle
+            associate (k => owner(j))
+                call write_inner(a, keys(k)%s, ovs(k), views(k), views(k)%inners(which(j)), count, buffer, &
+                                 done%stats(j), done%msgs(j)%s)
+            end associate
+            call done%record(j)
+        end do
+        !$omp end parallel do
+
+        ! The shards before the first whose inner chunks failed.
+        if (done%first_bad <= m) good = owner(done%first_bad) - 1
+        call stored%init(good)
+        !$omp parallel do if (good > 1 .and. a%store%concurrent(.true.)) schedule(dynamic) default(shared) private(k)
+        do k = 1, good
+            if (stored%skip(k)) cycle
+            call store_shard(a, keys(k)%s, views(k), stored%stats(k), stored%msgs(k)%s)
+            call stored%record(k)
+        end do
+        !$omp end parallel do
+
+        ! The error of the first shard that failed, at whichever step.
+        call stored%report(stat, errmsg)
+        if (stat == ZARR_OK) call done%report(stat, errmsg)
+        if (stat == ZARR_OK) call opened%report(stat, errmsg)
+    end subroutine write_shards
+
+    !> Open shard `key` for writing the part `ov` of the selection: read it,
+    !> unless the selection covers it or it does not exist.
+    subroutine open_for_write(a, key, ov, view, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        character(len=*), intent(in) :: key  !! the shard's key (`chunk_key`)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the shard and the part of the selection in it
+        type(shard_view), intent(inout) :: view  !! the shard, opened
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         type(zarr_chunk_iterator) :: it
-        type(zarr_chunk_overlap) :: inner
-        type(zarr_bytes), allocatable :: parts(:)
-        integer(int8), allocatable :: raw(:), chunk(:)
-        character(len=:), allocatable :: key, msg
+        integer(int8), allocatable :: raw(:)
+        character(len=:), allocatable :: msg
+
+        stat = ZARR_OK
+        if (ov%covers_chunk) then
+            allocate(view%parts(a%shard%n_inner))
+        else
+            call a%store%get(key, raw, stat, msg)
+            if (stat == ZARR_ERR_NOT_FOUND) then
+                allocate(view%parts(a%shard%n_inner))
+                stat = ZARR_OK
+            else if (stat /= ZARR_OK) then
+                if (present(errmsg)) errmsg = msg
+                return
+            else
+                call a%shard%split(raw, view%parts, stat, msg)
+                if (stat /= ZARR_OK) then
+                    call chunk_error(a, key, msg, errmsg)
+                    return
+                end if
+            end if
+        end if
+        call it%init(shard_extent(a, ov%coords), a%shard%inner_chunks, ov%chunk_start, ov%count)
+        call it%all(view%inners)
+    end subroutine open_for_write
+
+    !> Write the part `inner` of the selection, which lies in one inner chunk
+    !> of the shard `view`, into its part of the shard.
+    subroutine write_inner(a, key, ov, view, inner, count, buffer, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        character(len=*), intent(in) :: key  !! the shard's key (`chunk_key`)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the shard and the part of the selection in it
+        type(shard_view), intent(inout) :: view  !! the shard, opened (only this inner chunk's part changes)
+        type(zarr_chunk_overlap), intent(in) :: inner  !! the inner chunk and the part of `ov` in it
+        integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
+        integer(int8), intent(in) :: buffer(:)  !! the whole selection
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout) :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: chunk(:)
+        character(len=:), allocatable :: msg
         integer(int64) :: k
-        logical :: empty
 
         associate (sh => a%shard)
-            key = chunk_key(a, ov%coords)
-            if (ov%covers_chunk) then
-                allocate(parts(sh%n_inner))
+            stat = ZARR_OK
+            k = sh%inner_position(inner%coords)
+            if (all(inner%count == sh%inner_chunks)) then
+                allocate(chunk(size(sh%inner_fill)))   ! every element comes from `buffer`
+            else if (inner%covers_chunk .or. .not. allocated(view%parts(k)%b)) then
+                chunk = sh%inner_fill
             else
-                call a%store%get(key, raw, stat, msg)
-                if (stat == ZARR_ERR_NOT_FOUND) then
-                    allocate(parts(sh%n_inner))
-                    stat = ZARR_OK
-                else if (stat /= ZARR_OK) then
-                    if (present(errmsg)) errmsg = msg
+                call sh%inner%decode(view%parts(k)%b, chunk, stat, msg)
+                if (stat /= ZARR_OK) then
+                    call chunk_error(a, key, msg, errmsg, inner%coords)
                     return
-                else
-                    call sh%split(raw, parts, stat, msg)
-                    if (stat /= ZARR_OK) then
-                        if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
-                        return
-                    end if
                 end if
             end if
-
-            call it%init(shard_extent(a, ov%coords), sh%inner_chunks, ov%chunk_start, ov%count)
-            do while (it%next(inner))
-                k = sh%inner_position(inner%coords)
-                if (inner%covers_chunk .or. .not. allocated(parts(k)%b)) then
-                    chunk = sh%inner_fill
-                else
-                    call sh%inner%decode(parts(k)%b, chunk, stat, msg)
-                    if (stat /= ZARR_OK) then
-                        if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ', inner chunk ' // &
-                            coords_text(inner%coords) // ': ' // msg
-                        return
-                    end if
-                end if
-                call zarr_copy_box(buffer, count, ov%sel_start + inner%sel_start, chunk, sh%inner_chunks, &
-                                   inner%chunk_start, inner%count, a%md%dtype%item_size)
-                if (.not. a%write_empty .and. all(chunk == sh%inner_fill)) then
-                    if (allocated(parts(k)%b)) deallocate(parts(k)%b)
-                else
-                    call sh%inner%encode(chunk, parts(k)%b, stat, msg)
-                    if (stat /= ZARR_OK) then
-                        if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
-                        return
-                    end if
-                end if
-            end do
-
-            call sh%assemble(parts, raw, empty, stat, errmsg)
-            if (stat /= ZARR_OK) return
-            if (empty) then
-                call a%store%delete(key, stat, errmsg)
+            call zarr_copy_box(buffer, count, ov%sel_start + inner%sel_start, chunk, sh%inner_chunks, &
+                               inner%chunk_start, inner%count, a%md%dtype%item_size)
+            if (.not. a%write_empty .and. all(chunk == sh%inner_fill)) then
+                if (allocated(view%parts(k)%b)) deallocate(view%parts(k)%b)
             else
-                call a%store%set(key, raw, stat, errmsg)
+                call sh%inner%encode(chunk, view%parts(k)%b, stat, msg)
+                if (stat /= ZARR_OK) call chunk_error(a, key, msg, errmsg)
             end if
         end associate
-    end subroutine write_shard
+    end subroutine write_inner
 
-    !> `[a, b, c]`.
-    function coords_text(v) result(s)
-        integer(int64), intent(in) :: v(:)  !! the values
-        character(len=:), allocatable :: s
-        integer :: k
-        s = '['
-        do k = 1, size(v)
-            if (k > 1) s = s // ', '
-            s = s // itoa(v(k))
-        end do
-        s = s // ']'
-    end function coords_text
+    !> Assemble shard `key` from its inner chunks and store it, or delete it
+    !> if it has none.
+    subroutine store_shard(a, key, view, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array (sharded)
+        character(len=*), intent(in) :: key  !! the shard's key (`chunk_key`)
+        type(shard_view), intent(in) :: view  !! the shard, its inner chunks written
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: raw(:)
+        logical :: empty
+
+        call a%shard%assemble(view%parts, raw, empty, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        if (empty) then
+            call a%store%delete(key, stat, errmsg)
+        else
+            call a%store%set(key, raw, stat, errmsg)
+        end if
+    end subroutine store_shard
 
     !> Common checks of `read_bytes` and `write_bytes`.
     subroutine check_request(a, start, count, nbytes, stat, errmsg)
@@ -1612,8 +1818,8 @@ contains
         call zarr_check_selection(a%md%shape, start, count, stat, errmsg)
         if (stat /= ZARR_OK) return
         if (nbytes /= product(count) * a%md%dtype%item_size) then
-            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'buffer has ' // itoa(nbytes) // &
-                ' bytes, the selection ' // itoa(product(count) * a%md%dtype%item_size))
+            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, 'buffer has ' // zarr_itoa(nbytes) // &
+                ' bytes, the selection ' // zarr_itoa(product(count) * a%md%dtype%item_size))
         end if
     end subroutine check_request
 
@@ -1627,9 +1833,6 @@ contains
         integer(int8), intent(inout) :: buffer(:)  !! the elements read
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        type(zarr_chunk_iterator) :: it
-        type(zarr_chunk_overlap) :: ov
-        integer(int8), allocatable :: chunk(:)
 
         if (self%md%dtype%variable()) then
             call not_bytes(self, stat, errmsg)
@@ -1637,18 +1840,7 @@ contains
         end if
         call check_request(self, start, count, size(buffer, kind=int64), stat, errmsg)
         if (stat /= ZARR_OK) return
-        call it%init(self%md%shape, self%md%chunks, start, count)
-        do while (it%next(ov))
-            if (allocated(self%shard)) then
-                call read_shard(self, ov, count, buffer, stat, errmsg)
-                if (stat /= ZARR_OK) return
-                cycle
-            end if
-            call load_chunk(self, ov%coords, chunk, stat, errmsg)
-            if (stat /= ZARR_OK) return
-            call zarr_copy_box(chunk, self%md%chunks, ov%chunk_start, buffer, count, ov%sel_start, &
-                               ov%count, self%md%dtype%item_size)
-        end do
+        call each_chunk(self, start, count, stat, errmsg, out=buffer)
     end subroutine array_read_bytes
 
     !> Write `buffer` (laid out as for `read_bytes`) to the box (`start`,
@@ -1660,9 +1852,6 @@ contains
         integer(int8), intent(in) :: buffer(:)  !! the elements to write
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        type(zarr_chunk_iterator) :: it
-        type(zarr_chunk_overlap) :: ov
-        integer(int8), allocatable :: chunk(:), fill(:)
 
         if (self%md%dtype%variable()) then
             call not_bytes(self, stat, errmsg)
@@ -1670,29 +1859,145 @@ contains
         end if
         call check_request(self, start, count, size(buffer, kind=int64), stat, errmsg)
         if (stat /= ZARR_OK) return
-        if (allocated(self%shard)) then
-            call it%init(self%md%shape, self%md%chunks, start, count)
-            do while (it%next(ov))
-                call write_shard(self, ov, count, buffer, stat, errmsg)
-                if (stat /= ZARR_OK) return
-            end do
+        call each_chunk(self, start, count, stat, errmsg, in=buffer)
+    end subroutine array_write_bytes
+
+    !> Ready for a loop over `n` chunks.
+    subroutine outcomes_init(self, n)
+        class(chunk_outcomes), intent(out) :: self  !! the outcomes
+        integer(int64), intent(in) :: n  !! number of chunks
+        allocate(self%stats(n), source=ZARR_OK)
+        allocate(self%msgs(n))
+        self%first_bad = n + 1
+    end subroutine outcomes_init
+
+    !> True if chunk `k` is not to be started: one before it failed.
+    logical function outcomes_skip(self, k)
+        class(chunk_outcomes), intent(in) :: self  !! the outcomes
+        integer(int64), intent(in) :: k  !! the chunk
+        integer(int64) :: bad
+        !$omp atomic read
+        bad = self%first_bad
+        outcomes_skip = k > bad
+    end function outcomes_skip
+
+    !> Note the outcome of chunk `k` (in `stats(k)` and `msgs(k)`).
+    subroutine outcomes_record(self, k)
+        class(chunk_outcomes), intent(inout) :: self  !! the outcomes
+        integer(int64), intent(in) :: k  !! the chunk
+        if (self%stats(k) == ZARR_OK) return
+        !$omp atomic update
+        self%first_bad = min(self%first_bad, k)
+    end subroutine outcomes_record
+
+    !> The outcome of the loop: that of the first chunk that failed, if any.
+    subroutine outcomes_report(self, stat, errmsg)
+        class(chunk_outcomes), intent(in) :: self  !! the outcomes
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        stat = ZARR_OK
+        if (self%first_bad > size(self%stats, kind=int64)) return
+        stat = self%stats(self%first_bad)
+        if (present(errmsg) .and. allocated(self%msgs(self%first_bad)%s)) errmsg = self%msgs(self%first_bad)%s
+    end subroutine outcomes_report
+
+    !> Read the box (`start`, `count`) into `out`, or write `in` to it, one
+    !> chunk (or shard) at a time. The chunks are done in parallel (OpenMP)
+    !> when the store allows it (see `zarr_store%concurrent`). After an error,
+    !> the chunks after the failed one in grid order are not started (some
+    !> may already be done in parallel), and the error of the first chunk to
+    !> fail in grid order is the one reported: the same as without threads.
+    subroutine each_chunk(a, start, count, stat, errmsg, out, in)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        integer(int64), intent(in) :: start(:)  !! first element of the selection, 0-based (Zarr order)
+        integer(int64), intent(in) :: count(:)  !! extent of the selection (Zarr order)
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), intent(inout), optional :: out(:)  !! read the selection into this
+        integer(int8), intent(in), optional :: in(:)  !! or write this to it
+        type(zarr_chunk_iterator) :: it
+        type(zarr_chunk_overlap), allocatable :: ovs(:)
+        type(zarr_string), allocatable :: keys(:)
+        type(chunk_outcomes) :: res
+        integer(int8), allocatable :: fill(:)
+        integer(int64) :: k, n
+        logical :: writing
+
+        writing = present(in)
+        call it%init(a%md%shape, a%md%chunks, start, count)
+        call it%all(ovs)
+        n = size(ovs, kind=int64)
+        if (writing .and. .not. allocated(a%shard)) fill = fill_chunk(a)
+        allocate(keys(n))
+        do k = 1, n
+            keys(k)%s = chunk_key(a, ovs(k)%coords)  ! not in parallel: see `chunk_error`
+        end do
+        if (allocated(a%shard)) then
+            if (writing) then
+                call write_shards(a, keys, ovs, count, in, stat, errmsg)
+            else
+                call read_shards(a, keys, ovs, count, out, stat, errmsg)
+            end if
             return
         end if
-        fill = fill_chunk(self)
-        call it%init(self%md%shape, self%md%chunks, start, count)
-        do while (it%next(ov))
-            if (ov%covers_chunk) then
-                chunk = fill
+        call res%init(n)
+
+        !$omp parallel do if (n > 1 .and. a%store%concurrent(writing)) schedule(dynamic) default(shared) private(k)
+        do k = 1, n
+            if (res%skip(k)) cycle
+            if (writing) then
+                call write_chunk(a, keys(k)%s, ovs(k), count, in, fill, res%stats(k), res%msgs(k)%s)
             else
-                call load_chunk(self, ov%coords, chunk, stat, errmsg)
-                if (stat /= ZARR_OK) return
+                call read_chunk(a, keys(k)%s, ovs(k), count, out, res%stats(k), res%msgs(k)%s)
             end if
-            call zarr_copy_box(buffer, count, ov%sel_start, chunk, self%md%chunks, ov%chunk_start, &
-                               ov%count, self%md%dtype%item_size)
-            call store_chunk(self, ov%coords, chunk, fill, stat, errmsg)
-            if (stat /= ZARR_OK) return
+            call res%record(k)
         end do
-    end subroutine array_write_bytes
+        !$omp end parallel do
+        call res%report(stat, errmsg)
+    end subroutine each_chunk
+
+    !> Read the part `ov` of the selection, which lies in one chunk (not sharded).
+    subroutine read_chunk(a, key, ov, count, buffer, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        character(len=*), intent(in) :: key  !! the chunk's key (`chunk_key`)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the chunk and the part of the selection in it
+        integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
+        integer(int8), intent(inout) :: buffer(:)  !! the whole selection
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: chunk(:)
+
+        call load_chunk(a, key, chunk, stat, errmsg)
+        if (stat /= ZARR_OK) return
+        call zarr_copy_box(chunk, a%md%chunks, ov%chunk_start, buffer, count, ov%sel_start, &
+                           ov%count, a%md%dtype%item_size)
+    end subroutine read_chunk
+
+    !> Write the part `ov` of `buffer` (the whole selection), which lies in
+    !> one chunk (not sharded). A chunk only partly covered is read first.
+    subroutine write_chunk(a, key, ov, count, buffer, fill, stat, errmsg)
+        class(zarr_array_core), intent(in) :: a  !! the array
+        character(len=*), intent(in) :: key  !! the chunk's key (`chunk_key`)
+        type(zarr_chunk_overlap), intent(in) :: ov  !! the chunk and the part of the selection in it
+        integer(int64), intent(in) :: count(:)  !! extent of the whole selection (Zarr order)
+        integer(int8), intent(in) :: buffer(:)  !! the whole selection
+        integer(int8), allocatable, intent(in) :: fill(:)  !! a whole chunk of fill values
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int8), allocatable :: chunk(:)
+
+        if (all(ov%count == a%md%chunks)) then
+            allocate(chunk(size(fill)))   ! every element comes from `buffer`
+        else if (ov%covers_chunk) then
+            chunk = fill                  ! at the array's edge: the padding is fill
+        else
+            call load_chunk(a, key, chunk, stat, errmsg)
+            if (stat /= ZARR_OK) return
+        end if
+        call zarr_copy_box(buffer, count, ov%sel_start, chunk, a%md%chunks, ov%chunk_start, &
+                           ov%count, a%md%dtype%item_size)
+        call store_chunk(a, key, chunk, fill, stat, errmsg)
+    end subroutine write_chunk
 
     !> Report that an array of strings or bytes of any length has no fixed
     !> element size, so it cannot be read or written as bytes.
@@ -1735,7 +2040,7 @@ contains
             do k = 1, size(items, kind=int64)
                 call zarr_text_of(self%md%dtype, buf((k - 1) * w + 1:k * w), items(k)%s, stat)
                 if (stat /= ZARR_OK) then
-                    call zarr_fail(stat, errmsg, ZARR_ERR_CORRUPT, 'element ' // itoa(k) // ' of the selection is ' // &
+                    call zarr_fail(stat, errmsg, ZARR_ERR_CORRUPT, 'element ' // zarr_itoa(k) // ' of the selection is ' // &
                         'not valid UTF-32')
                     return
                 end if
@@ -1775,8 +2080,8 @@ contains
         call check_request(self, start, count, product(count) * self%md%dtype%item_size, stat, errmsg)
         if (stat /= ZARR_OK) return
         if (size(items, kind=int64) /= product(count)) then
-            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, itoa(size(items, kind=int64)) // ' strings for ' // &
-                'a selection of ' // itoa(product(count)))
+            call zarr_fail(stat, errmsg, ZARR_ERR_ARGUMENT, zarr_itoa(size(items, kind=int64)) // ' strings for ' // &
+                'a selection of ' // zarr_itoa(product(count)))
             return
         end if
         w = self%md%dtype%item_size
@@ -1785,7 +2090,7 @@ contains
             do k = 1, size(items, kind=int64)
                 call zarr_text_to(self%md%dtype, items(k)%s, buf((k - 1) * w + 1:k * w), stat)
                 if (stat /= ZARR_OK) then
-                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'string ' // itoa(k) // ' does not fit ' // &
+                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'string ' // zarr_itoa(k) // ' does not fit ' // &
                         self%md%dtype%name() // trim(merge(' (or is not UTF-8)', '                  ', &
                         self%md%dtype%kind == ZARR_KIND_UTF32)))
                     return
@@ -1797,7 +2102,7 @@ contains
         if (self%md%dtype%kind == ZARR_KIND_STRING) then
             do k = 1, size(items, kind=int64)
                 if (.not. utf8_ok(items(k)%s)) then
-                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'string ' // itoa(k) // ' is not UTF-8')
+                    call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'string ' // zarr_itoa(k) // ' is not UTF-8')
                     return
                 end if
             end do
@@ -1919,7 +2224,7 @@ contains
             return
         end if
         call a%pipeline%decode_strings(raw, chunk, stat, msg)
-        if (stat /= ZARR_OK .and. present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+        if (stat /= ZARR_OK) call chunk_error(a, key, msg, errmsg)
     end subroutine load_items
 
     !> Encode and store a chunk of strings, or delete it if every element
@@ -1953,7 +2258,7 @@ contains
         end if
         call a%pipeline%encode_strings(chunk, encoded, stat, msg)
         if (stat /= ZARR_OK) then
-            if (present(errmsg)) errmsg = 'chunk ' // a%store%describe(key) // ': ' // msg
+            call chunk_error(a, key, msg, errmsg)
             return
         end if
         call a%store%set(key, encoded, stat, errmsg)
@@ -2014,9 +2319,9 @@ contains
         if (stat /= ZARR_OK) return
         do k = 1, size(items, kind=int64)
             if (len(items(k)%s) > len(xv)) then
-                call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'element ' // itoa(k) // ' of the selection has ' // &
-                    itoa(len(items(k)%s, kind=int64)) // ' bytes, more than character(len=' // &
-                    itoa(len(xv, kind=int64)) // ') holds')
+                call zarr_fail(stat, errmsg, ZARR_ERR_TYPE, 'element ' // zarr_itoa(k) // ' of the selection has ' // &
+                    zarr_itoa(len(items(k)%s, kind=int64)) // ' bytes, more than character(len=' // &
+                    zarr_itoa(len(xv, kind=int64)) // ') holds')
                 return
             end if
             xv(k) = items(k)%s
@@ -2070,8 +2375,8 @@ contains
                                stat, errmsg, start, count, any_size=.true.)
         if (stat /= ZARR_OK) return
         if (n >= 0 .and. n /= product(count0)) &
-            call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, itoa(n) // ' strings for a selection of ' // &
-                itoa(product(count0)))
+            call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, zarr_itoa(n) // ' strings for a selection of ' // &
+                zarr_itoa(product(count0)))
     end subroutine string_selection
 
     !> For the typed layer: check that a Fortran array of category `kind`
@@ -2118,8 +2423,8 @@ contains
         r = size(self%md%shape)
         if (present(start)) then
             if (size(start) /= r) then
-                call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'start has ' // itoa(size(start, kind=int64)) // &
-                    ' values for an array of rank ' // itoa(int(r, int64)))
+                call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'start has ' // zarr_itoa(size(start, kind=int64)) // &
+                    ' values for an array of rank ' // zarr_itoa(int(r, int64)))
                 return
             end if
             start0 = reversed(start) - 1
@@ -2128,8 +2433,8 @@ contains
         end if
         if (present(count)) then
             if (size(count) /= r) then
-                call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'count has ' // itoa(size(count, kind=int64)) // &
-                    ' values for an array of rank ' // itoa(int(r, int64)))
+                call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'count has ' // zarr_itoa(size(count, kind=int64)) // &
+                    ' values for an array of rank ' // zarr_itoa(int(r, int64)))
                 return
             end if
             count0 = reversed(count)
@@ -2144,8 +2449,8 @@ contains
             if (any_size) return
         end if
         if (product(count0) /= product(xshape)) then
-            call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'the Fortran array has ' // itoa(product(xshape)) // &
-                ' elements, the selection ' // itoa(product(count0)))
+            call zarr_fail(stat, errmsg, ZARR_ERR_SELECTION, 'the Fortran array has ' // zarr_itoa(product(xshape)) // &
+                ' elements, the selection ' // zarr_itoa(product(count0)))
         end if
     end subroutine array_typed_selection
 
@@ -2977,14 +3282,5 @@ contains
     end subroutine create_array_path_i32
 
     ! =========================================================================
-
-    !> Decimal digits of an integer.
-    pure function itoa(v) result(s)
-        integer(int64), intent(in) :: v  !! the integer
-        character(len=:), allocatable :: s
-        character(len=20) :: buf
-        write(buf, '(i0)') v
-        s = trim(buf)
-    end function itoa
 
 end module zarr_nodes

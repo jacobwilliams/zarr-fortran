@@ -6,15 +6,16 @@ module zarr_codec_gzip
     use zarr_kinds
     use zarr_meta, only: zarr_codec_spec
     use zarr_codec_base
-    use zip_errors, only: zip_error, ZIP_ERR_CRC, ZIP_ERR_ARGUMENT
-    use zip_stream, only: memory_source, memory_sink
+    use zarr_zip_io
+    use zip_errors, only: zip_error
+    use zip_stream, only: memory_sink
     use zip_deflate, only: deflate
     use zip_inflate, only: inflate
     use zip_crc32, only: crc32_update
     implicit none
     private
 
-    public :: zarr_deflate, zarr_inflate, zarr_zlib_compress, zarr_zlib_decompress, zarr_zip_status
+    public :: zarr_deflate, zarr_inflate, zarr_zlib_compress, zarr_zlib_decompress
 
     !> gzip: a gzip member (header, DEFLATE stream, CRC-32 and size).
     type, extends(zarr_codec), public :: zarr_gzip_codec
@@ -44,52 +45,47 @@ contains
     ! DEFLATE and zlib streams
     ! -------------------------------------------------------------------------
 
-    !> The status for a zip-fortran error: a checksum, an argument, or corrupt data.
-    integer function zarr_zip_status(err)
-        type(zip_error), intent(in) :: err  !! the error
-        select case (err%code)
-        case (ZIP_ERR_CRC);      zarr_zip_status = ZARR_ERR_CHECKSUM
-        case (ZIP_ERR_ARGUMENT); zarr_zip_status = ZARR_ERR_ARGUMENT
-        case default;            zarr_zip_status = ZARR_ERR_CORRUPT
-        end select
-    end function zarr_zip_status
-
     !> A raw DEFLATE stream of `input`.
     subroutine zarr_deflate(input, level, output, stat, errmsg)
-        integer(int8), intent(in) :: input(:)  !! the data
+        integer(int8), intent(in), target :: input(:)  !! the data
         integer, intent(in) :: level  !! 0 (stored) .. 9 (smallest)
         integer(int8), allocatable, intent(out) :: output(:)  !! the stream
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        type(memory_source) :: src
+        type(zarr_array_source) :: src
         type(memory_sink) :: sink
         type(zip_error) :: err
-        src%data = input
+        src%data => input
+        call zarr_make_room(sink, size(input, kind=int64) + size(input, kind=int64) / 1000 + 64, .false.)
         call deflate(src, sink, level, err)
         if (.not. err%ok()) then
             call zarr_fail(stat, errmsg, zarr_zip_status(err), err%message)
             return
         end if
-        output = sink%bytes()
+        call zarr_take_output(sink, output)
         stat = ZARR_OK
     end subroutine zarr_deflate
 
     !> Decompress a raw DEFLATE stream.
-    subroutine zarr_inflate(input, output, stat, errmsg)
-        integer(int8), intent(in) :: input(:)  !! the stream
+    subroutine zarr_inflate(input, output, stat, errmsg, expected)
+        integer(int8), intent(in), target :: input(:)  !! the stream
         integer(int8), allocatable, intent(out) :: output(:)  !! the data
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        type(memory_source) :: src
+        integer(int64), intent(in), optional :: expected  !! size of the data, if known (ignored if negative)
+        type(zarr_array_source) :: src
         type(memory_sink) :: sink
         type(zip_error) :: err
-        src%data = input
+        src%data => input
+        if (present(expected)) then
+            if (expected >= 0) call zarr_make_room(sink, expected, .true.)
+        end if
         call inflate(src, sink, err)
         if (.not. err%ok()) then
             call zarr_fail(stat, errmsg, zarr_zip_status(err), err%message)
             return
         end if
-        output = sink%bytes()
+        call zarr_take_output(sink, output)
         stat = ZARR_OK
     end subroutine zarr_inflate
 
@@ -141,11 +137,12 @@ contains
     end subroutine zarr_zlib_compress
 
     !> Decompress a zlib stream, checking its header and Adler-32.
-    subroutine zarr_zlib_decompress(input, output, stat, errmsg)
+    subroutine zarr_zlib_decompress(input, output, stat, errmsg, expected)
         integer(int8), intent(in) :: input(:)  !! the stream
         integer(int8), allocatable, intent(out) :: output(:)  !! the data
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        integer(int64), intent(in), optional :: expected  !! size of the data, if known (ignored if negative)
         integer :: n, cmf, flg
         n = size(input)
         if (n < 6) then
@@ -162,7 +159,7 @@ contains
             call zarr_fail(stat, errmsg, ZARR_ERR_UNSUPPORTED, 'zlib stream with a preset dictionary')
             return
         end if
-        call zarr_inflate(input(3:n - 4), output, stat, errmsg)
+        call zarr_inflate(input(3:n - 4), output, stat, errmsg, expected)
         if (stat /= ZARR_OK) return
         if (adler32(output) /= zarr_get_be(input, n - 3, 4)) &
             call zarr_fail(stat, errmsg, ZARR_ERR_CHECKSUM, 'zlib stream: Adler-32 mismatch')
@@ -250,7 +247,7 @@ contains
             call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_CORRUPT, 'gzip header runs past the data')
             return
         end if
-        call zarr_inflate(input(p:n - 8), output, stat, errmsg)
+        call zarr_inflate(input(p:n - 8), output, stat, errmsg, self%max_decoded)
         if (stat /= ZARR_OK) return
         if (crc32_update(0_int64, output) /= zarr_get_le(input, n - 7, 4)) then
             call zarr_codec_fail(self%name, stat, errmsg, ZARR_ERR_CHECKSUM, 'CRC-32 mismatch')
@@ -319,7 +316,7 @@ contains
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         character(len=:), allocatable :: msg
         integer :: code
-        call zarr_zlib_decompress(input, output, code, msg)
+        call zarr_zlib_decompress(input, output, code, msg, self%max_decoded)
         stat = code
         if (code /= ZARR_OK) call zarr_codec_fail(self%name, stat, errmsg, code, msg)
     end subroutine zlib_decode

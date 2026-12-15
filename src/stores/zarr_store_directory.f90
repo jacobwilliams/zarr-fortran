@@ -7,7 +7,7 @@ module zarr_store_directory
     use zarr_kinds
     use zarr_store_base
     use zarr_os
-    use zip_os, only: zip_make_dirs, zip_replace_file, zip_delete_file
+    use zip_os, only: zip_replace_file, zip_delete_file
     implicit none
     private
 
@@ -24,6 +24,7 @@ module zarr_store_directory
         procedure :: delete_prefix => dir_delete_prefix
         procedure :: describe => dir_describe
         procedure :: file_path => dir_file_path
+        procedure :: concurrent => dir_concurrent
     end type zarr_directory_store
 
     !> `zarr_directory_store(root)`: a store in directory `root`, which is
@@ -50,11 +51,19 @@ contains
         store%root = root(1:n)
     end function new_directory_store
 
+    !> `root` and `key` are joined with a `/`.
+    pure logical function needs_slash(root, key)
+        character(len=*), intent(in) :: root  !! the store's directory
+        character(len=*), intent(in) :: key  !! key, relative to it
+        needs_slash = len(root) > 0 .and. len(key) > 0 .and. root /= '/'
+    end function needs_slash
+
     !> File name of `key`.
     pure function dir_file_path(self, key) result(path)
         class(zarr_directory_store), intent(in) :: self  !! the store
         character(len=*), intent(in) :: key  !! key, relative to the top of the store
-        character(len=:), allocatable :: path
+        ! A length known before the call, as chunks are read in parallel (see `zarr_itoa`)
+        character(len=len(self%root) + len(key) + merge(1, 0, needs_slash(self%root, key))) :: path
         if (len(self%root) == 0) then
             path = key
         else if (len(key) == 0) then
@@ -139,8 +148,17 @@ contains
         ios = 0
         if (last > first) read(unit, pos=first + 1, iostat=ios) value
         close(unit)
-        if (ios /= 0) call zarr_fail(stat, errmsg, ZARR_ERR_IO, 'cannot read ' // self%describe(key))
+        if (ios /= 0) call zarr_fail(stat, errmsg, ZARR_ERR_IO, 'cannot read "' // self%file_path(key) // '"')
     end subroutine dir_get_range
+
+    !> Every key is its own file, and partial files are named after their
+    !> key, so any number of threads may read and write different keys.
+    pure logical function dir_concurrent(self, writing)
+        class(zarr_directory_store), intent(in) :: self  !! the store
+        logical, intent(in) :: writing  !! the calls include `set` and `delete`
+        dir_concurrent = .true.
+        if (allocated(self%root) .or. writing) continue
+    end function dir_concurrent
 
     !> Write a key's file, creating directories as needed. A directory of
     !> the same name is left alone: that is an error.
@@ -162,9 +180,14 @@ contains
         open(newunit=unit, file=tmp, access='stream', form='unformatted', action='write', &
              status='replace', iostat=ios)
         if (ios /= 0) then
-            ! Most likely the directory is missing: make it, then try again.
+            ! Most likely the directory is missing: make it, then try again. One
+            ! thread at a time: if two make the same directory, the loser's
+            ! check that it exists (zip-fortran's) writes a probe file in it,
+            ! which two threads cannot both open.
             slash = max(index(path, '/', back=.true.), index(path, '\', back=.true.))
-            if (slash > 1) call zip_make_dirs(path(1:slash - 1), ios)
+            !$omp critical (zarr_make_dirs)
+            if (slash > 1) call zarr_make_dirs(path(1:slash - 1), ios)
+            !$omp end critical (zarr_make_dirs)
             open(newunit=unit, file=tmp, access='stream', form='unformatted', action='write', &
                  status='replace', iostat=ios)
             if (ios /= 0) then
@@ -198,7 +221,7 @@ contains
         stat = ZARR_OK
         if (.not. self%exists(key)) return
         call zip_delete_file(self%file_path(key), ios)
-        if (ios /= 0) call zarr_fail(stat, errmsg, ZARR_ERR_IO, 'cannot delete ' // self%describe(key))
+        if (ios /= 0) call zarr_fail(stat, errmsg, ZARR_ERR_IO, 'cannot delete "' // self%file_path(key) // '"')
     end subroutine dir_delete
 
     !> True if the key's file exists (and is not a directory).

@@ -85,6 +85,10 @@ module zarr_codec_base
         procedure(code_i), deferred :: decode
         !> The codec as it is written in the metadata of `zarr_format`.
         procedure(to_spec_i), deferred :: to_spec
+        !> True if encoding and decoding return the data unchanged (as `bytes`
+        !> does in the host's byte order), so that the pipeline can skip the
+        !> codec and its copy.
+        procedure :: passthrough => codec_passthrough
     end type zarr_codec
 
     abstract interface
@@ -125,14 +129,12 @@ module zarr_codec_base
 
 contains
 
-    !> Decimal digits of an integer.
-    pure function zarr_itoa(v) result(s)
-        integer(int64), intent(in) :: v  !! the integer
-        character(len=:), allocatable :: s
-        character(len=20) :: buf
-        write(buf, '(i0)') v
-        s = trim(buf)
-    end function zarr_itoa
+    !> A codec changes the data, unless it says otherwise.
+    pure logical function codec_passthrough(self)
+        class(zarr_codec), intent(in) :: self  !! the codec
+        codec_passthrough = .false.
+        if (same_type_as(self, self)) continue
+    end function codec_passthrough
 
     !> Does nothing; marks arguments a codec does not need (the deferred
     !> interfaces give every codec the same ones).

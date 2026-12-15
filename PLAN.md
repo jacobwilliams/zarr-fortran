@@ -70,6 +70,25 @@ A pure modern Fortran (2018) implementation of [Zarr](https://zarr.dev), the chu
     - Line coverage of `src/` is 97.3%, functions 100%.
     - `codecov.yml` makes Codecov count lines that ran as covered. Otherwise gfortran's hidden branches, most of which can never be taken, leave nearly every line "partial", and Codecov showed 53%.
   - **Deferred:** zarr_implementations.
+- **Phase 6: in progress (2026-12-14).**
+  - **Benchmarks:** `pixi run -e py bench` against zarr-python, at one thread and at each library's defaults; results in [doc/performance.md](doc/performance.md).
+  - **OpenMP** (fpm's `openmp` metapackage, on by default; `OMP_NUM_THREADS=1` turns it off):
+    - A read or write that touches several chunks decodes or encodes them in parallel.
+    - In sharded arrays, shards are opened and stored in parallel, and their inner chunks run as one flat list, so a box across two shards still uses every thread.
+    - Chunk keys are built before the parallel loop. Messages that name a chunk or data type are built in a critical section.
+    - The error reported is the one a serial loop would hit: each chunk records its result, and chunks after the first failure are skipped.
+    - Stores say whether several threads may call them (`concurrent`): directory stores yes, memory stores only for reading, ZIP and custom stores no.
+    - Directories are made by `zarr_make_dirs`, one at a time (see [Risks](#risks-and-mitigations)).
+  - **Fewer copies:**
+    - Codecs that pass data through unchanged (`bytes` when no swap is needed) are skipped.
+    - gzip, zlib and zstd read from the input in place and hand back their output buffer when it is exactly full; decoders size their output from the expected chunk size.
+    - Blosc compresses each block straight from the shuffled buffer.
+    - LZ4 and BloscLZ take `contiguous` input, so gfortran no longer packs each 4-byte read into a new temporary, and copy matches without overlapping-section temporaries.
+    - A chunk the write covers fully is not filled first.
+  - **Results** (Fortran's speed ÷ zarr-python's at the defaults, 10 cores): uncompressed 1.96 (write) and 2.92 (read); gzip 1.56 and 1.53; blosc-lz4 1.57 and 2.14; blosc-zstd 0.83 and 1.87; zstd 0.87 and 1.24. What is slower is zstd compression (and zstd decoding at one thread), most of which is spent in zip-fortran's Huffman coding.
+  - **Fix found by the new tests:** a sharded array whose filters change the data type (for example `fixedscaleoffset` to `uint8`) failed to be created ("type float64 does not match the chunks (uint8)").
+  - **Numbers:** 13,258 Fortran checks pass in checked and release builds. Line coverage of `src/` is 97.3%, functions 100%; `coverage-test` counts with `-fprofile-update=atomic`, as the counters are updated from several threads.
+  - **Still to do:** documentation, the fpm registry, a chunk cache.
 
 ## Goals
 
@@ -406,8 +425,8 @@ As built:
 
 ### Phase 6: Performance and release
 
-- Decode straight into the user's array when a chunk lies entirely inside the selection and needs no transposition; reuse chunk buffers instead of allocating per chunk; an optional cache of decoded chunks for repeated hyperslab reads.
-- Optional OpenMP parallelism over chunks for reading and writing (fpm `openmp` metapackage), off by default.
+- Decode straight into the user's array when a chunk lies entirely inside the selection and needs no transposition; reuse chunk buffers instead of allocating per chunk; an optional cache of decoded chunks for repeated hyperslab reads. **Partly done:** fewer copies in the pipeline and codecs (see Status); no cache yet.
+- OpenMP parallelism over chunks for reading and writing (fpm `openmp` metapackage). **Done**, on by default (`OMP_NUM_THREADS` sets the threads).
 - Benchmarks against zarr-python (and tensorstore if available) for read and write with each common codec: `pixi run -e py bench`, results in `doc/performance.md`. **Done** for zarr-python (`scripts/bench.py` and `bench/bench.f90`); tensorstore not yet.
 - Documentation: user guide, FORD API reference (published to GitHub Pages), runnable examples (run in CI), logo.
 - Coverage on Codecov; publish to the fpm registry.
@@ -449,6 +468,8 @@ GitHub Actions with `prefix-dev/setup-pixi` (`locked: true`), as in protobuf-for
 | Blosc and LZ4 formats are specified mostly by their C implementations | Decoders that miss rare cases (split blocks, memcpy'd frames, bit shuffle with odd sizes) | **Done in Phase 3:** written from the c-blosc 1.x sources (block sizes, split rules, the BloscLZ stream ending in literals, bit shuffle only on multiples of 8 elements), with fixtures for each case from numcodecs and fuzz tests. Snappy is not supported. Blosc2 frames (zarr-python does not write them) are rejected by version. |
 | Specs and zarr-python defaults move (v3 extensions, consolidated metadata not in the spec yet, string types) | Stores written by newer zarr-python fail to open | zarr-python is pinned in `pixi.lock`; upgrades go through a dedicated PR that regenerates fixtures; unknown `must_understand` extensions fail with a clear `ZARR_ERR_UNSUPPORTED`. Consolidated metadata is written exactly as zarr-python 3.4.2 writes it (checked in `test_consolidated`). |
 | Compiler support for assumed-rank type-bound generics across gfortran and ifx | Typed API does not compile on one compiler | Works on gfortran 16 (`c_loc` of an assumed-rank `contiguous, target` dummy, then `c_f_pointer` to bytes). ifx is untested until CI runs; the fallback is generated rank-specific procedures. |
+| gfortran (14, 15 and 16.2) keeps the length of a `character(len=:), allocatable` function result in a `static` variable of the caller | Calls from several threads race: chunk keys came out cut short ("0." for "0.0"), so parallel reads gave fill values, and the heap could be overrun | Text helpers used in parallel code have explicit-length results (`zarr_itoa`, `zarr_int_list`, the directory store's file path) or are subroutines; keys are built before the parallel loop; messages that call `describe` or `name` are built in `!$omp critical (zarr_text)`. To audit, build with `--flag -fdump-tree-original` and look for `static integer(kind=8) ...len` in procedures reached from a parallel loop. |
+| zip-fortran's `zip_dir_exists` checks a directory by creating a probe file in it | `zip_make_dirs` fails for absolute paths under a read-only directory (`/Users`, `/home`), and when two threads probe the same directory | `zarr_make_dirs` (in `zarr_os`) skips directories that exist (`opendir`) and makes the rest with `zip_make_dir`, inside `!$omp critical (zarr_make_dirs)`. Proposed for zip-fortran: test for a directory without writing to it. |
 | Many small fixture files in git; Windows line-ending conversion | Large repo, corrupted fixtures on Windows | Keep fixtures tiny (a few KB each); `test/data/** binary` in `.gitattributes`. |
 
 ## Milestones
