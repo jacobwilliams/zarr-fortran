@@ -142,7 +142,8 @@ contains
         if (ios /= 0) call zarr_fail(stat, errmsg, ZARR_ERR_IO, 'cannot read ' // self%describe(key))
     end subroutine dir_get_range
 
-    !> Write a key's file, creating directories as needed.
+    !> Write a key's file, creating directories as needed. A directory of
+    !> the same name is left alone: that is an error.
     subroutine dir_set(self, key, value, stat, errmsg)
         class(zarr_directory_store), intent(in) :: self  !! the store
         character(len=*), intent(in) :: key  !! key, relative to the top of the store
@@ -153,6 +154,10 @@ contains
         integer :: unit, ios, slash
 
         path = self%file_path(key)
+        if (zarr_is_directory(path)) then
+            call zarr_fail(stat, errmsg, ZARR_ERR_IO, 'cannot write "' // path // '": it is a directory')
+            return
+        end if
         tmp = path // PARTIAL_SUFFIX
         open(newunit=unit, file=tmp, access='stream', form='unformatted', action='write', &
              status='replace', iostat=ios)

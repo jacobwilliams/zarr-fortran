@@ -89,7 +89,7 @@ contains
         type(zarr_codec_spec), intent(out) :: spec  !! the entry
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        call zarr_ignore(errmsg)
+        call zarr_ignore(present(errmsg))
         spec%name = self%name
         if (zarr_format == 3) spec%configuration = '{}'
         stat = ZARR_OK

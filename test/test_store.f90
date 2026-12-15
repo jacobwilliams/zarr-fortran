@@ -373,6 +373,10 @@ contains
         call s%delete('x', stat)
         call assert_equal(stat, ZARR_OK, 'directory: deleting a directory key does nothing')
         call check(zarr_is_directory(scratch // '/files/x'), 'directory: ... and leaves it')
+        call s%set('x', bytes(2), stat)
+        call assert_equal(stat, ZARR_ERR_IO, 'directory: a key cannot replace a directory')
+        call check(.not. file_exists(scratch // '/files/x.partial'), 'directory: ... and leaves no partial file')
+        call check(file_exists(scratch // '/files/x/y'), 'directory: ... or harm what it holds')
 
         ! A store whose directory cannot be created: its root is a file.
         s = zarr_directory_store('fpm.toml')

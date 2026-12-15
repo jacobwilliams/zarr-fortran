@@ -406,7 +406,7 @@ contains
                 return
             end if
         end if
-        write(buf, '(es24.17e3)') x
+        write(buf, '(es25.16e3)') x
         s = trim(adjustl(buf))
     end function number_json
 

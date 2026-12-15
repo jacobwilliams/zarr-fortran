@@ -48,7 +48,7 @@ A pure modern Fortran (2018) implementation of [Zarr](https://zarr.dev), the chu
     - gzip inner chunks inside shards carry a timestamp too. The fixture script finds them through the shard index and zeroes it; the index and its checksum do not change.
     - zarr-python requires `"must_understand": false` on `consolidated_metadata`, and its entries for subgroups carry an empty block of their own.
   - **Numbers:** 10,856 Fortran checks pass in debug, checked and release builds. Line coverage of `src/` is 96.7%, functions 99.7%.
-- **Phase 5: in progress (2026-12-14).** Done:
+- **Phase 5: done locally (2026-12-14).**
   - **Data types:**
     - `string` and `variable_length_bytes`: v3 `vlen-utf8`/`vlen-bytes`, and v2 `|O` with those codecs as its first filter. Their chunks are arrays of `zarr_string`, handled by their own path in the engine.
     - `U<n>`, `S<n>` and `V<n>`/`r<N>`, read and written as text or bytes.
@@ -58,8 +58,18 @@ A pure modern Fortran (2018) implementation of [Zarr](https://zarr.dev), the chu
   - **numcodecs:** `delta` (now in v3 too), `fixedscaleoffset`, `quantize`, `bitround`, `astype`, `packbits`, `shuffle`, `crc32`, `adler32` and `fletcher32`, in v2 and as `numcodecs.*` in v3.
   - **Fixtures:** 225 nodes. Where values do not follow the formula, the index gives what zarr-python reads back.
   - **Interop:** `example/interop_write` adds a `types` and a `filters` group. In `pixi run -e py interop`, zarr-python reads them, and the filter arrays' chunks equal those zarr-python writes from the same data, byte for byte; 561 checks pass.
-  - **Numbers:** 12,833 Fortran checks pass in debug, checked and release builds.
-  - **Left:** zarr_implementations.
+  - **Tests:**
+    - `test_filters` covers each codec on its own: the bytes numcodecs writes, configuration errors, damaged `vlen-*` frames, and arrays made with the spec functions.
+    - `test_errors` covers failure paths through a store that fails on purpose, plus the `int32` and path forms of the creation procedures.
+  - **Fixes found by the new tests:**
+    - `zarr_fixedscaleoffset` wrote a negative non-integer offset as `*`.
+    - `vlen-*` crashed giving its metadata entry when no `errmsg` was passed.
+    - The directory store let a key replace a directory of the same name.
+  - **Numbers:**
+    - 13,244 Fortran checks pass in debug, checked and release builds.
+    - Line coverage of `src/` is 97.3%, functions 100%.
+    - `codecov.yml` makes Codecov count lines that ran as covered. Otherwise gfortran's hidden branches, most of which can never be taken, leave nearly every line "partial", and Codecov showed 53%.
+  - **Deferred:** zarr_implementations.
 
 ## Goals
 
@@ -392,7 +402,7 @@ As built:
 - Strings and bytes of any length cannot be sharded or take array→array codecs; there is no fixed size to give either.
 - json-fortran keeps `\uXXXX` escapes as they are in the strings it stores, so this library decodes them wherever text leaves JSON (attribute names and values, fill values, dimension names).
 - A v2 array without a fill value reads missing chunks as zeros, or as NaT for datetimes. Chunks that equal that value are not stored, as zarr-python does.
-- Not done: zarr_implementations, and zarr-python writing random configurations.
+- Not done: zarr_implementations (deferred), and zarr-python writing random configurations.
 
 ### Phase 6: Performance and release
 

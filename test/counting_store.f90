@@ -1,6 +1,8 @@
 !> A store for tests that passes everything to another store and counts the
-!> reads: whole values, ranges, and the bytes they return. The counts are
-!> module variables, shared by every copy of the store.
+!> reads: whole values, ranges, and the bytes they return. It can also fail
+!> on purpose: reads and writes of keys that contain `fail_on` give
+!> `ZARR_ERR_IO`. The counts and `fail_on` are module variables, shared by
+!> every copy of the store.
 module counting_store
     use zarr
     implicit none
@@ -10,6 +12,7 @@ module counting_store
     integer, public :: n_ranges = 0          !! calls of `get_range`
     integer(int64), public :: bytes_read = 0 !! bytes returned by both
     integer, public :: n_sets = 0            !! calls of `set`
+    character(len=:), allocatable, public :: fail_on  !! `get`, `get_range` and `set` of keys containing this fail (unset: none)
 
     public :: reset_counts
 
@@ -37,6 +40,20 @@ contains
         n_sets = 0
     end subroutine reset_counts
 
+    !> True (and `stat` set to `ZARR_ERR_IO`) if `key` is to fail.
+    logical function failing(key, stat, errmsg)
+        character(len=*), intent(in) :: key  !! key, relative to the top of the store
+        integer, intent(out) :: stat  !! `ZARR_ERR_IO` if failing, else `ZARR_OK`
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! set to a message if failing
+        stat = ZARR_OK
+        failing = .false.
+        if (.not. allocated(fail_on)) return
+        failing = index(key, fail_on) > 0
+        if (.not. failing) return
+        stat = ZARR_ERR_IO
+        if (present(errmsg)) errmsg = 'failure on purpose: "' // key // '"'
+    end function failing
+
     !> Value of a key, counted.
     subroutine c_get(self, key, value, stat, errmsg)
         class(zarr_counting_store), intent(in) :: self  !! the store
@@ -44,8 +61,9 @@ contains
         integer(int8), allocatable, intent(out) :: value(:)  !! the value
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        call self%inner%get(key, value, stat, errmsg)
         n_gets = n_gets + 1
+        if (failing(key, stat, errmsg)) return
+        call self%inner%get(key, value, stat, errmsg)
         if (stat == ZARR_OK) bytes_read = bytes_read + size(value, kind=int64)
     end subroutine c_get
 
@@ -58,8 +76,9 @@ contains
         integer(int8), allocatable, intent(out) :: value(:)  !! the bytes read
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        call self%inner%get_range(key, offset, length, value, stat, errmsg)
         n_ranges = n_ranges + 1
+        if (failing(key, stat, errmsg)) return
+        call self%inner%get_range(key, offset, length, value, stat, errmsg)
         if (stat == ZARR_OK) bytes_read = bytes_read + size(value, kind=int64)
     end subroutine c_get_range
 
@@ -70,8 +89,9 @@ contains
         integer(int8), intent(in) :: value(:)  !! value to store
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        call self%inner%set(key, value, stat, errmsg)
         n_sets = n_sets + 1
+        if (failing(key, stat, errmsg)) return
+        call self%inner%set(key, value, stat, errmsg)
     end subroutine c_set
 
     !> Delete a key.
