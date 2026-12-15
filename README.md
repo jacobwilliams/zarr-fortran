@@ -101,11 +101,11 @@ pixi run -e coverage coverage  # line coverage of src/ (build/coverage.xml)
 
 Each compiler environment sets `FPM_FC`. fpm keeps builds for different compilers and flags apart by itself (`build/<compiler>_<hash>`).
 
-With Intel ifx, compile with `-fp-model=precise -assume minus0`. Without them, ifx's defaults change results that must match zarr-python bit for bit:
-- `-fp-model fast` alters floating-point arithmetic.
-- Without `minus0`, a `-0.0` fill value is written as `0.0`.
+With ifx's default flags, a few results can differ slightly from zarr-python's:
+- `-fp-model fast` can change values decoded by `fixedscaleoffset` in the last bit.
+- Without `-assume minus0`, a `-0.0` fill value is written as `0.0`.
 
-The `ifx` environment sets both through `FPM_FFLAGS`.
+The tests compare these exactly, so the `ifx` environment sets `FPM_FFLAGS="-fp-model=precise -assume minus0"`.
 
 ## Layout
 

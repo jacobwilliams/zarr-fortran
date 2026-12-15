@@ -42,11 +42,11 @@ FPM_FC = "ifx"
 # ifx doesn't add a run path to the environment's Intel runtime (libimf.so etc.),
 # so executables couldn't find it when run.
 FPM_LDFLAGS = "-Wl,-rpath,$CONDA_PREFIX/lib"
-# ifx's defaults change results that must match zarr-python bit for bit:
-# -fp-model fast rewrites x/s as x*(1/s), and without -assume minus0 a
-# formatted -0.0 (a fill value in JSON) is written as 0.0. fpm's release
-# profile has -fp-model precise already, its debug profile does not; fpm
-# adds these flags to either, and compiles the dependencies with them too.
+# The tests compare results with zarr-python's bit for bit, and ifx's
+# defaults change a few in the last bit: -fp-model fast rewrites x/s as
+# x*(1/s) (fixedscaleoffset decoding), and without -assume minus0 a -0.0
+# fill value is written as 0.0. fpm's release profile has -fp-model precise
+# already, its debug profile does not; fpm adds these flags to either.
 FPM_FFLAGS = "-fp-model=precise -assume minus0"
 
 # ---- tooling --------------------------------------------------------------
