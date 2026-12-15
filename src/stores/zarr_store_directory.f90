@@ -7,7 +7,7 @@ module zarr_store_directory
     use zarr_kinds
     use zarr_store_base
     use zarr_os
-    use zip_os, only: zip_replace_file, zip_delete_file
+    use zip_os, only: zip_replace_file, zip_delete_file, zip_make_dirs
     implicit none
     private
 
@@ -180,14 +180,12 @@ contains
         open(newunit=unit, file=tmp, access='stream', form='unformatted', action='write', &
              status='replace', iostat=ios)
         if (ios /= 0) then
-            ! Most likely the directory is missing: make it, then try again. One
-            ! thread at a time: if two make the same directory, the loser's
-            ! check that it exists (zip-fortran's) writes a probe file in it,
-            ! which two threads cannot both open.
+            ! Most likely the directory is missing: make it, then try again.
+            ! zip_make_dirs reports no failure (an existing directory cannot
+            ! be told from one that could not be made); opening tells. Several
+            ! threads may make the same directories at once.
             slash = max(index(path, '/', back=.true.), index(path, '\', back=.true.))
-            !$omp critical (zarr_make_dirs)
-            if (slash > 1) call zarr_make_dirs(path(1:slash - 1), ios)
-            !$omp end critical (zarr_make_dirs)
+            if (slash > 1) call zip_make_dirs(path(1:slash - 1), ios)
             open(newunit=unit, file=tmp, access='stream', form='unformatted', action='write', &
                  status='replace', iostat=ios)
             if (ios /= 0) then

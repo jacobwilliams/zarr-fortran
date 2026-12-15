@@ -22,12 +22,12 @@ MiB per second of uncompressed data (higher is faster). "Stored" is the size of 
 
 | Codecs | Stored: Fortran | Python | 1 thread: Fortran | Python | × | Defaults: Fortran | Python | × |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| no compression | 100.0% | 100.0% | 3,170 | 1,681 | 1.89 | 7,012 | 3,584 | 1.96 |
-| zstd level 0 (the default) | 89.0% | 90.7% | 330 | 595 | 0.55 | 1,646 | 1,893 | 0.87 |
-| gzip level 5 | 89.0% | 89.2% | 68 | 43 | 1.58 | 384 | 246 | 1.56 |
-| blosc lz4, level 5, shuffle | 74.3% | 73.9% | 738 | 760 | 0.97 | 3,436 | 2,186 | 1.57 |
-| blosc zstd, level 5, bitshuffle | 67.4% | 67.5% | 157 | 220 | 0.71 | 741 | 896 | 0.83 |
-| zstd level 0 inside 8 MiB shards | 89.0% | 90.7% | 336 | 585 | 0.57 | 1,360 | 1,890 | 0.72 |
+| no compression | 100.0% | 100.0% | 3,857 | 1,840 | 2.10 | 8,002 | 3,864 | 2.07 |
+| zstd level 0 (the default) | 89.0% | 90.7% | 433 | 614 | 0.71 | 2,226 | 2,095 | 1.06 |
+| gzip level 5 | 89.0% | 89.2% | 71 | 44 | 1.60 | 413 | 260 | 1.59 |
+| blosc lz4, level 5, shuffle | 74.3% | 73.9% | 767 | 797 | 0.96 | 3,606 | 2,368 | 1.52 |
+| blosc zstd, level 5, bitshuffle | 67.4% | 67.5% | 172 | 239 | 0.72 | 856 | 1,038 | 0.82 |
+| zstd level 0 inside 8 MiB shards | 89.0% | 90.7% | 430 | 625 | 0.69 | 2,065 | 2,079 | 0.99 |
 
 ## Reading the whole array
 
@@ -35,12 +35,12 @@ MiB per second (higher is faster).
 
 | Codecs | 1 thread: Fortran | Python | × | Defaults: Fortran | Python | × |
 |---|--:|--:|--:|--:|--:|--:|
-| no compression | 5,839 | 2,727 | 2.14 | 12,935 | 4,433 | 2.92 |
-| zstd level 0 (the default) | 775 | 911 | 0.85 | 3,647 | 2,952 | 1.24 |
-| gzip level 5 | 270 | 262 | 1.03 | 1,571 | 1,029 | 1.53 |
-| blosc lz4, level 5, shuffle | 1,492 | 1,095 | 1.36 | 6,883 | 3,224 | 2.14 |
-| blosc zstd, level 5, bitshuffle | 1,065 | 922 | 1.16 | 4,859 | 2,603 | 1.87 |
-| zstd level 0 inside 8 MiB shards | 740 | 837 | 0.88 | 3,194 | 2,492 | 1.28 |
+| no compression | 6,619 | 2,915 | 2.27 | 14,223 | 4,975 | 2.86 |
+| zstd level 0 (the default) | 994 | 958 | 1.04 | 4,733 | 3,239 | 1.46 |
+| gzip level 5 | 273 | 271 | 1.01 | 1,632 | 1,108 | 1.47 |
+| blosc lz4, level 5, shuffle | 1,545 | 1,200 | 1.29 | 7,361 | 3,309 | 2.22 |
+| blosc zstd, level 5, bitshuffle | 1,198 | 976 | 1.23 | 5,805 | 3,215 | 1.81 |
+| zstd level 0 inside 8 MiB shards | 921 | 905 | 1.02 | 4,202 | 2,625 | 1.60 |
 
 ## Reading a box across chunks
 
@@ -48,9 +48,9 @@ An 8 × 100 × 100 box that touches 8 chunks, in milliseconds (lower is faster).
 
 | Codecs | 1 thread: Fortran | Python | × | Defaults: Fortran | Python | × |
 |---|--:|--:|--:|--:|--:|--:|
-| no compression | 0.41 | 1.69 | 4.09 | 0.33 | 0.88 | 2.70 |
-| zstd level 0 (the default) | 8.98 | 7.50 | 0.83 | 2.41 | 2.03 | 0.84 |
-| gzip level 5 | 28.80 | 28.78 | 1.00 | 5.78 | 6.68 | 1.16 |
-| blosc lz4, level 5, shuffle | 4.17 | 5.80 | 1.39 | 1.10 | 1.93 | 1.75 |
-| blosc zstd, level 5, bitshuffle | 6.60 | 7.46 | 1.13 | 1.81 | 2.27 | 1.25 |
-| zstd level 0 inside 8 MiB shards | 9.14 | 8.08 | 0.88 | 2.45 | 2.42 | 0.99 |
+| no compression | 0.41 | 1.64 | 4.00 | 0.30 | 0.88 | 2.91 |
+| zstd level 0 (the default) | 6.95 | 7.25 | 1.04 | 1.69 | 2.00 | 1.18 |
+| gzip level 5 | 27.81 | 27.98 | 1.01 | 6.08 | 6.37 | 1.05 |
+| blosc lz4, level 5, shuffle | 4.08 | 5.63 | 1.38 | 1.07 | 1.90 | 1.77 |
+| blosc zstd, level 5, bitshuffle | 5.62 | 7.07 | 1.26 | 1.55 | 2.19 | 1.42 |
+| zstd level 0 inside 8 MiB shards | 7.10 | 7.76 | 1.09 | 1.66 | 2.31 | 1.39 |

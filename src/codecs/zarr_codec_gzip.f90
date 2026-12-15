@@ -6,16 +6,13 @@ module zarr_codec_gzip
     use zarr_kinds
     use zarr_meta, only: zarr_codec_spec
     use zarr_codec_base
-    use zarr_zip_io
-    use zip_errors, only: zip_error
-    use zip_stream, only: memory_sink
-    use zip_deflate, only: deflate
-    use zip_inflate, only: inflate
+    use zip_errors, only: zip_error, ZIP_ERR_CRC, ZIP_ERR_ARGUMENT
+    use zip_codecs, only: deflate_bytes, inflate_bytes
     use zip_crc32, only: crc32_update
     implicit none
     private
 
-    public :: zarr_deflate, zarr_inflate, zarr_zlib_compress, zarr_zlib_decompress
+    public :: zarr_deflate, zarr_inflate, zarr_zlib_compress, zarr_zlib_decompress, zarr_zip_status
 
     !> gzip: a gzip member (header, DEFLATE stream, CRC-32 and size).
     type, extends(zarr_codec), public :: zarr_gzip_codec
@@ -45,6 +42,16 @@ contains
     ! DEFLATE and zlib streams
     ! -------------------------------------------------------------------------
 
+    !> The status for a zip-fortran error: a checksum, an argument, or corrupt data.
+    integer function zarr_zip_status(err)
+        type(zip_error), intent(in) :: err  !! the error
+        select case (err%code)
+        case (ZIP_ERR_CRC);      zarr_zip_status = ZARR_ERR_CHECKSUM
+        case (ZIP_ERR_ARGUMENT); zarr_zip_status = ZARR_ERR_ARGUMENT
+        case default;            zarr_zip_status = ZARR_ERR_CORRUPT
+        end select
+    end function zarr_zip_status
+
     !> A raw DEFLATE stream of `input`.
     subroutine zarr_deflate(input, level, output, stat, errmsg)
         integer(int8), intent(in), target :: input(:)  !! the data
@@ -52,18 +59,9 @@ contains
         integer(int8), allocatable, intent(out) :: output(:)  !! the stream
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
-        type(zarr_array_source) :: src
-        type(memory_sink) :: sink
         type(zip_error) :: err
-        src%data => input
-        call zarr_make_room(sink, size(input, kind=int64) + size(input, kind=int64) / 1000 + 64, .false.)
-        call deflate(src, sink, level, err)
-        if (.not. err%ok()) then
-            call zarr_fail(stat, errmsg, zarr_zip_status(err), err%message)
-            return
-        end if
-        call zarr_take_output(sink, output)
-        stat = ZARR_OK
+        call deflate_bytes(input, output, level, err)
+        call zip_outcome(err, stat, errmsg)
     end subroutine zarr_deflate
 
     !> Decompress a raw DEFLATE stream.
@@ -73,21 +71,26 @@ contains
         integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
         character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
         integer(int64), intent(in), optional :: expected  !! size of the data, if known (ignored if negative)
-        type(zarr_array_source) :: src
-        type(memory_sink) :: sink
         type(zip_error) :: err
-        src%data => input
-        if (present(expected)) then
-            if (expected >= 0) call zarr_make_room(sink, expected, .true.)
+        logical :: known
+        known = present(expected)
+        if (known) known = expected >= 0
+        if (known) then
+            call inflate_bytes(input, output, err, expected)
+        else
+            call inflate_bytes(input, output, err)
         end if
-        call inflate(src, sink, err)
-        if (.not. err%ok()) then
-            call zarr_fail(stat, errmsg, zarr_zip_status(err), err%message)
-            return
-        end if
-        call zarr_take_output(sink, output)
-        stat = ZARR_OK
+        call zip_outcome(err, stat, errmsg)
     end subroutine zarr_inflate
+
+    !> `stat` (and `errmsg`) for the outcome of a zip-fortran coder.
+    subroutine zip_outcome(err, stat, errmsg)
+        type(zip_error), intent(in) :: err  !! the coder's status
+        integer, intent(out) :: stat  !! `ZARR_OK`, or the error code
+        character(len=:), allocatable, intent(inout), optional :: errmsg  !! error message, set on failure
+        stat = ZARR_OK
+        if (.not. err%ok()) call zarr_fail(stat, errmsg, zarr_zip_status(err), err%message)
+    end subroutine zip_outcome
 
     !> Adler-32 of `data`.
     pure function adler32(data) result(a32)

@@ -532,8 +532,7 @@ contains
         call codec%encode(sample(200, 1), e, stat, msg)
         e(size(e)) = not(e(size(e)))
         call codec%decode(e, d, stat, msg)
-        ! (zip-fortran reports it as malformed data, not as a checksum error)
-        call check(any(stat == [ZARR_ERR_CHECKSUM, ZARR_ERR_CORRUPT]), 'zstd: content checksum mismatch')
+        call assert_equal(stat, ZARR_ERR_CHECKSUM, 'zstd: content checksum mismatch')
         ! zlib: not zlib, a preset dictionary, too short
         call expect_zlib([120_int8, 1_int8, 0_int8], ZARR_ERR_CORRUPT, 'zlib: too short')
         call expect_zlib([121_int8, 1_int8, 0_int8, 0_int8, 0_int8, 0_int8, 0_int8], ZARR_ERR_CORRUPT, 'zlib: not zlib')

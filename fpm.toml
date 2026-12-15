@@ -25,8 +25,8 @@ library = true
 # Metadata (zarr.json, .zarray, ...) and attributes. Built with 64-bit integers
 # (its int64 feature, from 10.2.0), since shapes, offsets and fill values need them.
 json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.2.0", features = ["int64"] }
-# DEFLATE and Zstandard codecs, CRC-32, ZIP stores, mkdir/rename.
-zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.6.0" }
+# DEFLATE and Zstandard codecs, CRC-32, ZIP stores, making directories, renaming.
+zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.7.0" }
 # Reads and writes the chunks of an array in parallel (OMP_NUM_THREADS sets
 # how many threads; 1 turns it off).
 openmp = "*"
