@@ -1,5 +1,5 @@
 name = "zarr-fortran"
-version = "0.1.0"
+version = "0.2.0"
 license = "BSD-3-Clause"
 author = "Jacob Williams"
 maintainer = "jacobwilliams@users.noreply.github.com"
@@ -26,7 +26,7 @@ library = true
 # (its int64 feature, from 10.2.0), since shapes, offsets and fill values need them.
 json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.2.0", features = ["int64"] }
 # DEFLATE and Zstandard codecs, CRC-32, ZIP stores, making directories, renaming.
-zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.7.0" }
+zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.8.0" }
 # Reads and writes the chunks of an array in parallel (OMP_NUM_THREADS sets
 # how many threads; 1 turns it off).
 openmp = "*"

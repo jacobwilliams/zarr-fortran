@@ -25,6 +25,6 @@ module zarr
     public
 
     !> Version of this library.
-    character(len=*), parameter :: ZARR_FORTRAN_VERSION = '0.1.0'
+    character(len=*), parameter :: ZARR_FORTRAN_VERSION = '0.2.0'
 
 end module zarr
