@@ -23,9 +23,8 @@ library = true
 
 [dependencies]
 # Metadata (zarr.json, .zarray, ...) and attributes. Built with 64-bit integers
-# (its int64 feature), since shapes, offsets and fill values need them.
-# Pinned to the commit that added the feature; switch to its tag once released.
-json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", rev = "7f599897f149a3bc3941387fa4d3f5c246e06e8b", features = ["int64"] }
+# (its int64 feature, from 10.2.0), since shapes, offsets and fill values need them.
+json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.2.0", features = ["int64"] }
 # DEFLATE and Zstandard codecs, CRC-32, ZIP stores, mkdir/rename.
 zip-fortran = { git = "https://github.com/jacobwilliams/zip-fortran.git", tag = "0.6.0" }
 
