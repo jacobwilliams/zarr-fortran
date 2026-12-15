@@ -1,0 +1,1385 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>zarr_store &ndash; zarr-fortran </title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>zarr_store
+      <small>Derived Type</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title="<p> 2.8% of total for derived types.</p>Including implementation: 18 statements,  0.4% of total for derived types.">12 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/zarr_store_base.f90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/zarr_store_base.f90.html'>zarr_store_base.f90</a></li>
+                <li class="breadcrumb-item"><a href='../module/zarr_store_base.html'>zarr_store_base</a></li>
+            <li class="breadcrumb-item active" aria-current="page">zarr_store</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+  
+  <div class="row">
+    <div class="col-md-3 hidden-xs hidden-sm visible-md visible-lg">
+      <div id="sidebar">
+      <h3>Contents</h3>
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#boundprocs-0"
+         aria-expanded="false" aria-controls="boundprocs-0">
+         <h4 class="card-header bg-primary text-white">Type-Bound Procedures</h4>
+      </a>
+      <div id="boundprocs-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-get~3">get</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-get_range~3">get_range</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-set~3">set</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-delete~4">delete</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-exists~6">exists</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-list_dir~3">list_dir</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-delete_prefix~3">delete_prefix</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-describe~3">describe</a>
+            <a class="list-group-item" href="../type/zarr_store.html#boundprocedure-concurrent~3">concurrent</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+    <div class="card card-primary">
+      <div class="card-header text-left"><h3 class="card-title">Source Code</h3></div>
+      <div class="list-group">
+        <a class="list-group-item" href="../type/zarr_store.html#src">zarr_store</a>
+      </div>
+    </div>
+
+
+  </div>
+
+    </div>
+    
+    <div class="col-md-9" id='text'>
+      <h2 id="type-def-statement">
+        type, public, abstract :: zarr_store</h2>
+    
+<br>      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Inherited by</h3>
+        </div>
+        <div class="card-body">
+          <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: type~~zarr_store~~InheritedByGraph Pages: 1 -->
+<svg id="typezarr_storeInheritedByGraph" width="484pt" height="158pt"
+ viewBox="0.00 0.00 484.00 158.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="type~~zarr_store~~InheritedByGraph" class="graph" transform="scale(1 1) rotate(0) translate(4 154.27)">
+<title>type~~zarr_store~~InheritedByGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-154.27 480.33,-154.27 480.33,4 -4,4"/>
+<!-- type~zarr_store -->
+<g id="type~~zarr_store~~InheritedByGraph_node1" class="node">
+<title>type~zarr_store</title>
+<polygon fill="none" stroke="black" points="64.02,-66.27 0,-66.27 0,-42 64.02,-42 64.02,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="32.01" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_store</text>
+</g>
+<!-- type~zarr_directory_store -->
+<g id="type~~zarr_store~~InheritedByGraph_node2" class="node">
+<title>type~zarr_directory_store</title>
+<g id="a_type~~zarr_store~~InheritedByGraph_node2"><a xlink:href="../type/zarr_directory_store.html" xlink:title="zarr_directory_store">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="241.29,-150.27 124.77,-150.27 124.77,-126 241.29,-126 241.29,-150.27"/>
+<text xml:space="preserve" text-anchor="middle" x="183.03" y="-134.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_directory_store</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_directory_store&#45;&gt;type~zarr_store -->
+<g id="type~~zarr_store~~InheritedByGraph_edge4" class="edge">
+<title>type~zarr_directory_store&#45;&gt;type~zarr_store</title>
+<path fill="none" stroke="#000000" d="M124.36,-126.85C114.52,-124.17 104.54,-120.95 95.39,-117.14"/>
+</g>
+<!-- type~zarr_memory_store -->
+<g id="type~~zarr_store~~InheritedByGraph_node3" class="node">
+<title>type~zarr_memory_store</title>
+<g id="a_type~~zarr_store~~InheritedByGraph_node3"><a xlink:href="../type/zarr_memory_store.html" xlink:title="zarr_memory_store">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="240.16,-108.27 125.89,-108.27 125.89,-84 240.16,-84 240.16,-108.27"/>
+<text xml:space="preserve" text-anchor="middle" x="183.03" y="-92.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_memory_store</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_memory_store&#45;&gt;type~zarr_store -->
+<g id="type~~zarr_store~~InheritedByGraph_edge3" class="edge">
+<title>type~zarr_memory_store&#45;&gt;type~zarr_store</title>
+<path fill="none" stroke="#000000" d="M147.83,-108.76C127.91,-115.27 104.89,-121.1 95.39,-117.14"/>
+<path fill="none" stroke="#000000" d="M93.39,-117.14C73.74,-108.94 57.46,-90.75 46.78,-76.01"/>
+<polygon fill="#000000" stroke="#000000" points="49.69,-74.06 41.16,-67.78 43.91,-78.01 49.69,-74.06"/>
+</g>
+<!-- type~zarr_node -->
+<g id="type~~zarr_store~~InheritedByGraph_node4" class="node">
+<title>type~zarr_node</title>
+<g id="a_type~~zarr_store~~InheritedByGraph_node4"><a xlink:href="../type/zarr_node.html" xlink:title="zarr_node">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="215.41,-66.27 150.64,-66.27 150.64,-42 215.41,-42 215.41,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="183.03" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_node</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_node&#45;&gt;type~zarr_store -->
+<g id="type~~zarr_store~~InheritedByGraph_edge1" class="edge">
+<title>type~zarr_node&#45;&gt;type~zarr_store</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M150.43,-54.13C128.62,-54.13 99.38,-54.13 75.53,-54.13"/>
+<polygon fill="#000000" stroke="#000000" points="75.83,-50.64 65.83,-54.14 75.83,-57.64 75.83,-50.64"/>
+<text xml:space="preserve" text-anchor="middle" x="94.39" y="-56.36" font-family="Helvetica,sans-Serif" font-size="9.50">store</text>
+</g>
+<!-- type~zarr_zip_store -->
+<g id="type~~zarr_store~~InheritedByGraph_node5" class="node">
+<title>type~zarr_zip_store</title>
+<g id="a_type~~zarr_store~~InheritedByGraph_node5"><a xlink:href="../type/zarr_zip_store.html" xlink:title="zarr_zip_store">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="225.16,-24.27 140.89,-24.27 140.89,0 225.16,0 225.16,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="183.03" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_zip_store</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_zip_store&#45;&gt;type~zarr_store -->
+<g id="type~~zarr_store~~InheritedByGraph_edge2" class="edge">
+<title>type~zarr_zip_store&#45;&gt;type~zarr_store</title>
+<path fill="none" stroke="#000000" d="M140.52,-23.83C120.17,-29.57 95.71,-36.46 75.27,-42.22"/>
+<polygon fill="#000000" stroke="#000000" points="74.51,-38.8 65.83,-44.88 76.41,-45.54 74.51,-38.8"/>
+</g>
+<!-- type~zarr_array_core -->
+<g id="type~~zarr_store~~InheritedByGraph_node6" class="node">
+<title>type~zarr_array_core</title>
+<g id="a_type~~zarr_store~~InheritedByGraph_node6"><a xlink:href="../type/zarr_array_core.html" xlink:title="zarr_array_core">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="373.06,-87.27 278.29,-87.27 278.29,-63 373.06,-63 373.06,-87.27"/>
+<text xml:space="preserve" text-anchor="middle" x="325.67" y="-71.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array_core</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_array_core&#45;&gt;type~zarr_node -->
+<g id="type~~zarr_store~~InheritedByGraph_edge5" class="edge">
+<title>type~zarr_array_core&#45;&gt;type~zarr_node</title>
+<path fill="none" stroke="#000000" d="M298.67,-62.56C287.18,-58.08 273.34,-54.13 260.29,-54.13"/>
+</g>
+<!-- type~zarr_group -->
+<g id="type~~zarr_store~~InheritedByGraph_node7" class="node">
+<title>type~zarr_group</title>
+<g id="a_type~~zarr_store~~InheritedByGraph_node7"><a xlink:href="../type/zarr_group.html" xlink:title="zarr_group">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="359.93,-45.27 291.41,-45.27 291.41,-21 359.93,-21 359.93,-45.27"/>
+<text xml:space="preserve" text-anchor="middle" x="325.67" y="-29.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_group</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_group&#45;&gt;type~zarr_node -->
+<g id="type~~zarr_store~~InheritedByGraph_edge6" class="edge">
+<title>type~zarr_group&#45;&gt;type~zarr_node</title>
+<path fill="none" stroke="#000000" d="M298.67,-45.71C287.18,-50.19 273.34,-54.13 260.29,-54.13"/>
+<path fill="none" stroke="#000000" d="M259.29,-54.13C248.94,-54.13 237.79,-54.13 227.33,-54.13"/>
+<polygon fill="#000000" stroke="#000000" points="227.4,-50.64 217.4,-54.14 227.4,-57.64 227.4,-50.64"/>
+</g>
+<!-- type~zarr_array -->
+<g id="type~~zarr_store~~InheritedByGraph_node8" class="node">
+<title>type~zarr_array</title>
+<g id="a_type~~zarr_store~~InheritedByGraph_node8"><a xlink:href="../type/zarr_array.html" xlink:title="zarr_array">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="476.33,-87.27 410.06,-87.27 410.06,-63 476.33,-63 476.33,-87.27"/>
+<text xml:space="preserve" text-anchor="middle" x="443.19" y="-71.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_array&#45;&gt;type~zarr_array_core -->
+<g id="type~~zarr_store~~InheritedByGraph_edge7" class="edge">
+<title>type~zarr_array&#45;&gt;type~zarr_array_core</title>
+<path fill="none" stroke="#000000" d="M409.71,-75.14C401.82,-75.14 393.15,-75.14 384.48,-75.14"/>
+<polygon fill="#000000" stroke="#000000" points="384.65,-71.64 374.65,-75.14 384.65,-78.64 384.65,-71.64"/>
+</g>
+</g>
+</svg>
+</div>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#InheritedByGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="InheritedByGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="184pt" height="32pt"
+ viewBox="0.00 0.00 184.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 179.88,-28.27 179.88,4 -4,4"/>
+<!-- Type -->
+<g id="node1" class="node">
+<title>Type</title>
+<polygon fill="#5cb85c" stroke="#5cb85c" points="54,-24.27 0,-24.27 0,0 54,0 54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Type</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node2" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="175.88,-24.27 72.12,-24.27 72.12,0 175.88,0 175.88,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="124" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a derived type to the parent type which it
+extends. Dashed arrows point from a derived type to the other
+types it contains as a components, with a label listing the name(s) of
+said component(s).
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    <br>
+
+    
+
+
+      <section>
+        <h2>Type-Bound Procedures</h2>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-get~3"></span>
+      <h3>
+          procedure(store_get), public, deferred ::
+  <strong>get</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>Value of a key; <code>ZARR_ERR_NOT_FOUND</code> if there is none.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     subroutine store_get(self, key, value, stat, errmsg)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%get</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>key, relative to the top of the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer(kind=int8),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>value</strong>(:)</td>
+            <td>
+                <p>the value</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-get_range~3"></span>
+      <h3>
+          procedure(store_get_range), public, deferred ::
+  <strong>get_range</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>Part of a value: <code>length</code> bytes from byte <code>offset</code> (0-based). A
+negative <code>length</code> reads to the end; a negative <code>offset</code> reads the
+last <code>-offset</code> bytes (and ignores <code>length</code>). Ranges past the end
+are cut short.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     subroutine store_get_range(self, key, offset, length, value, stat, errmsg)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%get_range</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>key, relative to the top of the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer(kind=int64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>offset</strong></td>
+            <td>
+                <p>first byte, 0-based; if negative, start that many bytes from the end</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer(kind=int64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>length</strong></td>
+            <td>
+                <p>number of bytes; if negative, up to the end</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer(kind=int8),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>value</strong>(:)</td>
+            <td>
+                <p>the bytes read</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-set~3"></span>
+      <h3>
+          procedure(store_set), public, deferred ::
+  <strong>set</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>Set a key's value, replacing any previous one.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     subroutine store_set(self, key, value, stat, errmsg)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%set</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>key, relative to the top of the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer(kind=int8),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>value</strong>(:)</td>
+            <td>
+                <p>value to store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-delete~4"></span>
+      <h3>
+          procedure(store_delete), public, deferred ::
+  <strong>delete</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>Delete a key. Deleting a missing key is not an error.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     subroutine store_delete(self, key, stat, errmsg)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%delete</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>key, relative to the top of the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-exists~6"></span>
+      <h3>
+          procedure(store_exists), public, deferred ::
+  <strong>exists</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>True if the key has a value.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     function store_exists(self, key) result(exists)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%exists</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>key, relative to the top of the store</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>logical</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-list_dir~3"></span>
+      <h3>
+          procedure(store_list_dir), public, deferred ::
+  <strong>list_dir</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>The children of <code>prefix</code> (<code>''</code> for the top): <code>keys</code>, the names that
+have values, and <code>prefixes</code>, the names that have keys below them.
+Names are the next path component only, sorted.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     subroutine store_list_dir(self, prefix, keys, prefixes, stat, errmsg)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%list_dir</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>prefix</strong></td>
+            <td>
+                <p>key prefix, <code>''</code> for the top of the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              type(<a href='zarr_string.html'>zarr_string</a>),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>keys</strong>(:)</td>
+            <td>
+                <p>names under <code>prefix</code> that have values</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              type(<a href='zarr_string.html'>zarr_string</a>),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>prefixes</strong>(:)</td>
+            <td>
+                <p>names under <code>prefix</code> that have keys below them</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-delete_prefix~3"></span>
+      <h3>
+          procedure(store_delete_prefix), public, deferred ::
+  <strong>delete_prefix</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>Delete every key under <code>prefix</code> (<code>''</code> for all of them).</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     subroutine store_delete_prefix(self, prefix, stat, errmsg)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%delete_prefix</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>prefix</strong></td>
+            <td>
+                <p>key prefix, <code>''</code> for the top of the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-describe~3"></span>
+      <h3>
+          procedure(store_describe), public, deferred ::
+  <strong>describe</strong>
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>Text identifying the store and <code>key</code> in error messages.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+     function store_describe(self, key) result(s)  
+<small>Prototype</small></h3>
+
+  <p>Interface of <code>zarr_store%describe</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>key, relative to the top of the store</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>character(len=:), allocatable</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-concurrent~3"></span>
+      <h3>
+          procedure, public ::
+  <strong>concurrent</strong> => store_concurrent
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>True if several threads may call <code>get</code> and <code>get_range</code> at once
+(and, for <code>writing</code>, also <code>set</code> and <code>delete</code>, of different keys).
+Arrays then read and write their chunks in parallel (OpenMP).
+False unless a store says otherwise.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+    private pure function store_concurrent(self, writing)  
+</h3>
+
+  <p>Not safe for several threads: the default for a store.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_store.html'>zarr_store</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              logical,
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>writing</strong></td>
+            <td>
+                <p>the calls include <code>set</code> and <code>delete</code></p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>logical</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+      </section>
+
+    <section>
+    <h3><span class="anchor" id="src"></span>Source Code</h3>
+    <div class="hl codehilite"><pre><span></span><span class="w">    </span><span class="k">type</span><span class="p">,</span><span class="w"> </span><span class="k">abstract</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">zarr_store</span><span class="w"></span>
+<span class="w">    </span><span class="k">contains</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; Value of a key; `ZARR_ERR_NOT_FOUND` if there is none.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_get</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">get</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; Part of a value: `length` bytes from byte `offset` (0-based). A</span>
+<span class="w">        </span><span class="c">!&gt; negative `length` reads to the end; a negative `offset` reads the</span>
+<span class="w">        </span><span class="c">!&gt; last `-offset` bytes (and ignores `length`). Ranges past the end</span>
+<span class="w">        </span><span class="c">!&gt; are cut short.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_get_range</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">get_range</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; Set a key&#39;s value, replacing any previous one.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_set</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">set</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; Delete a key. Deleting a missing key is not an error.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_delete</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">delete</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; True if the key has a value.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_exists</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">exists</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; The children of `prefix` (`&#39;&#39;` for the top): `keys`, the names that</span>
+<span class="w">        </span><span class="c">!&gt; have values, and `prefixes`, the names that have keys below them.</span>
+<span class="w">        </span><span class="c">!&gt; Names are the next path component only, sorted.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_list_dir</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">list_dir</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; Delete every key under `prefix` (`&#39;&#39;` for all of them).</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_delete_prefix</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">delete_prefix</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; Text identifying the store and `key` in error messages.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="p">(</span><span class="n">store_describe</span><span class="p">),</span><span class="w"> </span><span class="k">deferred</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">describe</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; True if several threads may call `get` and `get_range` at once</span>
+<span class="w">        </span><span class="c">!&gt; (and, for `writing`, also `set` and `delete`, of different keys).</span>
+<span class="w">        </span><span class="c">!&gt; Arrays then read and write their chunks in parallel (OpenMP).</span>
+<span class="w">        </span><span class="c">!&gt; False unless a store says otherwise.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">concurrent</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">store_concurrent</span><span class="w"></span>
+<span class="w">    </span><span class="k">end type </span><span class="n">zarr_store</span><span class="w"></span>
+</pre></div>
+
+    </section>
+    
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,734 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>zarr_store_directory &ndash; zarr-fortran</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>zarr_store_directory
+      <small>Module</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title=" 2.0% of total for modules and submodules.">225 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/zarr_store_directory.f90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/zarr_store_directory.f90.html'>zarr_store_directory.f90</a></li>
+            <li class="breadcrumb-item active" aria-current="page">zarr_store_directory</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+
+  <div class="row">
+    <div class="col-md-3">
+        <div id="sidebar">
+      <h3>Contents</h3>
+  
+  
+  
+  
+  
+  
+  
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#inters-0"
+         aria-expanded="false" aria-controls="inters-0">
+         <h4 class="card-header bg-primary text-white">Interfaces</h4>
+      </a>
+      <div id="inters-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/zarr_store_directory.html#interface-zarr_directory_store">zarr_directory_store</a>
+        </div>
+      </div>
+    </div>
+
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#types-0"
+         aria-expanded="false" aria-controls="types-0">
+         <h4 class="card-header bg-primary text-white">Derived Types</h4>
+      </a>
+      <div id="types-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/zarr_store_directory.html#type-zarr_directory_store">zarr_directory_store</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+
+  </div>
+
+    </div>
+
+    <div class="col-md-9" id='text'>
+      <p>A store in a directory of the local file system: key <code>a/b/c</code> is the file
+<code>&lt;root&gt;/a/b/c</code>. This is the layout of zarr-python's <code>LocalStore</code>.</p>
+<p>A value is written to <code>&lt;file&gt;.partial</code> first and then renamed over the
+file, so readers never see half-written chunks.</p>
+<br>          <div class="card mb-4">
+      <h3 class="card-header card-title bg-light">Uses</h3>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <ul class="list-inline">
+                  <li class="list-inline-item">zip_os</li>
+                  <li class="list-inline-item"><a href='zarr_kinds.html'>zarr_kinds</a></li>
+                  <li class="list-inline-item"><a href='zarr_os.html'>zarr_os</a></li>
+                  <li class="list-inline-item"><a href='zarr_store_base.html'>zarr_store_base</a></li>
+              </ul>
+            </li>
+            <li class="list-group-item">
+              <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: module~~zarr_store_directory~~UsesGraph Pages: 1 -->
+<svg id="modulezarr_store_directoryUsesGraph" width="503pt" height="131pt"
+ viewBox="0.00 0.00 503.00 131.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="module~~zarr_store_directory~~UsesGraph" class="graph" transform="scale(1 1) rotate(0) translate(4 126.77)">
+<title>module~~zarr_store_directory~~UsesGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-126.77 499.33,-126.77 499.33,4 -4,4"/>
+<!-- module~zarr_store_directory -->
+<g id="module~~zarr_store_directory~~UsesGraph_node1" class="node">
+<title>module~zarr_store_directory</title>
+<polygon fill="none" stroke="black" points="495.33,-87.27 378.81,-87.27 378.81,-63 495.33,-63 495.33,-87.27"/>
+<text xml:space="preserve" text-anchor="middle" x="437.07" y="-71.53" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_store_directory</text>
+</g>
+<!-- module~zarr_kinds -->
+<g id="module~~zarr_store_directory~~UsesGraph_node2" class="node">
+<title>module~zarr_kinds</title>
+<g id="a_module~~zarr_store_directory~~UsesGraph_node2"><a xlink:href="../module/zarr_kinds.html" xlink:title="zarr_kinds">
+<polygon fill="#337ab7" stroke="#337ab7" points="203.41,-108.27 137.89,-108.27 137.89,-84 203.41,-84 203.41,-108.27"/>
+<text xml:space="preserve" text-anchor="middle" x="170.65" y="-92.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_kinds</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_store_directory&#45;&gt;module~zarr_kinds -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge1" class="edge">
+<title>module~zarr_store_directory&#45;&gt;module~zarr_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M415.1,-87.69C396.76,-97.9 369.03,-111.5 342.81,-117.13 301.63,-125.98 289.78,-122.77 248.04,-117.13 237.01,-115.65 225.33,-113 214.5,-110.08"/>
+<polygon fill="#000000" stroke="#000000" points="215.63,-106.76 205.05,-107.39 213.71,-113.49 215.63,-106.76"/>
+</g>
+<!-- module~zarr_os -->
+<g id="module~~zarr_store_directory~~UsesGraph_node3" class="node">
+<title>module~zarr_os</title>
+<g id="a_module~~zarr_store_directory~~UsesGraph_node3"><a xlink:href="../module/zarr_os.html" xlink:title="zarr_os">
+<polygon fill="#337ab7" stroke="#337ab7" points="322.42,-66.27 268.42,-66.27 268.42,-42 322.42,-42 322.42,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="295.42" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_os</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_store_directory&#45;&gt;module~zarr_os -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge2" class="edge">
+<title>module~zarr_store_directory&#45;&gt;module~zarr_os</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M378.46,-66.47C363.32,-64.19 347.39,-61.8 333.63,-59.73"/>
+<polygon fill="#000000" stroke="#000000" points="334.56,-56.33 324.15,-58.3 333.52,-63.25 334.56,-56.33"/>
+</g>
+<!-- module~zarr_store_base -->
+<g id="module~~zarr_store_directory~~UsesGraph_node4" class="node">
+<title>module~zarr_store_base</title>
+<g id="a_module~~zarr_store_directory~~UsesGraph_node4"><a xlink:href="../module/zarr_store_base.html" xlink:title="zarr_store_base">
+<polygon fill="#337ab7" stroke="#337ab7" points="342.81,-108.27 248.04,-108.27 248.04,-84 342.81,-84 342.81,-108.27"/>
+<text xml:space="preserve" text-anchor="middle" x="295.42" y="-92.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_base</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_store_directory&#45;&gt;module~zarr_store_base -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge3" class="edge">
+<title>module~zarr_store_directory&#45;&gt;module~zarr_store_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M378.46,-83.8C370.59,-84.98 362.5,-86.2 354.62,-87.38"/>
+<polygon fill="#000000" stroke="#000000" points="354.12,-83.92 344.76,-88.87 355.16,-90.84 354.12,-83.92"/>
+</g>
+<!-- zip_os -->
+<g id="module~~zarr_store_directory~~UsesGraph_node5" class="node">
+<title>zip_os</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="322.42,-24.27 268.42,-24.27 268.42,0 322.42,0 322.42,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="295.42" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zip_os</text>
+</g>
+<!-- module~zarr_store_directory&#45;&gt;zip_os -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge4" class="edge">
+<title>module~zarr_store_directory&#45;&gt;zip_os</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M408.15,-62.54C386.61,-52.82 356.64,-39.3 333.16,-28.71"/>
+<polygon fill="#000000" stroke="#000000" points="334.82,-25.61 324.26,-24.69 331.94,-32 334.82,-25.61"/>
+</g>
+<!-- iso_fortran_env -->
+<g id="module~~zarr_store_directory~~UsesGraph_node7" class="node">
+<title>iso_fortran_env</title>
+<g id="a_module~~zarr_store_directory~~UsesGraph_node7"><a xlink:href="http://fortranwiki.org/fortran/show/iso_fortran_env" xlink:title="iso_fortran_env">
+<polygon fill="#337ab7" stroke="#337ab7" points="93.27,-108.27 0,-108.27 0,-84 93.27,-84 93.27,-108.27"/>
+<text xml:space="preserve" text-anchor="middle" x="46.63" y="-92.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">iso_fortran_env</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_kinds&#45;&gt;iso_fortran_env -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge5" class="edge">
+<title>module~zarr_kinds&#45;&gt;iso_fortran_env</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M137.6,-96.13C127.64,-96.13 116.34,-96.13 105.2,-96.13"/>
+<polygon fill="#000000" stroke="#000000" points="105.22,-92.64 95.22,-96.14 105.22,-99.64 105.22,-92.64"/>
+</g>
+<!-- module~zarr_os&#45;&gt;module~zarr_kinds -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge7" class="edge">
+<title>module~zarr_os&#45;&gt;module~zarr_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M268.09,-63.15C252.45,-68.49 232.25,-75.41 214.38,-81.52"/>
+<polygon fill="#000000" stroke="#000000" points="213.38,-78.16 205.05,-84.71 215.65,-84.78 213.38,-78.16"/>
+</g>
+<!-- iso_c_binding -->
+<g id="module~~zarr_store_directory~~UsesGraph_node6" class="node">
+<title>iso_c_binding</title>
+<g id="a_module~~zarr_store_directory~~UsesGraph_node6"><a xlink:href="http://fortranwiki.org/fortran/show/iso_c_binding" xlink:title="iso_c_binding">
+<polygon fill="#337ab7" stroke="#337ab7" points="212.04,-66.27 129.27,-66.27 129.27,-42 212.04,-42 212.04,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="170.65" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">iso_c_binding</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_os&#45;&gt;iso_c_binding -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge6" class="edge">
+<title>module~zarr_os&#45;&gt;iso_c_binding</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M268.09,-54.13C255.17,-54.13 239.15,-54.13 223.89,-54.13"/>
+<polygon fill="#000000" stroke="#000000" points="223.96,-50.64 213.96,-54.14 223.96,-57.64 223.96,-50.64"/>
+</g>
+<!-- module~zarr_store_base&#45;&gt;module~zarr_kinds -->
+<g id="module~~zarr_store_directory~~UsesGraph_edge8" class="edge">
+<title>module~zarr_store_base&#45;&gt;module~zarr_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M247.66,-96.13C237.03,-96.13 225.77,-96.13 215.27,-96.13"/>
+<polygon fill="#000000" stroke="#000000" points="215.33,-92.64 205.33,-96.14 215.33,-99.64 215.33,-92.64"/>
+</g>
+</g>
+</svg>
+</div>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#UsesGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="UsesGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="511pt" height="32pt"
+ viewBox="0.00 0.00 511.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 506.88,-28.27 506.88,4 -4,4"/>
+<!-- Module -->
+<g id="node1" class="node">
+<title>Module</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="54,-24.27 0,-24.27 0,0 54,0 54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Module</text>
+</g>
+<!-- Submodule -->
+<g id="node2" class="node">
+<title>Submodule</title>
+<polygon fill="#5bc0de" stroke="#5bc0de" points="144.13,-24.27 71.87,-24.27 71.87,0 144.13,0 144.13,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="108" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Submodule</text>
+</g>
+<!-- Subroutine -->
+<g id="node3" class="node">
+<title>Subroutine</title>
+<polygon fill="#d9534f" stroke="#d9534f" points="231.63,-24.27 162.37,-24.27 162.37,0 231.63,0 231.63,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="197" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Subroutine</text>
+</g>
+<!-- Function -->
+<g id="node4" class="node">
+<title>Function</title>
+<polygon fill="#d94e8f" stroke="#d94e8f" points="306.26,-24.27 249.74,-24.27 249.74,0 306.26,0 306.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Function</text>
+</g>
+<!-- Program -->
+<g id="node5" class="node">
+<title>Program</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="381.26,-24.27 324.74,-24.27 324.74,0 381.26,0 381.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="353" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Program</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node6" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="502.88,-24.27 399.12,-24.27 399.12,0 502.88,0 502.88,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="451" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a submodule to the (sub)module which it is
+descended from. Dashed arrows point from a module or program unit to 
+modules which it uses.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+            </li>
+        </ul>
+      </div>
+    </div>
+
+          <div class="card">
+      <h3 class="card-header card-title bg-light">Used by</h3>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: module~~zarr_store_directory~~UsedByGraph Pages: 1 -->
+<svg id="modulezarr_store_directoryUsedByGraph" width="458pt" height="60pt"
+ viewBox="0.00 0.00 458.00 60.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="module~~zarr_store_directory~~UsedByGraph" class="graph" transform="scale(1 1) rotate(0) translate(4 56.31)">
+<title>module~~zarr_store_directory~~UsedByGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-56.31 454.06,-56.31 454.06,4 -4,4"/>
+<!-- module~zarr_store_directory -->
+<g id="module~~zarr_store_directory~~UsedByGraph_node1" class="node">
+<title>module~zarr_store_directory</title>
+<polygon fill="none" stroke="black" points="116.52,-44.27 0,-44.27 0,-20 116.52,-20 116.52,-44.27"/>
+<text xml:space="preserve" text-anchor="middle" x="58.26" y="-28.53" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_store_directory</text>
+</g>
+<!-- module~zarr -->
+<g id="module~~zarr_store_directory~~UsedByGraph_node2" class="node">
+<title>module~zarr</title>
+<g id="a_module~~zarr_store_directory~~UsedByGraph_node2"><a xlink:href="../module/zarr.html" xlink:title="zarr">
+<polygon fill="#337ab7" stroke="#337ab7" points="450.06,-44.27 396.06,-44.27 396.06,-20 450.06,-20 450.06,-44.27"/>
+<text xml:space="preserve" text-anchor="middle" x="423.06" y="-28.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_store_directory -->
+<g id="module~~zarr_store_directory~~UsedByGraph_edge1" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_store_directory</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M308.3,-52.13C247.13,-52.48 177.79,-46.38 127.83,-40.82"/>
+<polygon fill="#000000" stroke="#000000" points="128.36,-37.36 118.03,-39.71 127.57,-44.32 128.36,-37.36"/>
+</g>
+<!-- module~zarr_nodes -->
+<g id="module~~zarr_store_directory~~UsedByGraph_node3" class="node">
+<title>module~zarr_nodes</title>
+<g id="a_module~~zarr_store_directory~~UsedByGraph_node3"><a xlink:href="../module/zarr_nodes.html" xlink:title="zarr_nodes">
+<polygon fill="#337ab7" stroke="#337ab7" points="222.54,-24.27 152.52,-24.27 152.52,0 222.54,0 222.54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="187.53" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_nodes</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_nodes -->
+<g id="module~~zarr_store_directory~~UsedByGraph_edge3" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_nodes</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M395.65,-39.5C373.15,-45.13 339.87,-51.97 310.3,-52.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M308.3,-52.13C277.69,-52.31 244.85,-40.39 221.31,-29.53"/>
+<polygon fill="#000000" stroke="#000000" points="223.08,-26.5 212.55,-25.31 220.04,-32.8 223.08,-26.5"/>
+</g>
+<!-- module~zarr_array_typed -->
+<g id="module~~zarr_store_directory~~UsedByGraph_node4" class="node">
+<title>module~zarr_array_typed</title>
+<g id="a_module~~zarr_store_directory~~UsedByGraph_node4"><a xlink:href="../module/zarr_array_typed.html" xlink:title="zarr_array_typed">
+<polygon fill="#337ab7" stroke="#337ab7" points="360.06,-24.27 258.54,-24.27 258.54,0 360.06,0 360.06,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="309.3" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array_typed</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_array_typed -->
+<g id="module~~zarr_store_directory~~UsedByGraph_edge5" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_array_typed</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M395.57,-27.4C388.21,-26.08 379.9,-24.59 371.43,-23.07"/>
+<polygon fill="#000000" stroke="#000000" points="372.21,-19.66 361.75,-21.34 370.98,-26.55 372.21,-19.66"/>
+</g>
+<!-- module~zarr_nodes&#45;&gt;module~zarr_store_directory -->
+<g id="module~~zarr_store_directory~~UsedByGraph_edge2" class="edge">
+<title>module~zarr_nodes&#45;&gt;module~zarr_store_directory</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M152.09,-17.55C144.6,-18.72 136.42,-20.01 128.12,-21.31"/>
+<polygon fill="#000000" stroke="#000000" points="127.61,-17.85 118.28,-22.86 128.7,-24.77 127.61,-17.85"/>
+</g>
+<!-- module~zarr_array_typed&#45;&gt;module~zarr_nodes -->
+<g id="module~~zarr_store_directory~~UsedByGraph_edge4" class="edge">
+<title>module~zarr_array_typed&#45;&gt;module~zarr_nodes</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M258.2,-12.13C250.19,-12.13 241.94,-12.13 234.04,-12.13"/>
+<polygon fill="#000000" stroke="#000000" points="234.31,-8.64 224.31,-12.14 234.31,-15.64 234.31,-8.64"/>
+</g>
+</g>
+</svg>
+</div>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#UsedByGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="UsedByGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="511pt" height="32pt"
+ viewBox="0.00 0.00 511.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 506.88,-28.27 506.88,4 -4,4"/>
+<!-- Module -->
+<g id="node1" class="node">
+<title>Module</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="54,-24.27 0,-24.27 0,0 54,0 54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Module</text>
+</g>
+<!-- Submodule -->
+<g id="node2" class="node">
+<title>Submodule</title>
+<polygon fill="#5bc0de" stroke="#5bc0de" points="144.13,-24.27 71.87,-24.27 71.87,0 144.13,0 144.13,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="108" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Submodule</text>
+</g>
+<!-- Subroutine -->
+<g id="node3" class="node">
+<title>Subroutine</title>
+<polygon fill="#d9534f" stroke="#d9534f" points="231.63,-24.27 162.37,-24.27 162.37,0 231.63,0 231.63,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="197" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Subroutine</text>
+</g>
+<!-- Function -->
+<g id="node4" class="node">
+<title>Function</title>
+<polygon fill="#d94e8f" stroke="#d94e8f" points="306.26,-24.27 249.74,-24.27 249.74,0 306.26,0 306.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Function</text>
+</g>
+<!-- Program -->
+<g id="node5" class="node">
+<title>Program</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="381.26,-24.27 324.74,-24.27 324.74,0 381.26,0 381.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="353" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Program</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node6" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="502.88,-24.27 399.12,-24.27 399.12,0 502.88,0 502.88,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="451" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a submodule to the (sub)module which it is
+descended from. Dashed arrows point from a module or program unit to 
+modules which it uses.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+            </li>
+        </ul>
+      </div>
+    </div>
+
+      <br>
+
+
+
+
+        <section>
+          <h2>Interfaces</h2>
+              <div class="card">
+    <div class="card-header bg-light codesum">
+      <span class="anchor" id="interface-zarr_directory_store"></span>
+      <h3>public        interface <a href='../interface/zarr_directory_store.html'>zarr_directory_store</a> 
+      </h3>
+    </div>
+      <div class="card-body">
+        <p><code>zarr_directory_store(root)</code>: a store in directory <code>root</code>, which is
+created when the first value is written.</p>
+      </div>
+    <ul class="list-group">
+          <li class="list-group-item">
+                <h3>
+    private  function new_directory_store(root) result(store)  
+
+    </h3>
+  <p>A store in directory <code>root</code> (trailing separators dropped).</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-root~19"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>root</strong></td>
+            <td>
+                <p>directory holding the store</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>type(<a href='../type/zarr_directory_store.html'>zarr_directory_store</a>)</small>
+    </h4>
+    
+
+          </li>
+    </ul>
+  </div>
+
+        </section>
+        <br>
+
+
+        <section>
+          <h2>Derived Types</h2>
+              <div class="card">
+    <div class="card-header codesum">
+      <span class="anchor" id="type-zarr_directory_store"></span>
+      <h3>
+        type, public, extends(<a href='../type/zarr_store.html'>zarr_store</a>)&nbsp;::&nbsp;
+        <a href='../type/zarr_directory_store.html'>zarr_directory_store</a>
+        
+      </h3>
+    </div>
+    <div class="card-body">
+      
+
+
+        <h4>Constructor</h4>
+          <p><code>zarr_directory_store(root)</code>: a store in directory <code>root</code>, which is
+created when the first value is written.</p>
+        <table class="table table-striped varlist">
+          <tbody>
+                <tr>
+                  <td>
+                        private
+
+                    
+                    function
+                    <strong>new_directory_store</strong>
+                    (root)
+                  </td>
+                  <td><p>A store in directory <code>root</code> (trailing separators dropped).</p></td>
+                </tr>
+          </tbody>
+        </table>
+
+
+        <h4>Type-Bound Procedures</h4>
+        <table class="table table-striped varlist">
+          <tbody>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-get'>get</a></strong> => dir_get</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-get_range'>get_range</a></strong> => dir_get_range</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-set'>set</a></strong> => dir_set</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-delete~2'>delete</a></strong> => dir_delete</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-exists'>exists</a></strong> => dir_exists</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-list_dir'>list_dir</a></strong> => dir_list_dir</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-delete_prefix'>delete_prefix</a></strong> => dir_delete_prefix</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-describe'>describe</a></strong> => dir_describe</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-file_path'>file_path</a></strong> => dir_file_path</td>
+                  <td></td>
+              </tr>
+              <tr>
+                <td>  procedure, public ::
+  <strong><a href='../type/zarr_directory_store.html#boundprocedure-concurrent~2'>concurrent</a></strong> => dir_concurrent</td>
+                  <td></td>
+              </tr>
+          </tbody>
+        </table>
+    </div>
+  </div>
+
+        </section>
+        <br>
+
+
+
+
+
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

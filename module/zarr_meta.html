@@ -1,0 +1,2017 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>zarr_meta &ndash; zarr-fortran</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>zarr_meta
+      <small>Module</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title=" 8.2% of total for modules and submodules.">932 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/zarr_meta.f90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/zarr_meta.f90.html'>zarr_meta.f90</a></li>
+            <li class="breadcrumb-item active" aria-current="page">zarr_meta</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+
+  <div class="row">
+    <div class="col-md-3">
+        <div id="sidebar">
+      <h3>Contents</h3>
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#vars-0"
+         aria-expanded="false" aria-controls="vars-0">
+         <h4 class="card-header bg-primary text-white">Variables</h4>
+      </a>
+      <div id="vars-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/zarr_meta.html#variable-zarr_node_array">ZARR_NODE_ARRAY</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#variable-zarr_node_group">ZARR_NODE_GROUP</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#variable-zarr_key_default">ZARR_KEY_DEFAULT</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#variable-zarr_key_v2">ZARR_KEY_V2</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+  
+  
+  
+  
+  
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#types-0"
+         aria-expanded="false" aria-controls="types-0">
+         <h4 class="card-header bg-primary text-white">Derived Types</h4>
+      </a>
+      <div id="types-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/zarr_meta.html#type-zarr_codec_spec">zarr_codec_spec</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#type-zarr_dimension_name">zarr_dimension_name</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#type-zarr_metadata">zarr_metadata</a>
+        </div>
+      </div>
+    </div>
+
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#subs-0"
+         aria-expanded="false" aria-controls="subs-0">
+         <h4 class="card-header bg-primary text-white">Subroutines</h4>
+      </a>
+      <div id="subs-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/zarr_meta.html#proc-zarr_parse_v3">zarr_parse_v3</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#proc-zarr_write_v3">zarr_write_v3</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#proc-zarr_parse_v2">zarr_parse_v2</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#proc-zarr_write_v2">zarr_write_v2</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#proc-zarr_codec_list">zarr_codec_list</a>
+            <a class="list-group-item" href="../module/zarr_meta.html#proc-zarr_codec_list_text">zarr_codec_list_text</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+  
+  
+  
+  
+  
+
+
+  </div>
+
+    </div>
+
+    <div class="col-md-9" id='text'>
+      <p>Array and group metadata: one model for Zarr v2 and v3, parsed from and
+written to <code>zarr.json</code> (v3) and <code>.zarray</code>/<code>.zgroup</code>/<code>.zattrs</code> (v2).</p>
+<p>Shapes and chunk shapes are kept in Zarr's order (slowest-varying dimension
+first), exactly as the metadata gives them. Attributes, codec configurations
+and kept extension members are stored as JSON text, so a <code>zarr_metadata</code>
+is an ordinary value: copying it is plain assignment.</p>
+<br>          <div class="card mb-4">
+      <h3 class="card-header card-title bg-light">Uses</h3>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <ul class="list-inline">
+                  <li class="list-inline-item"><a href='zarr_kinds.html'>zarr_kinds</a></li>
+                  <li class="list-inline-item"><a href='zarr_data_types.html'>zarr_data_types</a></li>
+                  <li class="list-inline-item"><a href='zarr_json.html'>zarr_json</a></li>
+              </ul>
+            </li>
+            <li class="list-group-item">
+              <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: module~~zarr_meta~~UsesGraph Pages: 1 -->
+<svg id="modulezarr_metaUsesGraph" width="531pt" height="132pt"
+ viewBox="0.00 0.00 531.00 132.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="module~~zarr_meta~~UsesGraph" class="graph" transform="scale(1 1) rotate(0) translate(4 127.62)">
+<title>module~~zarr_meta~~UsesGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-127.62 527.35,-127.62 527.35,4 -4,4"/>
+<!-- module~zarr_meta -->
+<g id="module~~zarr_meta~~UsesGraph_node1" class="node">
+<title>module~zarr_meta</title>
+<polygon fill="none" stroke="black" points="523.35,-83.62 457.83,-83.62 457.83,-59.35 523.35,-59.35 523.35,-83.62"/>
+<text xml:space="preserve" text-anchor="middle" x="490.59" y="-67.88" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_meta</text>
+</g>
+<!-- module~zarr_data_types -->
+<g id="module~~zarr_meta~~UsesGraph_node2" class="node">
+<title>module~zarr_data_types</title>
+<g id="a_module~~zarr_meta~~UsesGraph_node2"><a xlink:href="../module/zarr_data_types.html" xlink:title="zarr_data_types">
+<polygon fill="#337ab7" stroke="#337ab7" points="326.31,-123.62 230.79,-123.62 230.79,-99.35 326.31,-99.35 326.31,-123.62"/>
+<text xml:space="preserve" text-anchor="middle" x="278.55" y="-107.88" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_data_types</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_meta&#45;&gt;module~zarr_data_types -->
+<g id="module~~zarr_meta~~UsesGraph_edge1" class="edge">
+<title>module~zarr_meta&#45;&gt;module~zarr_data_types</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M457.49,-82.64C446.31,-86.2 433.62,-89.89 421.83,-92.48 394.48,-98.5 363.73,-102.9 337.83,-105.94"/>
+<polygon fill="#000000" stroke="#000000" points="337.72,-102.42 328.18,-107.03 338.51,-109.38 337.72,-102.42"/>
+</g>
+<!-- module~zarr_json -->
+<g id="module~~zarr_meta~~UsesGraph_node3" class="node">
+<title>module~zarr_json</title>
+<g id="a_module~~zarr_meta~~UsesGraph_node3"><a xlink:href="../module/zarr_json.html" xlink:title="zarr_json">
+<polygon fill="#337ab7" stroke="#337ab7" points="421.83,-83.62 362.31,-83.62 362.31,-59.35 421.83,-59.35 421.83,-83.62"/>
+<text xml:space="preserve" text-anchor="middle" x="392.07" y="-67.88" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_json</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_meta&#45;&gt;module~zarr_json -->
+<g id="module~~zarr_meta~~UsesGraph_edge2" class="edge">
+<title>module~zarr_meta&#45;&gt;module~zarr_json</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M457.45,-71.48C449.79,-71.48 441.51,-71.48 433.53,-71.48"/>
+<polygon fill="#000000" stroke="#000000" points="433.66,-67.98 423.66,-71.48 433.66,-74.98 433.66,-67.98"/>
+</g>
+<!-- module~zarr_kinds -->
+<g id="module~~zarr_meta~~UsesGraph_node4" class="node">
+<title>module~zarr_kinds</title>
+<g id="a_module~~zarr_meta~~UsesGraph_node4"><a xlink:href="../module/zarr_kinds.html" xlink:title="zarr_kinds">
+<polygon fill="#337ab7" stroke="#337ab7" points="194.79,-83.62 129.27,-83.62 129.27,-59.35 194.79,-59.35 194.79,-83.62"/>
+<text xml:space="preserve" text-anchor="middle" x="162.03" y="-67.88" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_kinds</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_meta&#45;&gt;module~zarr_kinds -->
+<g id="module~~zarr_meta~~UsesGraph_edge3" class="edge">
+<title>module~zarr_meta&#45;&gt;module~zarr_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M469.57,-58.86C425.36,-32.68 316.55,22.43 230.79,-10.48 210.06,-18.44 191.7,-35.99 179.34,-50.23"/>
+<polygon fill="#000000" stroke="#000000" points="176.75,-47.87 173.09,-57.81 182.15,-52.33 176.75,-47.87"/>
+</g>
+<!-- module~zarr_data_types&#45;&gt;module~zarr_kinds -->
+<g id="module~~zarr_meta~~UsesGraph_edge4" class="edge">
+<title>module~zarr_data_types&#45;&gt;module~zarr_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M241.63,-98.94C230.18,-94.94 217.4,-90.47 205.53,-86.33"/>
+<polygon fill="#000000" stroke="#000000" points="206.97,-83.12 196.38,-83.13 204.66,-89.73 206.97,-83.12"/>
+</g>
+<!-- module~zarr_json&#45;&gt;module~zarr_data_types -->
+<g id="module~~zarr_meta~~UsesGraph_edge6" class="edge">
+<title>module~zarr_json&#45;&gt;module~zarr_data_types</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M362.06,-81.89C350.78,-85.93 337.58,-90.67 325.1,-95.15"/>
+<polygon fill="#000000" stroke="#000000" points="324.03,-91.81 315.8,-98.48 326.39,-98.4 324.03,-91.81"/>
+</g>
+<!-- module~zarr_json&#45;&gt;module~zarr_kinds -->
+<g id="module~~zarr_meta~~UsesGraph_edge7" class="edge">
+<title>module~zarr_json&#45;&gt;module~zarr_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M362.19,-71.48C322.83,-71.48 252.02,-71.48 206.3,-71.48"/>
+<polygon fill="#000000" stroke="#000000" points="206.49,-67.98 196.49,-71.48 206.49,-74.98 206.49,-67.98"/>
+</g>
+<!-- json_module -->
+<g id="module~~zarr_meta~~UsesGraph_node6" class="node">
+<title>json_module</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="318.06,-43.62 239.04,-43.62 239.04,-19.35 318.06,-19.35 318.06,-43.62"/>
+<text xml:space="preserve" text-anchor="middle" x="278.55" y="-27.88" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">json_module</text>
+</g>
+<!-- module~zarr_json&#45;&gt;json_module -->
+<g id="module~~zarr_meta~~UsesGraph_edge5" class="edge">
+<title>module~zarr_json&#45;&gt;json_module</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M362.06,-61.08C350.78,-57.03 337.58,-52.3 325.1,-47.82"/>
+<polygon fill="#000000" stroke="#000000" points="326.39,-44.56 315.8,-44.48 324.03,-51.15 326.39,-44.56"/>
+</g>
+<!-- iso_fortran_env -->
+<g id="module~~zarr_meta~~UsesGraph_node5" class="node">
+<title>iso_fortran_env</title>
+<g id="a_module~~zarr_meta~~UsesGraph_node5"><a xlink:href="http://fortranwiki.org/fortran/show/iso_fortran_env" xlink:title="iso_fortran_env">
+<polygon fill="#337ab7" stroke="#337ab7" points="93.27,-83.62 0,-83.62 0,-59.35 93.27,-59.35 93.27,-83.62"/>
+<text xml:space="preserve" text-anchor="middle" x="46.63" y="-67.88" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">iso_fortran_env</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_kinds&#45;&gt;iso_fortran_env -->
+<g id="module~~zarr_meta~~UsesGraph_edge8" class="edge">
+<title>module~zarr_kinds&#45;&gt;iso_fortran_env</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M128.84,-71.48C121.28,-71.48 112.99,-71.48 104.7,-71.48"/>
+<polygon fill="#000000" stroke="#000000" points="104.96,-67.98 94.96,-71.48 104.96,-74.98 104.96,-67.98"/>
+</g>
+</g>
+</svg>
+</div>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#UsesGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="UsesGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="511pt" height="32pt"
+ viewBox="0.00 0.00 511.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 506.88,-28.27 506.88,4 -4,4"/>
+<!-- Module -->
+<g id="node1" class="node">
+<title>Module</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="54,-24.27 0,-24.27 0,0 54,0 54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Module</text>
+</g>
+<!-- Submodule -->
+<g id="node2" class="node">
+<title>Submodule</title>
+<polygon fill="#5bc0de" stroke="#5bc0de" points="144.13,-24.27 71.87,-24.27 71.87,0 144.13,0 144.13,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="108" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Submodule</text>
+</g>
+<!-- Subroutine -->
+<g id="node3" class="node">
+<title>Subroutine</title>
+<polygon fill="#d9534f" stroke="#d9534f" points="231.63,-24.27 162.37,-24.27 162.37,0 231.63,0 231.63,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="197" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Subroutine</text>
+</g>
+<!-- Function -->
+<g id="node4" class="node">
+<title>Function</title>
+<polygon fill="#d94e8f" stroke="#d94e8f" points="306.26,-24.27 249.74,-24.27 249.74,0 306.26,0 306.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Function</text>
+</g>
+<!-- Program -->
+<g id="node5" class="node">
+<title>Program</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="381.26,-24.27 324.74,-24.27 324.74,0 381.26,0 381.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="353" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Program</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node6" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="502.88,-24.27 399.12,-24.27 399.12,0 502.88,0 502.88,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="451" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a submodule to the (sub)module which it is
+descended from. Dashed arrows point from a module or program unit to 
+modules which it uses.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+            </li>
+        </ul>
+      </div>
+    </div>
+
+          <div class="card">
+      <h3 class="card-header card-title bg-light">Used by</h3>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: module~~zarr_meta~~UsedByGraph Pages: 1 -->
+<svg id="modulezarr_metaUsedByGraph" width="641pt" height="221pt"
+ viewBox="0.00 0.00 641.00 221.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="module~~zarr_meta~~UsedByGraph" class="graph" transform="scale(0.537004 0.537004) rotate(0) translate(4 408.37)">
+<title>module~~zarr_meta~~UsedByGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-408.37 1189.66,-408.37 1189.66,4 -4,4"/>
+<!-- module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_node1" class="node">
+<title>module~zarr_meta</title>
+<polygon fill="none" stroke="black" points="65.52,-199.5 0,-199.5 0,-175.23 65.52,-175.23 65.52,-199.5"/>
+<text xml:space="preserve" text-anchor="middle" x="32.76" y="-183.76" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_meta</text>
+</g>
+<!-- module~zarr -->
+<g id="module~~zarr_meta~~UsedByGraph_node2" class="node">
+<title>module~zarr</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node2"><a xlink:href="../module/zarr.html" xlink:title="zarr">
+<polygon fill="#337ab7" stroke="#337ab7" points="1185.66,-361.5 1131.66,-361.5 1131.66,-337.23 1185.66,-337.23 1185.66,-361.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1158.66" y="-345.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge1" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M896.25,-399.36C763.01,-390.85 728.86,-387.86 595.84,-399.36"/>
+</g>
+<!-- module~zarr_chunk_grid -->
+<g id="module~~zarr_meta~~UsedByGraph_node3" class="node">
+<title>module~zarr_chunk_grid</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node3"><a xlink:href="../module/zarr_chunk_grid.html" xlink:title="zarr_chunk_grid">
+<polygon fill="#337ab7" stroke="#337ab7" points="789.49,-371.5 693.22,-371.5 693.22,-347.23 789.49,-347.23 789.49,-371.5"/>
+<text xml:space="preserve" text-anchor="middle" x="741.36" y="-355.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_chunk_grid</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_chunk_grid -->
+<g id="module~~zarr_meta~~UsedByGraph_edge15" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_chunk_grid</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1043.9,-399.36C979.66,-407.31 962.85,-403.49 898.25,-399.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M896.25,-399.36C858.35,-396.94 816.73,-385.56 786.34,-375.56"/>
+<polygon fill="#000000" stroke="#000000" points="787.71,-372.33 777.11,-372.44 785.47,-378.96 787.71,-372.33"/>
+</g>
+<!-- module~zarr_codec_pipeline -->
+<g id="module~~zarr_meta~~UsedByGraph_node10" class="node">
+<title>module~zarr_codec_pipeline</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node10"><a xlink:href="../module/zarr_codec_pipeline.html" xlink:title="zarr_codec_pipeline">
+<polygon fill="#337ab7" stroke="#337ab7" points="800.37,-291.5 682.35,-291.5 682.35,-267.23 800.37,-267.23 800.37,-291.5"/>
+<text xml:space="preserve" text-anchor="middle" x="741.36" y="-275.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_pipeline</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_codec_pipeline -->
+<g id="module~~zarr_meta~~UsedByGraph_edge34" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_codec_pipeline</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1131.43,-339.25C1120.51,-335.36 1107.6,-331.19 1095.66,-328.36 998.56,-305.4 883.73,-291.93 811.95,-285.1"/>
+<polygon fill="#000000" stroke="#000000" points="812.6,-281.65 802.32,-284.2 811.95,-288.62 812.6,-281.65"/>
+</g>
+<!-- module~zarr_nodes -->
+<g id="module~~zarr_meta~~UsedByGraph_node15" class="node">
+<title>module~zarr_nodes</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node15"><a xlink:href="../module/zarr_nodes.html" xlink:title="zarr_nodes">
+<polygon fill="#337ab7" stroke="#337ab7" points="932.26,-361.5 862.24,-361.5 862.24,-337.23 932.26,-337.23 932.26,-361.5"/>
+<text xml:space="preserve" text-anchor="middle" x="897.25" y="-345.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_nodes</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_nodes -->
+<g id="module~~zarr_meta~~UsedByGraph_edge41" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_nodes</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1138.92,-361.95C1117.51,-375.29 1080.92,-395.03 1045.9,-399.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1043.9,-399.36C1001.6,-404.6 955.5,-383.92 926.74,-367.58"/>
+<polygon fill="#000000" stroke="#000000" points="928.66,-364.65 918.27,-362.58 925.1,-370.67 928.66,-364.65"/>
+</g>
+<!-- module~zarr_array_typed -->
+<g id="module~~zarr_meta~~UsedByGraph_node16" class="node">
+<title>module~zarr_array_typed</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node16"><a xlink:href="../module/zarr_array_typed.html" xlink:title="zarr_array_typed">
+<polygon fill="#337ab7" stroke="#337ab7" points="1095.66,-361.5 994.14,-361.5 994.14,-337.23 1095.66,-337.23 1095.66,-361.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1044.9" y="-345.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array_typed</text>
+</a>
+</g>
+</g>
+<!-- module~zarr&#45;&gt;module~zarr_array_typed -->
+<g id="module~~zarr_meta~~UsedByGraph_edge43" class="edge">
+<title>module~zarr&#45;&gt;module~zarr_array_typed</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1131.17,-349.36C1123.9,-349.36 1115.69,-349.36 1107.31,-349.36"/>
+<polygon fill="#000000" stroke="#000000" points="1107.37,-345.86 1097.37,-349.36 1107.37,-352.86 1107.37,-345.86"/>
+</g>
+<!-- module~zarr_chunk_grid&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge2" class="edge">
+<title>module~zarr_chunk_grid&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M705.29,-371.98C676.36,-381.67 634.03,-394.24 595.84,-399.36"/>
+</g>
+<!-- module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_node4" class="node">
+<title>module~zarr_codec_base</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node4"><a xlink:href="../module/zarr_codec_base.html" xlink:title="zarr_codec_base">
+<polygon fill="#337ab7" stroke="#337ab7" points="202.29,-199.5 101.52,-199.5 101.52,-175.23 202.29,-175.23 202.29,-199.5"/>
+<text xml:space="preserve" text-anchor="middle" x="151.9" y="-183.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_base</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_base&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge3" class="edge">
+<title>module~zarr_codec_base&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M101.22,-187.36C93.27,-187.36 85.1,-187.36 77.31,-187.36"/>
+<polygon fill="#000000" stroke="#000000" points="77.36,-183.86 67.36,-187.36 77.36,-190.86 77.36,-183.86"/>
+</g>
+<!-- module~zarr_codec_blosc -->
+<g id="module~~zarr_meta~~UsedByGraph_node5" class="node">
+<title>module~zarr_codec_blosc</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node5"><a xlink:href="../module/zarr_codec_blosc.html" xlink:title="zarr_codec_blosc">
+<polygon fill="#337ab7" stroke="#337ab7" points="646.35,-295.5 543.33,-295.5 543.33,-271.23 646.35,-271.23 646.35,-295.5"/>
+<text xml:space="preserve" text-anchor="middle" x="594.84" y="-279.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_blosc</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_blosc&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge4" class="edge">
+<title>module~zarr_codec_blosc&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M564.49,-295.87C513.44,-316.72 404.5,-357.31 307.67,-367.36"/>
+</g>
+<!-- module~zarr_codec_blosc&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge17" class="edge">
+<title>module~zarr_codec_blosc&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M565.34,-270.74C538.75,-259.96 497.65,-245.81 460.19,-243.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-243.36C389.56,-238.87 376.43,-205.39 307.67,-207.36"/>
+</g>
+<!-- module~zarr_codec_gzip -->
+<g id="module~~zarr_meta~~UsedByGraph_node8" class="node">
+<title>module~zarr_codec_gzip</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node8"><a xlink:href="../module/zarr_codec_gzip.html" xlink:title="zarr_codec_gzip">
+<polygon fill="#337ab7" stroke="#337ab7" points="355.18,-339.5 258.16,-339.5 258.16,-315.23 355.18,-315.23 355.18,-339.5"/>
+<text xml:space="preserve" text-anchor="middle" x="306.67" y="-323.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_gzip</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_blosc&#45;&gt;module~zarr_codec_gzip -->
+<g id="module~~zarr_meta~~UsedByGraph_edge30" class="edge">
+<title>module~zarr_codec_blosc&#45;&gt;module~zarr_codec_gzip</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-243.36C405.38,-239.9 353.7,-281.32 326.79,-307.25"/>
+<polygon fill="#000000" stroke="#000000" points="324.65,-304.45 320.03,-313.98 329.59,-309.41 324.65,-304.45"/>
+</g>
+<!-- module~zarr_codec_zstd -->
+<g id="module~~zarr_meta~~UsedByGraph_node14" class="node">
+<title>module~zarr_codec_zstd</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node14"><a xlink:href="../module/zarr_codec_zstd.html" xlink:title="zarr_codec_zstd">
+<polygon fill="#337ab7" stroke="#337ab7" points="507.33,-295.5 411.06,-295.5 411.06,-271.23 507.33,-271.23 507.33,-295.5"/>
+<text xml:space="preserve" text-anchor="middle" x="459.19" y="-279.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_zstd</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_blosc&#45;&gt;module~zarr_codec_zstd -->
+<g id="module~~zarr_meta~~UsedByGraph_edge39" class="edge">
+<title>module~zarr_codec_blosc&#45;&gt;module~zarr_codec_zstd</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M542.93,-283.36C535.01,-283.36 526.77,-283.36 518.7,-283.36"/>
+<polygon fill="#000000" stroke="#000000" points="518.96,-279.86 508.96,-283.36 518.96,-286.86 518.96,-279.86"/>
+</g>
+<!-- module~zarr_codec_bytes -->
+<g id="module~~zarr_meta~~UsedByGraph_node6" class="node">
+<title>module~zarr_codec_bytes</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node6"><a xlink:href="../module/zarr_codec_bytes.html" xlink:title="zarr_codec_bytes">
+<polygon fill="#337ab7" stroke="#337ab7" points="358.56,-53.5 254.79,-53.5 254.79,-29.23 358.56,-29.23 358.56,-53.5"/>
+<text xml:space="preserve" text-anchor="middle" x="306.67" y="-37.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_bytes</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_bytes&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge5" class="edge">
+<title>module~zarr_codec_bytes&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M254.38,-53.03C224.38,-60.46 186.02,-70.99 152.9,-83.36"/>
+</g>
+<!-- module~zarr_codec_bytes&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge18" class="edge">
+<title>module~zarr_codec_bytes&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M254.57,-53.19C248.79,-55.7 243.22,-58.72 238.29,-62.36 201.89,-89.28 175.82,-136.57 162.65,-164.63"/>
+<polygon fill="#000000" stroke="#000000" points="159.5,-163.09 158.58,-173.65 165.88,-165.98 159.5,-163.09"/>
+</g>
+<!-- module~zarr_codec_crc32c -->
+<g id="module~~zarr_meta~~UsedByGraph_node7" class="node">
+<title>module~zarr_codec_crc32c</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node7"><a xlink:href="../module/zarr_codec_crc32c.html" xlink:title="zarr_codec_crc32c">
+<polygon fill="#337ab7" stroke="#337ab7" points="361.93,-259.5 251.41,-259.5 251.41,-235.23 361.93,-235.23 361.93,-259.5"/>
+<text xml:space="preserve" text-anchor="middle" x="306.67" y="-243.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_crc32c</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_crc32c&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge6" class="edge">
+<title>module~zarr_codec_crc32c&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M291.14,-259.85C254.58,-291.13 161.11,-370.14 152.9,-367.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M150.9,-367.36C82.95,-344.3 50.96,-254.18 39.27,-210.86"/>
+<polygon fill="#000000" stroke="#000000" points="42.67,-210.04 36.81,-201.21 35.89,-211.77 42.67,-210.04"/>
+</g>
+<!-- module~zarr_codec_crc32c&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge19" class="edge">
+<title>module~zarr_codec_crc32c&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M272.74,-234.74C261.78,-230.51 249.5,-225.75 238.29,-221.36 224.11,-215.8 208.63,-209.66 194.79,-204.14"/>
+<polygon fill="#000000" stroke="#000000" points="196.09,-200.89 185.51,-200.44 193.5,-207.39 196.09,-200.89"/>
+</g>
+<!-- module~zarr_codec_gzip&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge7" class="edge">
+<title>module~zarr_codec_gzip&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M274.34,-339.9C236.52,-354.28 175.23,-374.94 152.9,-367.36"/>
+</g>
+<!-- module~zarr_codec_gzip&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge20" class="edge">
+<title>module~zarr_codec_gzip&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M262.44,-314.82C253.97,-311.25 245.49,-306.81 238.29,-301.36 205.17,-276.28 178.75,-235.02 164.5,-209.62"/>
+<polygon fill="#000000" stroke="#000000" points="167.73,-208.24 159.87,-201.13 161.58,-211.59 167.73,-208.24"/>
+</g>
+<!-- module~zarr_codec_numcodecs -->
+<g id="module~~zarr_meta~~UsedByGraph_node9" class="node">
+<title>module~zarr_codec_numcodecs</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node9"><a xlink:href="../module/zarr_codec_numcodecs.html" xlink:title="zarr_codec_numcodecs">
+<polygon fill="#337ab7" stroke="#337ab7" points="375.06,-179.5 238.29,-179.5 238.29,-155.23 375.06,-155.23 375.06,-179.5"/>
+<text xml:space="preserve" text-anchor="middle" x="306.67" y="-163.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_numcodecs</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_numcodecs&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge8" class="edge">
+<title>module~zarr_codec_numcodecs&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M258.12,-154.74C251.32,-152.31 244.52,-149.52 238.29,-146.36 196.22,-125.05 197.08,-66.86 152.9,-83.36"/>
+</g>
+<!-- module~zarr_codec_numcodecs&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge21" class="edge">
+<title>module~zarr_codec_numcodecs&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M238.22,-176.19C230.07,-177.26 221.79,-178.34 213.74,-179.4"/>
+<polygon fill="#000000" stroke="#000000" points="213.53,-175.89 204.07,-180.66 214.43,-182.84 213.53,-175.89"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge9" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M719.48,-266.84C691.95,-250.77 641.65,-222.88 595.84,-205.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M593.84,-205.36C529.18,-180.63 525.58,-148.11 460.19,-125.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-125.36C401.98,-105.8 424.59,-53.38 375.06,-20.36 349.17,-3.1 338.75,0.21 307.67,-1.36"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge22" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-125.36C414.41,-110.13 415.22,-165.2 375.06,-188.36 348.1,-203.9 338.78,-206.47 307.67,-207.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M305.67,-207.36C275.24,-208.23 241.67,-204.38 213.77,-199.82"/>
+<polygon fill="#000000" stroke="#000000" points="214.52,-196.4 204.08,-198.17 213.34,-203.3 214.52,-196.4"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_blosc -->
+<g id="module~~zarr_meta~~UsedByGraph_edge27" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_blosc</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M681.99,-280.98C674.1,-281.19 665.97,-281.42 658.02,-281.64"/>
+<polygon fill="#000000" stroke="#000000" points="657.93,-278.14 648.03,-281.92 658.13,-285.14 657.93,-278.14"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_bytes -->
+<g id="module~~zarr_meta~~UsedByGraph_edge28" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_bytes</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-125.36C414.41,-110.13 416.28,-83.57 375.06,-62.36 372.05,-60.81 368.91,-59.35 365.69,-57.98"/>
+<polygon fill="#000000" stroke="#000000" points="367.26,-54.84 356.68,-54.46 364.72,-61.36 367.26,-54.84"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_crc32c -->
+<g id="module~~zarr_meta~~UsedByGraph_edge29" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_crc32c</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M593.84,-205.36C553.4,-189.34 436.66,-214.23 365.39,-232.01"/>
+<polygon fill="#000000" stroke="#000000" points="364.67,-228.58 355.83,-234.42 366.38,-235.36 364.67,-228.58"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_gzip -->
+<g id="module~~zarr_meta~~UsedByGraph_edge31" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_gzip</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M593.84,-361.36C515.21,-370.45 424.48,-355.32 366.63,-342.44"/>
+<polygon fill="#000000" stroke="#000000" points="367.52,-339.05 356.99,-340.23 365.96,-345.87 367.52,-339.05"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_numcodecs -->
+<g id="module~~zarr_meta~~UsedByGraph_edge33" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_numcodecs</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-125.36C453.31,-123.66 400.91,-138.87 359.29,-151.45"/>
+<polygon fill="#000000" stroke="#000000" points="358.43,-148.06 349.88,-154.31 360.47,-154.75 358.43,-148.06"/>
+</g>
+<!-- module~zarr_codec_scale -->
+<g id="module~~zarr_meta~~UsedByGraph_node11" class="node">
+<title>module~zarr_codec_scale</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node11"><a xlink:href="../module/zarr_codec_scale.html" xlink:title="zarr_codec_scale">
+<polygon fill="#337ab7" stroke="#337ab7" points="358.18,-137.5 255.16,-137.5 255.16,-113.23 358.18,-113.23 358.18,-137.5"/>
+<text xml:space="preserve" text-anchor="middle" x="306.67" y="-121.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_scale</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_scale -->
+<g id="module~~zarr_meta~~UsedByGraph_edge37" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_scale</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-125.36C430.21,-115.62 397.49,-114.51 369.72,-116.29"/>
+<polygon fill="#000000" stroke="#000000" points="369.75,-112.78 360.06,-117.06 370.3,-119.76 369.75,-112.78"/>
+</g>
+<!-- module~zarr_codec_vlen -->
+<g id="module~~zarr_meta~~UsedByGraph_node13" class="node">
+<title>module~zarr_codec_vlen</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node13"><a xlink:href="../module/zarr_codec_vlen.html" xlink:title="zarr_codec_vlen">
+<polygon fill="#337ab7" stroke="#337ab7" points="355.56,-95.5 257.79,-95.5 257.79,-71.23 355.56,-71.23 355.56,-95.5"/>
+<text xml:space="preserve" text-anchor="middle" x="306.67" y="-79.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_vlen</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_vlen -->
+<g id="module~~zarr_meta~~UsedByGraph_edge38" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_vlen</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M458.19,-125.36C428.45,-115.01 394.73,-105.41 366.75,-98.01"/>
+<polygon fill="#000000" stroke="#000000" points="367.97,-94.71 357.41,-95.56 366.19,-101.48 367.97,-94.71"/>
+</g>
+<!-- module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_zstd -->
+<g id="module~~zarr_meta~~UsedByGraph_edge40" class="edge">
+<title>module~zarr_codec_pipeline&#45;&gt;module~zarr_codec_zstd</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M709.83,-292C700.84,-295.99 691.08,-300.62 682.35,-305.36 642.11,-327.24 641.34,-356.1 595.84,-361.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M593.84,-361.36C547.53,-366.72 502.59,-328.97 478.45,-304.09"/>
+<polygon fill="#000000" stroke="#000000" points="481.23,-301.94 471.84,-297.03 476.11,-306.72 481.23,-301.94"/>
+</g>
+<!-- module~zarr_codec_scale&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge10" class="edge">
+<title>module~zarr_codec_scale&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M264.68,-112.81C221.28,-99.73 158.27,-81.36 152.9,-83.36"/>
+</g>
+<!-- module~zarr_codec_scale&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge23" class="edge">
+<title>module~zarr_codec_scale&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M262.21,-137.88C254.19,-140.48 245.93,-143.35 238.29,-146.36 221.01,-153.16 202.36,-161.94 186.91,-169.63"/>
+<polygon fill="#000000" stroke="#000000" points="185.48,-166.43 178.13,-174.06 188.63,-172.68 185.48,-166.43"/>
+</g>
+<!-- module~zarr_codec_sharding -->
+<g id="module~~zarr_meta~~UsedByGraph_node12" class="node">
+<title>module~zarr_codec_sharding</title>
+<g id="a_module~~zarr_meta~~UsedByGraph_node12"><a xlink:href="../module/zarr_codec_sharding.html" xlink:title="zarr_codec_sharding">
+<polygon fill="#5bc0de" stroke="#5bc0de" points="958.14,-130.5 836.37,-130.5 836.37,-106.23 958.14,-106.23 958.14,-130.5"/>
+<text xml:space="preserve" text-anchor="middle" x="897.25" y="-114.76" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_sharding</text>
+</a>
+</g>
+</g>
+<!-- module~zarr_codec_sharding&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge11" class="edge">
+<title>module~zarr_codec_sharding&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M863.17,-105.83C774.35,-73.49 522.8,9.52 307.67,-1.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M305.67,-1.36C274.59,-2.67 266.24,-6.68 238.29,-20.36 195.93,-41.1 197.08,-66.86 152.9,-83.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M150.9,-83.36C107.31,-99.65 69.65,-140.64 49.47,-166.02"/>
+<polygon fill="#000000" stroke="#000000" points="46.88,-163.65 43.54,-173.7 52.42,-167.93 46.88,-163.65"/>
+</g>
+<!-- module~zarr_codec_sharding&#45;&gt;module~zarr_codec_pipeline -->
+<g id="module~~zarr_meta~~UsedByGraph_edge36" class="edge">
+<title>module~zarr_codec_sharding&#45;&gt;module~zarr_codec_pipeline</title>
+<path fill="none" stroke="#000000" d="M884.18,-130.99C857.77,-158.62 794.66,-224.64 762.28,-258.52"/>
+<polygon fill="#000000" stroke="#000000" points="759.81,-256.04 755.43,-265.69 764.87,-260.88 759.81,-256.04"/>
+</g>
+<!-- module~zarr_codec_vlen&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge12" class="edge">
+<title>module~zarr_codec_vlen&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M257.34,-74.89C226.49,-71.51 186.2,-70.92 152.9,-83.36"/>
+</g>
+<!-- module~zarr_codec_vlen&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge24" class="edge">
+<title>module~zarr_codec_vlen&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M257.35,-95.36C250.73,-97.87 244.19,-100.85 238.29,-104.36 210.93,-120.64 185.59,-147.36 169.74,-166.08"/>
+<polygon fill="#000000" stroke="#000000" points="167.18,-163.68 163.52,-173.62 172.58,-168.13 167.18,-163.68"/>
+</g>
+<!-- module~zarr_codec_zstd&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge13" class="edge">
+<title>module~zarr_codec_zstd&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M431.81,-295.97C424.78,-299.84 417.39,-304.4 411.06,-309.36 392.49,-323.91 395.17,-336.03 375.06,-348.36 348.53,-364.63 338.63,-364.15 307.67,-367.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M305.67,-367.36C238.14,-374.37 217.2,-389.18 152.9,-367.36"/>
+</g>
+<!-- module~zarr_codec_zstd&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge25" class="edge">
+<title>module~zarr_codec_zstd&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M410.97,-289.1C364.89,-292.68 293.83,-292.74 238.29,-268.36 209,-255.51 183.6,-228.08 168.29,-208.71"/>
+<polygon fill="#000000" stroke="#000000" points="171.18,-206.74 162.34,-200.9 165.61,-210.98 171.18,-206.74"/>
+</g>
+<!-- module~zarr_codec_zstd&#45;&gt;module~zarr_codec_gzip -->
+<g id="module~~zarr_meta~~UsedByGraph_edge32" class="edge">
+<title>module~zarr_codec_zstd&#45;&gt;module~zarr_codec_gzip</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M415.06,-295.97C398.37,-300.85 379.09,-306.49 361.5,-311.63"/>
+<polygon fill="#000000" stroke="#000000" points="360.88,-308.16 352.27,-314.33 362.85,-314.88 360.88,-308.16"/>
+</g>
+<!-- module~zarr_nodes&#45;&gt;module~zarr_meta -->
+<g id="module~~zarr_meta~~UsedByGraph_edge14" class="edge">
+<title>module~zarr_nodes&#45;&gt;module~zarr_meta</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M740.36,-319.36C713.32,-317.12 705.37,-324 682.35,-338.36 662.88,-350.51 665.01,-362 646.35,-375.36 626.14,-389.83 620.47,-396.06 595.84,-399.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M593.84,-399.36C467,-416.36 435.09,-355.4 307.67,-367.36"/>
+</g>
+<!-- module~zarr_nodes&#45;&gt;module~zarr_chunk_grid -->
+<g id="module~~zarr_meta~~UsedByGraph_edge16" class="edge">
+<title>module~zarr_nodes&#45;&gt;module~zarr_chunk_grid</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M862.1,-351.58C844.17,-352.75 821.69,-354.21 801.07,-355.55"/>
+<polygon fill="#000000" stroke="#000000" points="801.1,-352.04 791.35,-356.18 801.56,-359.02 801.1,-352.04"/>
+</g>
+<!-- module~zarr_nodes&#45;&gt;module~zarr_codec_base -->
+<g id="module~~zarr_meta~~UsedByGraph_edge26" class="edge">
+<title>module~zarr_nodes&#45;&gt;module~zarr_codec_base</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M862.01,-340.55C831.02,-333.1 783.98,-323.04 742.36,-319.36"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M740.36,-319.36C713.34,-316.97 705.27,-314.87 682.35,-300.36 662.69,-287.91 666.51,-273.98 646.35,-262.36 580.29,-224.29 383.89,-205.18 307.67,-207.36"/>
+</g>
+<!-- module~zarr_nodes&#45;&gt;module~zarr_codec_pipeline -->
+<g id="module~~zarr_meta~~UsedByGraph_edge35" class="edge">
+<title>module~zarr_nodes&#45;&gt;module~zarr_codec_pipeline</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M869.01,-336.78C849.83,-327.94 823.56,-315.88 800.37,-305.36 793.97,-302.46 787.17,-299.39 780.56,-296.42"/>
+<polygon fill="#000000" stroke="#000000" points="782.35,-293.39 771.79,-292.49 779.49,-299.78 782.35,-293.39"/>
+</g>
+<!-- module~zarr_array_typed&#45;&gt;module~zarr_nodes -->
+<g id="module~~zarr_meta~~UsedByGraph_edge42" class="edge">
+<title>module~zarr_array_typed&#45;&gt;module~zarr_nodes</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M993.78,-349.36C977.49,-349.36 959.52,-349.36 943.6,-349.36"/>
+<polygon fill="#000000" stroke="#000000" points="943.94,-345.86 933.94,-349.36 943.94,-352.86 943.94,-345.86"/>
+</g>
+</g>
+</svg>
+</div>                <script>
+                  var panmodulezarr_metaUsedByGraph = svgPanZoom('#modulezarr_metaUsedByGraph',
+                    {zoomEnabled: true, controlIconsEnabled: true, fit: true, center: true,}
+                  );
+                </script>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#UsedByGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="UsedByGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="511pt" height="32pt"
+ viewBox="0.00 0.00 511.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 506.88,-28.27 506.88,4 -4,4"/>
+<!-- Module -->
+<g id="node1" class="node">
+<title>Module</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="54,-24.27 0,-24.27 0,0 54,0 54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Module</text>
+</g>
+<!-- Submodule -->
+<g id="node2" class="node">
+<title>Submodule</title>
+<polygon fill="#5bc0de" stroke="#5bc0de" points="144.13,-24.27 71.87,-24.27 71.87,0 144.13,0 144.13,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="108" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Submodule</text>
+</g>
+<!-- Subroutine -->
+<g id="node3" class="node">
+<title>Subroutine</title>
+<polygon fill="#d9534f" stroke="#d9534f" points="231.63,-24.27 162.37,-24.27 162.37,0 231.63,0 231.63,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="197" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Subroutine</text>
+</g>
+<!-- Function -->
+<g id="node4" class="node">
+<title>Function</title>
+<polygon fill="#d94e8f" stroke="#d94e8f" points="306.26,-24.27 249.74,-24.27 249.74,0 306.26,0 306.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Function</text>
+</g>
+<!-- Program -->
+<g id="node5" class="node">
+<title>Program</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="381.26,-24.27 324.74,-24.27 324.74,0 381.26,0 381.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="353" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Program</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node6" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="502.88,-24.27 399.12,-24.27 399.12,0 502.88,0 502.88,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="451" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a submodule to the (sub)module which it is
+descended from. Dashed arrows point from a module or program unit to 
+modules which it uses.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+            </li>
+        </ul>
+      </div>
+    </div>
+
+      <br>
+
+
+        <section>
+          <h2>Variables</h2>
+            <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-zarr_node_array"></span>
+              integer,
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>ZARR_NODE_ARRAY</strong></td>
+<td> =</td>
+                <td>1</td>
+            <td>
+                
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-zarr_node_group"></span>
+              integer,
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>ZARR_NODE_GROUP</strong></td>
+<td> =</td>
+                <td>2</td>
+            <td>
+                
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-zarr_key_default"></span>
+              integer,
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>ZARR_KEY_DEFAULT</strong></td>
+<td> =</td>
+                <td>1</td>
+            <td>
+                <p>v3 <code>default</code>: c/0/1</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-zarr_key_v2"></span>
+              integer,
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>ZARR_KEY_V2</strong></td>
+<td> =</td>
+                <td>2</td>
+            <td>
+                <p>v2, and v3 <code>v2</code>: 0.1</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+        </section>
+        <br>
+
+
+
+
+        <section>
+          <h2>Derived Types</h2>
+              <div class="card">
+    <div class="card-header codesum">
+      <span class="anchor" id="type-zarr_codec_spec"></span>
+      <h3>
+        type, public&nbsp;::&nbsp;
+        <a href='../type/zarr_codec_spec.html'>zarr_codec_spec</a>
+        
+      </h3>
+    </div>
+    <div class="card-body">
+      <p>A codec (v3) or a v2 compressor/filter: its name (v2: its <code>id</code>) and its
+configuration as a JSON object, unallocated if it has none.</p>
+
+        <h4>Components</h4>
+          <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-name~60"></span>
+              character(len=:),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>name</strong></td>
+                <td></td>
+                <td></td>
+            <td>
+
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-configuration"></span>
+              character(len=:),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>configuration</strong></td>
+                <td></td>
+                <td></td>
+            <td>
+
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum">
+      <span class="anchor" id="type-zarr_dimension_name"></span>
+      <h3>
+        type, public&nbsp;::&nbsp;
+        <a href='../type/zarr_dimension_name.html'>zarr_dimension_name</a>
+        
+      </h3>
+    </div>
+    <div class="card-body">
+      <p>One dimension name; unallocated for JSON <code>null</code>.</p>
+
+        <h4>Components</h4>
+          <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-name~61"></span>
+              character(len=:),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>name</strong></td>
+                <td></td>
+                <td></td>
+            <td>
+
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum">
+      <span class="anchor" id="type-zarr_metadata"></span>
+      <h3>
+        type, public&nbsp;::&nbsp;
+        <a href='../type/zarr_metadata.html'>zarr_metadata</a>
+        
+      </h3>
+    </div>
+    <div class="card-body">
+      <p>Metadata of an array or a group.</p>
+
+        <h4>Components</h4>
+          <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-zarr_format~22"></span>
+              integer,
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>zarr_format</strong></td>
+<td> =</td>
+                <td>3</td>
+            <td>
+
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-node_type"></span>
+              integer,
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>node_type</strong></td>
+<td> =</td>
+                <td>ZARR_NODE_ARRAY</td>
+            <td>
+
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-shape~15"></span>
+              integer(kind=int64),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>shape</strong>(:)</td>
+                <td></td>
+                <td></td>
+            <td>
+<p>Zarr order</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-chunks~12"></span>
+              integer(kind=int64),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>chunks</strong>(:)</td>
+                <td></td>
+                <td></td>
+            <td>
+<p>chunk (v3: chunk grid) shape, Zarr order</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dtype~2"></span>
+              type(<a href='../type/zarr_dtype.html'>zarr_dtype</a>),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>dtype</strong></td>
+                <td></td>
+                <td></td>
+            <td>
+
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-fill_value~8"></span>
+              integer(kind=int8),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>fill_value</strong>(:)</td>
+                <td></td>
+                <td></td>
+            <td>
+<p>one element, native byte order; unallocated is v2's null</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-key_encoding~2"></span>
+              integer,
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key_encoding</strong></td>
+<td> =</td>
+                <td>ZARR_KEY_DEFAULT</td>
+            <td>
+
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-separator~2"></span>
+              character(len=1),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>separator</strong></td>
+<td> =</td>
+                <td>&#39;/&#39;</td>
+            <td>
+
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-codecs"></span>
+              type(<a href='../type/zarr_codec_spec.html'>zarr_codec_spec</a>),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>codecs</strong>(:)</td>
+                <td></td>
+                <td></td>
+            <td>
+<p>v3</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-order"></span>
+              character(len=1),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>order</strong></td>
+<td> =</td>
+                <td>&#39;C&#39;</td>
+            <td>
+<p>v2: 'C' or 'F'</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filters~8"></span>
+              type(<a href='../type/zarr_codec_spec.html'>zarr_codec_spec</a>),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>filters</strong>(:)</td>
+                <td></td>
+                <td></td>
+            <td>
+<p>v2; unallocated is null</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-compressor"></span>
+              type(<a href='../type/zarr_codec_spec.html'>zarr_codec_spec</a>),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>compressor</strong></td>
+                <td></td>
+                <td></td>
+            <td>
+<p>v2; unallocated is null</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_names~9"></span>
+              type(<a href='../type/zarr_dimension_name.html'>zarr_dimension_name</a>),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>dimension_names</strong>(:)</td>
+                <td></td>
+                <td></td>
+            <td>
+<p>none given if unallocated</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-attributes~2"></span>
+              character(len=:),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>attributes</strong></td>
+                <td></td>
+                <td></td>
+            <td>
+<p>JSON object</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-extensions"></span>
+              character(len=:),
+            </td>
+              <td>public,</td>
+            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>extensions</strong></td>
+                <td></td>
+                <td></td>
+            <td>
+<p>JSON object of extra members kept as they were</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+
+
+    </div>
+  </div>
+
+        </section>
+        <br>
+
+
+        <section>
+          <h2>Subroutines</h2>
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-zarr_parse_v3"></span> <h3>public  subroutine <a href='../proc/zarr_parse_v3.html'>zarr_parse_v3</a>(text, md, stat, errmsg)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Parse a v3 <code>zarr.json</code> (array or group).</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-text~17"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>text</strong></td>
+            <td>
+<p>text of <code>zarr.json</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-md~13"></span>
+              type(<a href='../type/zarr_metadata.html'>zarr_metadata</a>),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>md</strong></td>
+            <td>
+<p>the metadata</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~150"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+<p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~146"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+<p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-zarr_write_v3"></span> <h3>public  subroutine <a href='../proc/zarr_write_v3.html'>zarr_write_v3</a>(md, text, stat, errmsg)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Write <code>md</code> as the text of a v3 <code>zarr.json</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-md~14"></span>
+              type(<a href='../type/zarr_metadata.html'>zarr_metadata</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>md</strong></td>
+            <td>
+<p>the metadata</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-text~18"></span>
+              character(len=:),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>text</strong></td>
+            <td>
+<p>text of <code>zarr.json</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~151"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+<p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~147"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+<p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-zarr_parse_v2"></span> <h3>public  subroutine <a href='../proc/zarr_parse_v2.html'>zarr_parse_v2</a>(node_type, text, attrs, md, stat, errmsg)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Parse v2 metadata: <code>text</code> is the <code>.zarray</code> or <code>.zgroup</code> document (as
+<code>node_type</code> says), <code>attrs</code> the <code>.zattrs</code> document if there is one. For
+arrays, an <code>_ARRAY_DIMENSIONS</code> attribute (xarray's convention) becomes
+the dimension names.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-node_type~2"></span>
+              integer,
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>node_type</strong></td>
+            <td>
+<p><code>ZARR_NODE_ARRAY</code> (<code>text</code> is <code>.zarray</code>) or <code>ZARR_NODE_GROUP</code> (<code>.zgroup</code>)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-text~19"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>text</strong></td>
+            <td>
+<p>text of <code>.zarray</code> or <code>.zgroup</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-attrs~3"></span>
+              character(len=*),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>attrs</strong></td>
+            <td>
+<p>text of <code>.zattrs</code>, if there is one</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-md~15"></span>
+              type(<a href='../type/zarr_metadata.html'>zarr_metadata</a>),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>md</strong></td>
+            <td>
+<p>the metadata</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~152"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+<p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~148"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+<p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-zarr_write_v2"></span> <h3>public  subroutine <a href='../proc/zarr_write_v2.html'>zarr_write_v2</a>(md, text, attrs, stat, errmsg)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Write <code>md</code> as v2 metadata: <code>text</code> is the <code>.zarray</code> or <code>.zgroup</code>
+document, <code>attrs</code> the <code>.zattrs</code> document (dimension names go into its
+<code>_ARRAY_DIMENSIONS</code> when every dimension has one).</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-md~16"></span>
+              type(<a href='../type/zarr_metadata.html'>zarr_metadata</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>md</strong></td>
+            <td>
+<p>the metadata</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-text~20"></span>
+              character(len=:),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>text</strong></td>
+            <td>
+<p>text of <code>.zarray</code> or <code>.zgroup</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-attrs~4"></span>
+              character(len=:),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>attrs</strong></td>
+            <td>
+<p>text of <code>.zattrs</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~153"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+<p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~149"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+<p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-zarr_codec_list"></span> <h3>public  subroutine <a href='../proc/zarr_codec_list.html'>zarr_codec_list</a>(json, p, v2, codecs, stat, errmsg)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>A list of codecs: v3 objects <code>{name, configuration}</code> (or bare names), or
+with <code>v2</code> numcodecs objects <code>{id, ...}</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-json~44"></span>
+              type(json_core),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>json</strong></td>
+            <td>
+<p>JSON parser</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-p~45"></span>
+              type(json_value),
+            </td>
+<td></td>
+              <td></td>            <td>
+              pointer
+            </td>
+            <td>::</td>
+            <td><strong>p</strong></td>
+            <td>
+<p>JSON array of codecs</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-v2"></span>
+              logical,
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>v2</strong></td>
+            <td>
+<p>v2 codecs (named by <code>id</code>) rather than v3 (<code>name</code>, <code>configuration</code>)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-codecs~2"></span>
+              type(<a href='../type/zarr_codec_spec.html'>zarr_codec_spec</a>),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>codecs</strong>(:)</td>
+            <td>
+<p>the codecs</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~165"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+<p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~161"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+<p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-zarr_codec_list_text"></span> <h3>public  subroutine <a href='../proc/zarr_codec_list_text.html'>zarr_codec_list_text</a>(codecs, text, stat, errmsg)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>A list of v3 codecs as the text of a JSON array of <code>{name, configuration}</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-codecs~3"></span>
+              type(<a href='../type/zarr_codec_spec.html'>zarr_codec_spec</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>codecs</strong>(:)</td>
+            <td>
+<p>the codecs</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-text~23"></span>
+              character(len=:),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>text</strong></td>
+            <td>
+<p>the JSON array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~166"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+<p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~162"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+<p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+        </section>
+        <br>
+
+
+
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

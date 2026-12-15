@@ -1,0 +1,857 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>zarr_write_v3 &ndash; zarr-fortran</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>zarr_write_v3
+      <small>Subroutine</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title=" 3.1% of total for procedures.">87 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/zarr_meta.f90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/zarr_meta.f90.html'>zarr_meta.f90</a></li>
+                <li class="breadcrumb-item"><a href='../module/zarr_meta.html'>zarr_meta</a></li>
+            <li class="breadcrumb-item active" aria-current="page">zarr_write_v3</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+  
+  <div class="row">
+    <div class="col-md-3 hidden-xs hidden-sm visible-md visible-lg">
+      <div id="sidebar">
+      <h3>Contents</h3>
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+    <div class="card card-primary">
+      <div class="card-header text-left"><h3 class="card-title">Source Code</h3></div>
+      <div class="list-group">
+        <a class="list-group-item" href="../proc/zarr_write_v3.html#src">zarr_write_v3</a>
+      </div>
+    </div>
+
+
+  </div>
+
+    </div>
+    
+    <div class="col-md-9" id='text'>
+    <h2>public  subroutine zarr_write_v3(md, text, stat, errmsg)  
+</h2>
+    
+
+    <p>Write <code>md</code> as the text of a v3 <code>zarr.json</code>.</p>
+
+
+    <h3>Arguments</h3>
+        <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-md~14"></span>
+              type(<a href='../type/zarr_metadata.html'>zarr_metadata</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>md</strong></td>
+            <td>
+                <p>the metadata</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-text~18"></span>
+              character(len=:),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>text</strong></td>
+            <td>
+                <p>text of <code>zarr.json</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~151"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p><code>ZARR_OK</code>, or the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~147"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>error message, set on failure</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <br>
+    <div class="card">
+      <div class="card-header">
+  <h3 class="card-title">Calls</h3>
+      </div>
+      <div class="card-body">
+  <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: proc~~zarr_write_v3~~CallsGraph Pages: 1 -->
+<svg id="proczarr_write_v3CallsGraph" width="504pt" height="742pt"
+ viewBox="0.00 0.00 504.00 742.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="proc~~zarr_write_v3~~CallsGraph" class="graph" transform="scale(1 1) rotate(0) translate(4 738.27)">
+<title>proc~~zarr_write_v3~~CallsGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-738.27 500.08,-738.27 500.08,4 -4,4"/>
+<!-- proc~zarr_write_v3 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node1" class="node">
+<title>proc~zarr_write_v3</title>
+<polygon fill="none" stroke="black" points="82.02,-297.27 0,-297.27 0,-273 82.02,-273 82.02,-297.27"/>
+<text xml:space="preserve" text-anchor="middle" x="41.01" y="-281.53" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_write_v3</text>
+</g>
+<!-- add -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node2" class="node">
+<title>add</title>
+<polygon fill="#777777" stroke="#777777" points="368.17,-734.27 314.17,-734.27 314.17,-710 368.17,-710 368.17,-734.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-718.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">add</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;add -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge1" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;add</title>
+<path fill="none" stroke="#000000" d="M41.42,-297.7C39.85,-344.65 40.21,-512.39 118.02,-614.13 164.06,-674.34 252.41,-702.89 302.71,-714.8"/>
+<polygon fill="#000000" stroke="#000000" points="301.73,-718.17 312.26,-716.95 303.27,-711.34 301.73,-718.17"/>
+</g>
+<!-- clone -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node3" class="node">
+<title>clone</title>
+<polygon fill="#777777" stroke="#777777" points="208.15,-318.27 154.15,-318.27 154.15,-294 208.15,-294 208.15,-318.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-302.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">clone</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;clone -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge2" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;clone</title>
+<path fill="none" stroke="#000000" d="M82.34,-291.27C101.37,-294.16 123.95,-297.59 142.62,-300.43"/>
+<polygon fill="#000000" stroke="#000000" points="142.05,-303.88 152.46,-301.93 143.1,-296.96 142.05,-303.88"/>
+</g>
+<!-- create_array -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node4" class="node">
+<title>create_array</title>
+<polygon fill="#777777" stroke="#777777" points="380.68,-692.27 301.66,-692.27 301.66,-668 380.68,-668 380.68,-692.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-676.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">create_array</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;create_array -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge3" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;create_array</title>
+<path fill="none" stroke="#000000" d="M42.5,-297.73C44.67,-338.74 56.34,-470.58 118.02,-554.13 160.96,-612.29 239.31,-647.48 290.55,-665.36"/>
+<polygon fill="#000000" stroke="#000000" points="289.34,-668.65 299.94,-668.54 291.58,-662.02 289.34,-668.65"/>
+</g>
+<!-- create_object -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node5" class="node">
+<title>create_object</title>
+<polygon fill="#777777" stroke="#777777" points="222.91,-276.27 139.39,-276.27 139.39,-252 222.91,-252 222.91,-276.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-260.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">create_object</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;create_object -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge4" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;create_object</title>
+<path fill="none" stroke="#000000" d="M82.34,-279C96.55,-276.84 112.75,-274.38 127.81,-272.09"/>
+<polygon fill="#000000" stroke="#000000" points="128.2,-275.57 137.56,-270.61 127.15,-268.65 128.2,-275.57"/>
+</g>
+<!-- deserialize -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node6" class="node">
+<title>deserialize</title>
+<polygon fill="#777777" stroke="#777777" points="215.79,-234.27 146.52,-234.27 146.52,-210 215.79,-210 215.79,-234.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-218.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">deserialize</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;deserialize -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge5" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;deserialize</title>
+<path fill="none" stroke="#000000" d="M62.47,-272.52C77.49,-263.58 98.57,-251.71 118.02,-243.13 123.62,-240.67 129.61,-238.31 135.57,-236.12"/>
+<polygon fill="#000000" stroke="#000000" points="136.5,-239.51 144.77,-232.89 134.18,-232.9 136.5,-239.51"/>
+</g>
+<!-- destroy -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node7" class="node">
+<title>destroy</title>
+<polygon fill="#777777" stroke="#777777" points="208.15,-192.27 154.15,-192.27 154.15,-168 208.15,-168 208.15,-192.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-176.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">destroy</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;destroy -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge6" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;destroy</title>
+<path fill="none" stroke="#000000" d="M50.1,-272.76C62.58,-254.57 88.26,-220.66 118.02,-201.13 125.5,-196.23 134.24,-192.35 142.77,-189.34"/>
+<polygon fill="#000000" stroke="#000000" points="143.81,-192.68 152.28,-186.32 141.69,-186.01 143.81,-192.68"/>
+</g>
+<!-- get_child -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node8" class="node">
+<title>get_child</title>
+<polygon fill="#777777" stroke="#777777" points="210.91,-150.27 151.39,-150.27 151.39,-126 210.91,-126 210.91,-150.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-134.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">get_child</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;get_child -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge7" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;get_child</title>
+<path fill="none" stroke="#000000" d="M46.15,-272.78C55.17,-247.7 78.99,-190.5 118.02,-159.13 124.55,-153.89 132.46,-149.92 140.41,-146.93"/>
+<polygon fill="#000000" stroke="#000000" points="141.3,-150.33 149.72,-143.91 139.13,-143.67 141.3,-150.33"/>
+</g>
+<!-- info -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node9" class="node">
+<title>info</title>
+<polygon fill="#777777" stroke="#777777" points="208.15,-108.27 154.15,-108.27 154.15,-84 208.15,-84 208.15,-108.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-92.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">info</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;info -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge8" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;info</title>
+<path fill="none" stroke="#000000" d="M44.15,-272.58C50.09,-241.63 69.61,-160.97 118.02,-117.13 125.04,-110.78 134.06,-106.33 143.03,-103.23"/>
+<polygon fill="#000000" stroke="#000000" points="143.76,-106.67 152.37,-100.5 141.79,-99.95 143.76,-106.67"/>
+</g>
+<!-- none~v3_name -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node10" class="node">
+<title>none~v3_name</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node10"><a xlink:href="../type/zarr_dtype.html#boundprocedure-v3_name" xlink:title="zarr_dtype%v3_name">
+<polygon fill="#a7506f" stroke="#a7506f" points="244.29,-440.27 118.02,-440.27 118.02,-416 244.29,-416 244.29,-440.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-424.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype%v3_name</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;none~v3_name -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge9" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;none~v3_name</title>
+<path fill="none" stroke="#000000" d="M47.03,-297.46C57.15,-320.89 82.13,-372.18 118.02,-402.13 121.66,-405.17 125.7,-407.89 129.92,-410.33"/>
+<polygon fill="#000000" stroke="#000000" points="128.18,-413.37 138.67,-414.82 131.37,-407.14 128.18,-413.37"/>
+</g>
+<!-- proc~zarr_fail -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node11" class="node">
+<title>proc~zarr_fail</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node11"><a xlink:href="../proc/zarr_fail.html" xlink:title="zarr_fail">
+<polygon fill="#d9534f" stroke="#d9534f" points="368.31,-398.27 314.04,-398.27 314.04,-374 368.31,-374 368.31,-398.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-382.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_fail</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge10" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M48.95,-297.55C60.48,-316.78 85.53,-353.2 118.02,-369.13 177.29,-398.19 256.25,-396.07 302.32,-391.42"/>
+<polygon fill="#000000" stroke="#000000" points="302.51,-394.92 312.06,-390.33 301.74,-387.96 302.51,-394.92"/>
+</g>
+<!-- proc~zarr_fill_to_json -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node12" class="node">
+<title>proc~zarr_fill_to_json</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node12"><a xlink:href="../proc/zarr_fill_to_json.html" xlink:title="zarr_fill_to_json">
+<polygon fill="#d9534f" stroke="#d9534f" points="227.79,-545.27 134.52,-545.27 134.52,-521 227.79,-521 227.79,-545.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-529.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_fill_to_json</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;proc~zarr_fill_to_json -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge11" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;proc~zarr_fill_to_json</title>
+<path fill="none" stroke="#000000" d="M46.73,-297.5C57.62,-325.42 86,-395.16 118.02,-449.13 131.33,-471.57 149.29,-495.3 162.47,-511.79"/>
+<polygon fill="#000000" stroke="#000000" points="159.65,-513.86 168.66,-519.43 165.09,-509.46 159.65,-513.86"/>
+</g>
+<!-- proc~zarr_json_check -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node13" class="node">
+<title>proc~zarr_json_check</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node13"><a xlink:href="../proc/zarr_json_check.html" xlink:title="zarr_json_check">
+<polygon fill="#d9534f" stroke="#d9534f" points="229.29,-360.27 133.02,-360.27 133.02,-336 229.29,-336 229.29,-360.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-344.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_json_check</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;proc~zarr_json_check -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge12" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;proc~zarr_json_check</title>
+<path fill="none" stroke="#000000" d="M62.47,-297.75C77.49,-306.69 98.57,-318.56 118.02,-327.13 121.57,-328.7 125.27,-330.22 129.02,-331.68"/>
+<polygon fill="#000000" stroke="#000000" points="127.63,-334.89 138.22,-335.09 130.06,-328.33 127.63,-334.89"/>
+</g>
+<!-- proc~zarr_json_init -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node14" class="node">
+<title>proc~zarr_json_init</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node14"><a xlink:href="../proc/zarr_json_init.html" xlink:title="zarr_json_init">
+<polygon fill="#d9534f" stroke="#d9534f" points="221.79,-66.27 140.52,-66.27 140.52,-42 221.79,-42 221.79,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_json_init</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;proc~zarr_json_init -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge13" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;proc~zarr_json_init</title>
+<path fill="none" stroke="#000000" d="M42.85,-272.75C45.96,-236.92 59.83,-132.09 118.02,-75.13 121.45,-71.77 125.44,-68.95 129.71,-66.58"/>
+<polygon fill="#000000" stroke="#000000" points="131.05,-69.82 138.67,-62.46 128.12,-63.46 131.05,-69.82"/>
+</g>
+<!-- serialize -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node15" class="node">
+<title>serialize</title>
+<polygon fill="#777777" stroke="#777777" points="209.04,-24.27 153.27,-24.27 153.27,0 209.04,0 209.04,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="181.15" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">serialize</text>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;serialize -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge14" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;serialize</title>
+<path fill="none" stroke="#000000" d="M41.99,-272.69C42.59,-232.29 50.02,-103.41 118.02,-33.13 124.48,-26.46 133.13,-21.91 141.92,-18.8"/>
+<polygon fill="#000000" stroke="#000000" points="142.89,-22.16 151.52,-16.01 140.94,-15.44 142.89,-22.16"/>
+</g>
+<!-- none~name~72 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node20" class="node">
+<title>none~name~72</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node20"><a xlink:href="../type/zarr_dtype.html#boundprocedure-name~72" xlink:title="zarr_dtype%name">
+<polygon fill="#a7506f" stroke="#a7506f" points="395.31,-440.27 287.04,-440.27 287.04,-416 395.31,-416 395.31,-440.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-424.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype%name</text>
+</a>
+</g>
+</g>
+<!-- none~v3_name&#45;&gt;none~name~72 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge15" class="edge">
+<title>none~v3_name&#45;&gt;none~name~72</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M244.61,-428.13C254.7,-428.13 265.17,-428.13 275.32,-428.13"/>
+<polygon fill="#000000" stroke="#000000" points="275.08,-431.64 285.08,-428.14 275.08,-424.64 275.08,-431.64"/>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;add -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge16" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;add</title>
+<path fill="none" stroke="#000000" d="M186.08,-545.69C196.38,-576.64 227.13,-657.29 280.29,-701.13 286.83,-706.53 294.86,-710.58 302.88,-713.61"/>
+<polygon fill="#000000" stroke="#000000" points="301.65,-716.89 312.24,-716.66 303.82,-710.23 301.65,-716.89"/>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;create_array -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge17" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;create_array</title>
+<path fill="none" stroke="#000000" d="M192.11,-545.68C204.42,-561.23 225.99,-588.56 244.29,-612.13 260.42,-632.92 258.99,-643.69 280.29,-659.13 283.65,-661.57 287.33,-663.75 291.15,-665.69"/>
+<polygon fill="#000000" stroke="#000000" points="289.53,-668.8 300.09,-669.66 292.38,-662.4 289.53,-668.8"/>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge22" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M191.24,-520.67C213.31,-490.5 268.81,-415.39 280.29,-407.13 286.98,-402.33 294.87,-398.54 302.69,-395.58"/>
+<polygon fill="#000000" stroke="#000000" points="303.76,-398.91 312.13,-392.41 301.53,-392.28 303.76,-398.91"/>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;none~name~72 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge18" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;none~name~72</title>
+<path fill="none" stroke="#000000" d="M193.72,-520.65C211,-502.63 245.31,-469.28 280.29,-449.13 282.63,-447.79 285.06,-446.51 287.56,-445.29"/>
+<polygon fill="#000000" stroke="#000000" points="288.93,-448.51 296.67,-441.28 286.11,-442.11 288.93,-448.51"/>
+</g>
+<!-- none~variable -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node21" class="node">
+<title>none~variable</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node21"><a xlink:href="../type/zarr_dtype.html#boundprocedure-variable" xlink:title="zarr_dtype%variable">
+<polygon fill="#a7506f" stroke="#a7506f" points="401.68,-566.27 280.66,-566.27 280.66,-542 401.68,-542 401.68,-566.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-550.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype%variable</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;none~variable -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge19" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;none~variable</title>
+<path fill="none" stroke="#000000" d="M228.29,-539.27C241.15,-540.98 255.44,-542.87 269.37,-544.73"/>
+<polygon fill="#000000" stroke="#000000" points="268.57,-548.15 278.94,-546 269.49,-541.21 268.57,-548.15"/>
+</g>
+<!-- proc~zarr_base64_encode -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node22" class="node">
+<title>proc~zarr_base64_encode</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node22"><a xlink:href="../proc/zarr_base64_encode.html" xlink:title="zarr_base64_encode">
+<polygon fill="#d94e8f" stroke="#d94e8f" points="402.06,-524.27 280.29,-524.27 280.29,-500 402.06,-500 402.06,-524.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-508.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_base64_encode</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;proc~zarr_base64_encode -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge20" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;proc~zarr_base64_encode</title>
+<path fill="none" stroke="#000000" d="M228.29,-527C240.88,-525.33 254.84,-523.48 268.5,-521.66"/>
+<polygon fill="#000000" stroke="#000000" points="268.91,-525.14 278.36,-520.35 267.99,-518.2 268.91,-525.14"/>
+</g>
+<!-- proc~zarr_bytes_to_int -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node23" class="node">
+<title>proc~zarr_bytes_to_int</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node23"><a xlink:href="../proc/zarr_bytes_to_int.html" xlink:title="zarr_bytes_to_int">
+<polygon fill="#d94e8f" stroke="#d94e8f" points="391.56,-482.27 290.79,-482.27 290.79,-458 391.56,-458 391.56,-482.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-466.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_bytes_to_int</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;proc~zarr_bytes_to_int -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge21" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;proc~zarr_bytes_to_int</title>
+<path fill="none" stroke="#000000" d="M209.87,-520.69C229.41,-512.05 256.28,-500.47 280.29,-491.13 284.16,-489.63 288.2,-488.11 292.25,-486.62"/>
+<polygon fill="#000000" stroke="#000000" points="293.34,-489.95 301.55,-483.26 290.96,-483.36 293.34,-489.95"/>
+</g>
+<!-- proc~zarr_half_to_real32 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node24" class="node">
+<title>proc~zarr_half_to_real32</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node24"><a xlink:href="../proc/zarr_half_to_real32.html" xlink:title="zarr_half_to_real32">
+<polygon fill="#d94e8f" stroke="#d94e8f" points="397.56,-650.27 284.79,-650.27 284.79,-626 397.56,-626 397.56,-650.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-634.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_half_to_real32</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;proc~zarr_half_to_real32 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge23" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;proc~zarr_half_to_real32</title>
+<path fill="none" stroke="#000000" d="M193.72,-545.62C211,-563.64 245.31,-596.99 280.29,-617.13 282.63,-618.48 285.06,-619.76 287.56,-620.98"/>
+<polygon fill="#000000" stroke="#000000" points="286.11,-624.16 296.67,-624.99 288.93,-617.76 286.11,-624.16"/>
+</g>
+<!-- proc~zarr_utf32_to_utf8 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node25" class="node">
+<title>proc~zarr_utf32_to_utf8</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node25"><a xlink:href="../proc/zarr_utf32_to_utf8.html" xlink:title="zarr_utf32_to_utf8">
+<polygon fill="#d9534f" stroke="#d9534f" points="394.93,-608.27 287.41,-608.27 287.41,-584 394.93,-584 394.93,-608.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-592.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_utf32_to_utf8</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;proc~zarr_utf32_to_utf8 -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge24" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;proc~zarr_utf32_to_utf8</title>
+<path fill="none" stroke="#000000" d="M209.87,-545.58C229.41,-554.22 256.28,-565.8 280.29,-575.13 284.16,-576.64 288.2,-578.16 292.25,-579.65"/>
+<polygon fill="#000000" stroke="#000000" points="290.96,-582.91 301.55,-583.01 293.34,-576.32 290.96,-582.91"/>
+</g>
+<!-- proc~zarr_json_check&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge28" class="edge">
+<title>proc~zarr_json_check&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M229.57,-359.54C252.99,-365.17 280.86,-371.87 302.76,-377.14"/>
+<polygon fill="#000000" stroke="#000000" points="301.91,-380.53 312.45,-379.47 303.55,-373.73 301.91,-380.53"/>
+</g>
+<!-- check_for_errors -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node16" class="node">
+<title>check_for_errors</title>
+<polygon fill="#777777" stroke="#777777" points="391.18,-272.27 291.16,-272.27 291.16,-248 391.18,-248 391.18,-272.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-256.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">check_for_errors</text>
+</g>
+<!-- proc~zarr_json_check&#45;&gt;check_for_errors -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge25" class="edge">
+<title>proc~zarr_json_check&#45;&gt;check_for_errors</title>
+<path fill="none" stroke="#000000" d="M229.08,-335.62C234.44,-333.23 239.64,-330.43 244.29,-327.13 265.47,-312.13 259.19,-296.26 280.29,-281.13 281.86,-280.01 283.5,-278.94 285.18,-277.92"/>
+<polygon fill="#000000" stroke="#000000" points="286.67,-281.1 293.92,-273.37 283.43,-274.89 286.67,-281.1"/>
+</g>
+<!-- clear_exceptions -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node17" class="node">
+<title>clear_exceptions</title>
+<polygon fill="#777777" stroke="#777777" points="391.56,-356.27 290.79,-356.27 290.79,-332 391.56,-332 391.56,-356.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-340.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">clear_exceptions</text>
+</g>
+<!-- proc~zarr_json_check&#45;&gt;clear_exceptions -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge26" class="edge">
+<title>proc~zarr_json_check&#45;&gt;clear_exceptions</title>
+<path fill="none" stroke="#000000" d="M229.57,-346.93C245.15,-346.54 262.7,-346.1 279.15,-345.68"/>
+<polygon fill="#000000" stroke="#000000" points="278.91,-349.19 288.81,-345.44 278.73,-342.19 278.91,-349.19"/>
+</g>
+<!-- failed -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node18" class="node">
+<title>failed</title>
+<polygon fill="#777777" stroke="#777777" points="368.17,-314.27 314.17,-314.27 314.17,-290 368.17,-290 368.17,-314.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-298.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">failed</text>
+</g>
+<!-- proc~zarr_json_check&#45;&gt;failed -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge27" class="edge">
+<title>proc~zarr_json_check&#45;&gt;failed</title>
+<path fill="none" stroke="#000000" d="M225.33,-335.57C249.68,-328.48 279.78,-319.72 303.06,-312.94"/>
+<polygon fill="#000000" stroke="#000000" points="303.81,-316.37 312.43,-310.21 301.85,-309.65 303.81,-316.37"/>
+</g>
+<!-- initialize -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node19" class="node">
+<title>initialize</title>
+<polygon fill="#777777" stroke="#777777" points="369.06,-66.27 313.29,-66.27 313.29,-42 369.06,-42 369.06,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="341.17" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">initialize</text>
+</g>
+<!-- proc~zarr_json_init&#45;&gt;initialize -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge29" class="edge">
+<title>proc~zarr_json_init&#45;&gt;initialize</title>
+<path fill="none" stroke="#000000" d="M222.03,-54.13C246.54,-54.13 277.78,-54.13 301.98,-54.13"/>
+<polygon fill="#000000" stroke="#000000" points="301.72,-57.64 311.72,-54.14 301.72,-50.64 301.72,-57.64"/>
+</g>
+<!-- proc~zarr_itoa -->
+<g id="proc~~zarr_write_v3~~CallsGraph_node26" class="node">
+<title>proc~zarr_itoa</title>
+<g id="a_proc~~zarr_write_v3~~CallsGraph_node26"><a xlink:href="../proc/zarr_itoa.html" xlink:title="zarr_itoa">
+<polygon fill="#d94e8f" stroke="#d94e8f" points="496.08,-440.27 438.06,-440.27 438.06,-416 496.08,-416 496.08,-440.27"/>
+<text xml:space="preserve" text-anchor="middle" x="467.07" y="-424.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_itoa</text>
+</a>
+</g>
+</g>
+<!-- none~name~72&#45;&gt;proc~zarr_itoa -->
+<g id="proc~~zarr_write_v3~~CallsGraph_edge30" class="edge">
+<title>none~name~72&#45;&gt;proc~zarr_itoa</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M395.8,-428.13C406.03,-428.13 416.56,-428.13 426.27,-428.13"/>
+<polygon fill="#000000" stroke="#000000" points="426.1,-431.64 436.1,-428.14 426.1,-424.64 426.1,-431.64"/>
+</g>
+</g>
+</svg>
+</div>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#CallsGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="CallsGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="641pt" height="28pt"
+ viewBox="0.00 0.00 641.00 28.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(0.873868 0.873868) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 729.52,-28.27 729.52,4 -4,4"/>
+<!-- Subroutine -->
+<g id="node1" class="node">
+<title>Subroutine</title>
+<polygon fill="#d9534f" stroke="#d9534f" points="69.27,-24.27 0,-24.27 0,0 69.27,0 69.27,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="34.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Subroutine</text>
+</g>
+<!-- Function -->
+<g id="node2" class="node">
+<title>Function</title>
+<polygon fill="#d94e8f" stroke="#d94e8f" points="143.89,-24.27 87.38,-24.27 87.38,0 143.89,0 143.89,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="115.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Function</text>
+</g>
+<!-- Interface -->
+<g id="node3" class="node">
+<title>Interface</title>
+<polygon fill="#a7506f" stroke="#a7506f" points="221.39,-24.27 161.88,-24.27 161.88,0 221.39,0 221.39,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="191.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Interface</text>
+</g>
+<!-- Type Bound Procedure -->
+<g id="node4" class="node">
+<title>Type Bound Procedure</title>
+<polygon fill="#a7506f" stroke="#a7506f" points="368.27,-24.27 239,-24.27 239,0 368.27,0 368.27,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="303.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Type Bound Procedure</text>
+</g>
+<!-- Unknown Procedure Type -->
+<g id="node5" class="node">
+<title>Unknown Procedure Type</title>
+<polygon fill="#777777" stroke="#777777" points="529.39,-24.27 385.88,-24.27 385.88,0 529.39,0 529.39,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="457.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Unknown Procedure Type</text>
+</g>
+<!-- Program -->
+<g id="node6" class="node">
+<title>Program</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="603.89,-24.27 547.38,-24.27 547.38,0 603.89,0 603.89,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="575.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Program</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node7" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="725.52,-24.27 621.75,-24.27 621.75,0 725.52,0 725.52,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="673.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a procedure to one which it calls. Dashed 
+arrows point from an interface to procedures which implement that interface.
+This could include the module procedures in a generic interface or the
+implementation in a submodule of an interface in a parent module.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <br>
+
+
+    
+    
+
+    
+    
+
+
+
+    
+    <section>
+    <h2><span class="anchor" id="src"></span>Source Code</h2>
+    <div class="hl codehilite"><pre><span></span><span class="w">    </span><span class="k">subroutine </span><span class="n">zarr_write_v3</span><span class="p">(</span><span class="n">md</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="k">type</span><span class="p">(</span><span class="n">zarr_metadata</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">md</span><span class="w">  </span><span class="c">!! the metadata</span>
+<span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="p">:),</span><span class="w"> </span><span class="k">allocatable</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">text</span><span class="w">  </span><span class="c">!! text of `zarr.json`</span>
+<span class="w">        </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="nb">stat</span><span class="w">  </span><span class="c">!! `ZARR_OK`, or the error code</span>
+<span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="p">:),</span><span class="w"> </span><span class="k">allocatable</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">),</span><span class="w"> </span><span class="k">optional</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">errmsg</span><span class="w">  </span><span class="c">!! error message, set on failure</span>
+
+<span class="w">        </span><span class="k">type</span><span class="p">(</span><span class="n">json_core</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">json</span><span class="w"></span>
+<span class="w">        </span><span class="k">type</span><span class="p">(</span><span class="n">json_value</span><span class="p">),</span><span class="w"> </span><span class="k">pointer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">root</span><span class="w"></span>
+
+<span class="w">        </span><span class="k">call </span><span class="n">zarr_json_init</span><span class="p">(</span><span class="n">json</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">create_object</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="k">call </span><span class="n">body</span><span class="p">()</span><span class="w"></span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">stat</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="p">)</span><span class="w"> </span><span class="k">then</span>
+<span class="k">            call </span><span class="n">json</span><span class="p">%</span><span class="n">serialize</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">zarr_json_check</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;writing zarr.json&#39;</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="k">end if</span>
+<span class="k">        call </span><span class="n">json</span><span class="p">%</span><span class="n">destroy</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="w"></span>
+
+<span class="w">    </span><span class="k">contains</span><span class="w"></span>
+
+<span class="w">        </span><span class="c">!&gt; The work, in a contained procedure so that the JSON is always destroyed.</span>
+<span class="w">        </span><span class="k">subroutine </span><span class="n">body</span><span class="p">()</span><span class="w"></span>
+<span class="w">            </span><span class="k">type</span><span class="p">(</span><span class="n">json_value</span><span class="p">),</span><span class="w"> </span><span class="k">pointer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"></span>
+<span class="w">            </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">i</span><span class="w"></span>
+
+<span class="w">            </span><span class="nb">stat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="w"></span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">node_type</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ZARR_NODE_GROUP</span><span class="p">)</span><span class="w"> </span><span class="k">then</span>
+<span class="k">                call </span><span class="n">add_object_text</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;attributes&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">attributes</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">stat</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="p">)</span><span class="w"> </span><span class="k">return</span>
+<span class="k">                call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;zarr_format&#39;</span><span class="p">,</span><span class="w"> </span><span class="mi">3_json_IK</span><span class="p">)</span><span class="w"></span>
+<span class="w">                </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;node_type&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;group&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">                </span><span class="k">call </span><span class="n">add_members_text</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">extensions</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">                </span><span class="k">return</span>
+<span class="k">            end if</span>
+
+<span class="k">            call </span><span class="n">check_array</span><span class="p">(</span><span class="n">md</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">stat</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="p">)</span><span class="w"> </span><span class="k">return</span>
+<span class="k">            if</span><span class="w"> </span><span class="p">(.</span><span class="nb">not</span><span class="p">.</span><span class="w"> </span><span class="nb">allocated</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">fill_value</span><span class="p">))</span><span class="w"> </span><span class="k">then</span>
+<span class="k">                call </span><span class="n">zarr_fail</span><span class="p">(</span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">,</span><span class="w"> </span><span class="n">ZARR_ERR_ARGUMENT</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;a v3 array needs a fill value&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">                </span><span class="k">return</span>
+<span class="k">            end if</span>
+
+<span class="k">            call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;shape&#39;</span><span class="p">,</span><span class="w"> </span><span class="nb">int</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="nb">shape</span><span class="p">,</span><span class="w"> </span><span class="n">json_IK</span><span class="p">))</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">add_v3_data_type</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">dtype</span><span class="p">)</span><span class="w"></span>
+
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">create_object</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;chunk_grid&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;name&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;regular&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">create_object</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;configuration&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;chunk_shape&#39;</span><span class="p">,</span><span class="w"> </span><span class="nb">int</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">chunks</span><span class="p">,</span><span class="w"> </span><span class="n">json_IK</span><span class="p">))</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"></span>
+
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">create_object</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;chunk_key_encoding&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">key_encoding</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ZARR_KEY_V2</span><span class="p">)</span><span class="w"> </span><span class="k">then</span>
+<span class="k">                call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;name&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;v2&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">else</span>
+<span class="k">                call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;name&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;default&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">end if</span>
+<span class="k">            call </span><span class="n">json</span><span class="p">%</span><span class="n">create_object</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;configuration&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;separator&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">separator</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"></span>
+
+<span class="w">            </span><span class="k">call </span><span class="n">zarr_fill_to_json</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">dtype</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">fill_value</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">stat</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="p">)</span><span class="w"> </span><span class="k">return</span>
+
+<span class="k">            call </span><span class="n">json</span><span class="p">%</span><span class="n">create_array</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;codecs&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">allocated</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">codecs</span><span class="p">))</span><span class="w"> </span><span class="k">then</span>
+<span class="k">                do </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">codecs</span><span class="p">)</span><span class="w"></span>
+<span class="w">                    </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">create_object</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">                    </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;name&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">codecs</span><span class="p">(</span><span class="n">i</span><span class="p">)%</span><span class="n">name</span><span class="p">)</span><span class="w"></span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">allocated</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">codecs</span><span class="p">(</span><span class="n">i</span><span class="p">)%</span><span class="n">configuration</span><span class="p">))</span><span class="w"> </span><span class="k">then</span>
+<span class="k">                        call </span><span class="n">add_object_text</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;configuration&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">codecs</span><span class="p">(</span><span class="n">i</span><span class="p">)%</span><span class="n">configuration</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">                        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">stat</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="p">)</span><span class="w"> </span><span class="k">return</span>
+<span class="k">                    end if</span>
+<span class="k">                    call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">)</span><span class="w"></span>
+<span class="w">                </span><span class="k">end do</span>
+<span class="k">            end if</span>
+
+<span class="k">            call </span><span class="n">add_object_text</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;attributes&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">attributes</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">stat</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="p">)</span><span class="w"> </span><span class="k">return</span>
+
+<span class="k">            if</span><span class="w"> </span><span class="p">(</span><span class="nb">allocated</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">dimension_names</span><span class="p">))</span><span class="w"> </span><span class="k">then</span>
+<span class="k">                call </span><span class="n">json</span><span class="p">%</span><span class="n">create_array</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;dimension_names&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">                </span><span class="k">do </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">dimension_names</span><span class="p">)</span><span class="w"></span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">allocated</span><span class="p">(</span><span class="n">md</span><span class="p">%</span><span class="n">dimension_names</span><span class="p">(</span><span class="n">i</span><span class="p">)%</span><span class="n">name</span><span class="p">))</span><span class="w"> </span><span class="k">then</span>
+<span class="k">                        call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">dimension_names</span><span class="p">(</span><span class="n">i</span><span class="p">)%</span><span class="n">name</span><span class="p">)</span><span class="w"></span>
+<span class="w">                    </span><span class="k">else</span>
+<span class="k">                        call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">                    </span><span class="k">end if</span>
+<span class="k">                end do</span>
+<span class="k">                call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">end if</span>
+
+<span class="k">            call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;zarr_format&#39;</span><span class="p">,</span><span class="w"> </span><span class="mi">3_json_IK</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;node_type&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;array&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">create_array</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;storage_transformers&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">json</span><span class="p">%</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">add_members_text</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">md</span><span class="p">%</span><span class="n">extensions</span><span class="p">,</span><span class="w"> </span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="k">end subroutine </span><span class="n">body</span><span class="w"></span>
+
+<span class="w">    </span><span class="k">end subroutine </span><span class="n">zarr_write_v3</span><span class="w"></span>
+</pre></div>
+
+    </section>
+    <br>
+    
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

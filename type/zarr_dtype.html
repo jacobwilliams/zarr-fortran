@@ -1,0 +1,1026 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>zarr_dtype &ndash; zarr-fortran </title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>zarr_dtype
+      <small>Derived Type</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title="<p> 3.6% of total for derived types.</p>Including implementation: 146 statements,  2.9% of total for derived types.">15 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/zarr_data_types.f90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/zarr_data_types.f90.html'>zarr_data_types.f90</a></li>
+                <li class="breadcrumb-item"><a href='../module/zarr_data_types.html'>zarr_data_types</a></li>
+            <li class="breadcrumb-item active" aria-current="page">zarr_dtype</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+  
+  <div class="row">
+    <div class="col-md-3 hidden-xs hidden-sm visible-md visible-lg">
+      <div id="sidebar">
+      <h3>Contents</h3>
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#vars-0"
+         aria-expanded="false" aria-controls="vars-0">
+         <h4 class="card-header bg-primary text-white">Variables</h4>
+      </a>
+      <div id="vars-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../type/zarr_dtype.html#variable-kind~11">kind</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#variable-item_size~5">item_size</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#variable-endian">endian</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#variable-unit~5">unit</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#variable-scale_factor">scale_factor</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#variable-bits_name">bits_name</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#boundprocs-0"
+         aria-expanded="false" aria-controls="boundprocs-0">
+         <h4 class="card-header bg-primary text-white">Type-Bound Procedures</h4>
+      </a>
+      <div id="boundprocs-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../type/zarr_dtype.html#boundprocedure-name~72">name</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#boundprocedure-typestr">typestr</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#boundprocedure-component_size">component_size</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#boundprocedure-v3_name">v3_name</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#boundprocedure-variable">variable</a>
+            <a class="list-group-item" href="../type/zarr_dtype.html#boundprocedure-textual">textual</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+    <div class="card card-primary">
+      <div class="card-header text-left"><h3 class="card-title">Source Code</h3></div>
+      <div class="list-group">
+        <a class="list-group-item" href="../type/zarr_dtype.html#src">zarr_dtype</a>
+      </div>
+    </div>
+
+
+  </div>
+
+    </div>
+    
+    <div class="col-md-9" id='text'>
+      <h2 id="type-def-statement">
+        type, public :: zarr_dtype</h2>
+    <p>A data type: family, size of one element in bytes, and (v2) byte order.</p>
+<br>      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Inherited by</h3>
+        </div>
+        <div class="card-body">
+          <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: type~~zarr_dtype~~InheritedByGraph Pages: 1 -->
+<svg id="typezarr_dtypeInheritedByGraph" width="641pt" height="215pt"
+ viewBox="0.00 0.00 641.00 215.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="type~~zarr_dtype~~InheritedByGraph" class="graph" transform="scale(0.736274 0.736274) rotate(0) translate(4 287.9)">
+<title>type~~zarr_dtype~~InheritedByGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-287.9 866.6,-287.9 866.6,4 -4,4"/>
+<!-- type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node1" class="node">
+<title>type~zarr_dtype</title>
+<polygon fill="none" stroke="black" points="67.77,-150.27 0,-150.27 0,-126 67.77,-126 67.77,-150.27"/>
+<text xml:space="preserve" text-anchor="middle" x="33.88" y="-134.53" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_dtype</text>
+</g>
+<!-- type~zarr_astype_codec -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node2" class="node">
+<title>type~zarr_astype_codec</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node2"><a xlink:href="../type/zarr_astype_codec.html" xlink:title="zarr_astype_codec">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="378.16,-276.27 267.64,-276.27 267.64,-252 378.16,-252 378.16,-276.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.9" y="-260.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_astype_codec</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_astype_codec&#45;&gt;type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge7" class="edge">
+<title>type~zarr_astype_codec&#45;&gt;type~zarr_dtype</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M267.19,-271.35C215.82,-275.18 139.08,-273 85.77,-236.13 60.39,-218.59 46.81,-184.37 40.22,-161.38"/>
+<polygon fill="#000000" stroke="#000000" points="43.69,-160.78 37.78,-151.99 36.91,-162.55 43.69,-160.78"/>
+<text xml:space="preserve" text-anchor="middle" x="155.52" y="-274.87" font-family="Helvetica,sans-Serif" font-size="9.50">encode_dtype, decode_dtype</text>
+</g>
+<!-- type~zarr_bitround_codec -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node3" class="node">
+<title>type~zarr_bitround_codec</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node3"><a xlink:href="../type/zarr_bitround_codec.html" xlink:title="zarr_bitround_codec">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="382.66,-234.27 263.14,-234.27 263.14,-210 382.66,-210 382.66,-234.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.9" y="-218.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_bitround_codec</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_bitround_codec&#45;&gt;type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge6" class="edge">
+<title>type~zarr_bitround_codec&#45;&gt;type~zarr_dtype</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M262.67,-223.21C213.04,-221.86 141.56,-214.56 85.77,-187.13 72.46,-180.59 60.36,-169.29 51.31,-159.19"/>
+<polygon fill="#000000" stroke="#000000" points="54.01,-156.96 44.88,-151.58 48.66,-161.48 54.01,-156.96"/>
+<text xml:space="preserve" text-anchor="middle" x="155.52" y="-223.1" font-family="Helvetica,sans-Serif" font-size="9.50">dtype</text>
+</g>
+<!-- type~zarr_chunk_repr -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node4" class="node">
+<title>type~zarr_chunk_repr</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node4"><a xlink:href="../type/zarr_chunk_repr.html" xlink:title="zarr_chunk_repr">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="371.41,-192.27 274.39,-192.27 274.39,-168 371.41,-168 371.41,-192.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.9" y="-176.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_chunk_repr</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_chunk_repr&#45;&gt;type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge2" class="edge">
+<title>type~zarr_chunk_repr&#45;&gt;type~zarr_dtype</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M274.04,-177.1C226.06,-173.49 150.27,-166.23 85.77,-153.13 83.6,-152.7 81.4,-152.21 79.17,-151.68"/>
+<polygon fill="#000000" stroke="#000000" points="80.09,-148.3 69.54,-149.19 78.34,-155.08 80.09,-148.3"/>
+<text xml:space="preserve" text-anchor="middle" x="155.52" y="-174.55" font-family="Helvetica,sans-Serif" font-size="9.50">dtype</text>
+</g>
+<!-- type~zarr_delta_codec -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node5" class="node">
+<title>type~zarr_delta_codec</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node5"><a xlink:href="../type/zarr_delta_codec.html" xlink:title="zarr_delta_codec">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="374.04,-150.27 271.77,-150.27 271.77,-126 374.04,-126 374.04,-150.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.9" y="-134.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_delta_codec</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_delta_codec&#45;&gt;type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge3" class="edge">
+<title>type~zarr_delta_codec&#45;&gt;type~zarr_dtype</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M271.58,-138.13C217.29,-138.13 131.65,-138.13 79.63,-138.13"/>
+<polygon fill="#000000" stroke="#000000" points="79.63,-134.64 69.63,-138.14 79.63,-141.64 79.63,-134.64"/>
+<text xml:space="preserve" text-anchor="middle" x="155.52" y="-140.36" font-family="Helvetica,sans-Serif" font-size="9.50">dtype</text>
+</g>
+<!-- type~zarr_fixedscaleoffset_codec -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node6" class="node">
+<title>type~zarr_fixedscaleoffset_codec</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node6"><a xlink:href="../type/zarr_fixedscaleoffset_codec.html" xlink:title="zarr_fixedscaleoffset_codec">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="402.54,-108.27 243.27,-108.27 243.27,-84 402.54,-84 402.54,-108.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.9" y="-92.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_fixedscaleoffset_codec</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_fixedscaleoffset_codec&#45;&gt;type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge4" class="edge">
+<title>type~zarr_fixedscaleoffset_codec&#45;&gt;type~zarr_dtype</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M242.91,-101.54C196.77,-105.58 137.61,-112.27 85.77,-122.89 83.6,-123.33 81.39,-123.82 79.17,-124.36"/>
+<polygon fill="#000000" stroke="#000000" points="78.31,-120.96 69.53,-126.88 80.09,-127.73 78.31,-120.96"/>
+<text xml:space="preserve" text-anchor="middle" x="155.52" y="-125.11" font-family="Helvetica,sans-Serif" font-size="9.50">dtype, astype</text>
+</g>
+<!-- type~zarr_metadata -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node7" class="node">
+<title>type~zarr_metadata</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node7"><a xlink:href="../type/zarr_metadata.html" xlink:title="zarr_metadata">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="367.66,-66.27 278.14,-66.27 278.14,-42 367.66,-42 367.66,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.9" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_metadata</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_metadata&#45;&gt;type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge1" class="edge">
+<title>type~zarr_metadata&#45;&gt;type~zarr_dtype</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M277.75,-52.73C228.45,-52.91 147.48,-58.5 85.77,-88.89 72.43,-95.46 60.33,-106.81 51.29,-116.97"/>
+<polygon fill="#000000" stroke="#000000" points="48.61,-114.71 44.86,-124.62 53.97,-119.21 48.61,-114.71"/>
+<text xml:space="preserve" text-anchor="middle" x="155.52" y="-91.11" font-family="Helvetica,sans-Serif" font-size="9.50">dtype</text>
+</g>
+<!-- type~zarr_quantize_codec -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node8" class="node">
+<title>type~zarr_quantize_codec</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node8"><a xlink:href="../type/zarr_quantize_codec.html" xlink:title="zarr_quantize_codec">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="383.41,-24.27 262.39,-24.27 262.39,0 383.41,0 383.41,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.9" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_quantize_codec</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_quantize_codec&#45;&gt;type~zarr_dtype -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge5" class="edge">
+<title>type~zarr_quantize_codec&#45;&gt;type~zarr_dtype</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M261.95,-4.47C210.71,-1.12 137.29,-4.26 85.77,-39.88 60.34,-57.47 46.77,-91.78 40.2,-114.83"/>
+<polygon fill="#000000" stroke="#000000" points="36.88,-113.69 37.76,-124.25 43.66,-115.45 36.88,-113.69"/>
+<text xml:space="preserve" text-anchor="middle" x="155.52" y="-42.11" font-family="Helvetica,sans-Serif" font-size="9.50">dtype, astype</text>
+</g>
+<!-- type~consolidated_entry -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node9" class="node">
+<title>type~consolidated_entry</title>
+<polygon fill="#5cb85c" stroke="#5cb85c" points="566.31,-86.27 453.54,-86.27 453.54,-62 566.31,-62 566.31,-86.27"/>
+<text xml:space="preserve" text-anchor="middle" x="509.92" y="-70.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">consolidated_entry</text>
+</g>
+<!-- type~consolidated_entry&#45;&gt;type~zarr_metadata -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge9" class="edge">
+<title>type~consolidated_entry&#45;&gt;type~zarr_metadata</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M453.16,-68.11C429.75,-65.58 402.6,-62.64 379.23,-60.12"/>
+<polygon fill="#000000" stroke="#000000" points="379.93,-56.67 369.61,-59.08 379.18,-63.63 379.93,-56.67"/>
+<text xml:space="preserve" text-anchor="middle" x="428.04" y="-68.15" font-family="Helvetica,sans-Serif" font-size="9.50">md</text>
+</g>
+<!-- type~zarr_node -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node10" class="node">
+<title>type~zarr_node</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node10"><a xlink:href="../type/zarr_node.html" xlink:title="zarr_node">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="542.31,-44.27 477.54,-44.27 477.54,-20 542.31,-20 542.31,-44.27"/>
+<text xml:space="preserve" text-anchor="middle" x="509.92" y="-28.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_node</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_node&#45;&gt;type~zarr_metadata -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge8" class="edge">
+<title>type~zarr_node&#45;&gt;type~zarr_metadata</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M477.12,-35.92C450.34,-39.1 411.41,-43.73 379.5,-47.52"/>
+<polygon fill="#000000" stroke="#000000" points="379.11,-44.05 369.6,-48.7 379.94,-51 379.11,-44.05"/>
+<text xml:space="preserve" text-anchor="middle" x="428.04" y="-44.7" font-family="Helvetica,sans-Serif" font-size="9.50">md</text>
+</g>
+<!-- type~zarr_array_core -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node11" class="node">
+<title>type~zarr_array_core</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node11"><a xlink:href="../type/zarr_array_core.html" xlink:title="zarr_array_core">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="759.33,-24.27 664.56,-24.27 664.56,0 759.33,0 759.33,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="711.94" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array_core</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_array_core&#45;&gt;type~zarr_node -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge11" class="edge">
+<title>type~zarr_array_core&#45;&gt;type~zarr_node</title>
+<path fill="none" stroke="#000000" d="M678.22,-24.75C660.26,-30.58 637.43,-36.21 616.43,-36.13"/>
+<path fill="none" stroke="#000000" d="M614.43,-36.13C594.57,-36.07 572.58,-35.31 554,-34.48"/>
+<polygon fill="#000000" stroke="#000000" points="554.29,-30.99 544.14,-34.01 553.96,-37.98 554.29,-30.99"/>
+</g>
+<!-- type~zarr_group -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node12" class="node">
+<title>type~zarr_group</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node12"><a xlink:href="../type/zarr_group.html" xlink:title="zarr_group">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="746.2,-66.27 677.68,-66.27 677.68,-42 746.2,-42 746.2,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="711.94" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_group</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_group&#45;&gt;type~consolidated_entry -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge10" class="edge">
+<title>type~zarr_group&#45;&gt;type~consolidated_entry</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M677.47,-57.48C650.29,-60.2 611.11,-64.12 577.59,-67.47"/>
+<polygon fill="#000000" stroke="#000000" points="577.57,-63.95 567.97,-68.43 578.26,-70.92 577.57,-63.95"/>
+<text xml:space="preserve" text-anchor="middle" x="615.43" y="-68.74" font-family="Helvetica,sans-Serif" font-size="9.50">consolidated</text>
+</g>
+<!-- type~zarr_group&#45;&gt;type~zarr_node -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge12" class="edge">
+<title>type~zarr_group&#45;&gt;type~zarr_node</title>
+<path fill="none" stroke="#000000" d="M677.56,-44.66C659.6,-40.36 636.98,-36.21 616.43,-36.13"/>
+</g>
+<!-- type~zarr_array -->
+<g id="type~~zarr_dtype~~InheritedByGraph_node13" class="node">
+<title>type~zarr_array</title>
+<g id="a_type~~zarr_dtype~~InheritedByGraph_node13"><a xlink:href="../type/zarr_array.html" xlink:title="zarr_array">
+<polygon fill="#5cb85c" stroke="#5cb85c" points="862.6,-24.27 796.33,-24.27 796.33,0 862.6,0 862.6,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="829.46" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array</text>
+</a>
+</g>
+</g>
+<!-- type~zarr_array&#45;&gt;type~zarr_array_core -->
+<g id="type~~zarr_dtype~~InheritedByGraph_edge13" class="edge">
+<title>type~zarr_array&#45;&gt;type~zarr_array_core</title>
+<path fill="none" stroke="#000000" d="M795.98,-12.13C788.09,-12.13 779.42,-12.13 770.75,-12.13"/>
+<polygon fill="#000000" stroke="#000000" points="770.92,-8.64 760.92,-12.14 770.92,-15.64 770.92,-8.64"/>
+</g>
+</g>
+</svg>
+</div>                <script>
+                  var pantypezarr_dtypeInheritedByGraph = svgPanZoom('#typezarr_dtypeInheritedByGraph',
+                    {zoomEnabled: true, controlIconsEnabled: true, fit: true, center: true,}
+                  );
+                </script>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#InheritedByGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="InheritedByGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="184pt" height="32pt"
+ viewBox="0.00 0.00 184.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 179.88,-28.27 179.88,4 -4,4"/>
+<!-- Type -->
+<g id="node1" class="node">
+<title>Type</title>
+<polygon fill="#5cb85c" stroke="#5cb85c" points="54,-24.27 0,-24.27 0,0 54,0 54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Type</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node2" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="175.88,-24.27 72.12,-24.27 72.12,0 175.88,0 175.88,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="124" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a derived type to the parent type which it
+extends. Dashed arrows point from a derived type to the other
+types it contains as a components, with a label listing the name(s) of
+said component(s).
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    <br>
+
+    <section>
+    <h2>Components</h2>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kind~11"></span>
+              integer,
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>kind</strong></td>
+<td> =</td>
+                <td>0</td>
+            <td>
+                <p>one of the <code>ZARR_KIND_*</code> values; 0 if unset</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-item_size~5"></span>
+              integer,
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>item_size</strong></td>
+<td> =</td>
+                <td>0</td>
+            <td>
+                <p>bytes per element (0 for variable-length types)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-endian"></span>
+              integer,
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>endian</strong></td>
+<td> =</td>
+                <td>ZARR_ENDIAN_NONE</td>
+            <td>
+                <p>v2 byte order (<code>ZARR_ENDIAN_*</code>)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-unit~5"></span>
+              character(len=7),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>unit</strong></td>
+<td> =</td>
+                <td>&#39;&#39;</td>
+            <td>
+                <p>unit of datetime64 and timedelta64 (<code>s</code>, <code>ms</code>, <code>D</code>, ...)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-scale_factor"></span>
+              integer(kind=int64),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>scale_factor</strong></td>
+<td> =</td>
+                <td>1</td>
+            <td>
+                <p>multiple of the unit (as in <code>datetime64[10ms]</code>)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-bits_name"></span>
+              logical,
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>bits_name</strong></td>
+<td> =</td>
+                <td>.false.</td>
+            <td>
+                <p>raw bytes named <code>r&lt;N&gt;</code> in v3 (else <code>raw_bytes</code>)</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    </section>
+    <br>
+    
+
+
+      <section>
+        <h2>Type-Bound Procedures</h2>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-name~72"></span>
+      <h3>
+          procedure, public ::
+  <strong>name</strong> => dtype_name
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>The type's name (see the module).</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+    private pure function dtype_name(self) result(name)  
+</h3>
+
+  <p>The type's name: the v3 name of a core type (<code>int32</code>), <code>string</code>,
+<code>variable_length_bytes</code>, <code>r&lt;N&gt;</code>, or NumPy's spelling (<code>U5</code>, <code>S4</code>,
+<code>V3</code>, <code>datetime64[10ms]</code>).</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_dtype.html'>zarr_dtype</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the data type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>character(len=:), allocatable</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-typestr"></span>
+      <h3>
+          procedure, public ::
+  <strong>typestr</strong> => dtype_typestr
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>The v2 typestr (`</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+    private pure function dtype_typestr(self) result(s)  
+</h3>
+
+  <p>The v2 typestr (`</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_dtype.html'>zarr_dtype</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the data type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>character(len=:), allocatable</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-component_size"></span>
+      <h3>
+          procedure, public ::
+  <strong>component_size</strong> => dtype_component_size
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>Size of the unit that byte order applies to.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+    private elemental function dtype_component_size(self) result(n)  
+</h3>
+
+  <p>Size in bytes of the unit that byte order applies to: the element, each
+of its two parts for complex types, each character of UTF-32 text, and
+single bytes for raw bytes, byte strings and variable-length types.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_dtype.html'>zarr_dtype</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the data type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>integer</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-v3_name"></span>
+      <h3>
+          procedure, public ::
+  <strong>v3_name</strong> => dtype_v3_name
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>The v3 <code>data_type</code> name; the types with a size or a unit also
+need <code>v3_configuration</code>.</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+    private pure function dtype_v3_name(self) result(name)  
+</h3>
+
+  <p>The v3 <code>data_type</code> name: the name of a core type, <code>string</code>,
+<code>variable_length_bytes</code>, <code>r&lt;N&gt;</code>, or (with a configuration)
+<code>fixed_length_utf32</code>, <code>null_terminated_bytes</code>, <code>raw_bytes</code>,
+<code>numpy.datetime64</code>, <code>numpy.timedelta64</code>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_dtype.html'>zarr_dtype</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the data type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>character(len=:), allocatable</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-variable"></span>
+      <h3>
+          procedure, public ::
+  <strong>variable</strong> => dtype_variable
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>True for strings and bytes of any length (no fixed item size).</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+    private elemental function dtype_variable(self)  
+</h3>
+
+  <p>True for strings and bytes of any length.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_dtype.html'>zarr_dtype</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the data type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>logical</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+          <div class="row">
+              <div class="card mt-3">
+    <div class="card-header codesum">
+      <span class="anchor" id="boundprocedure-textual"></span>
+      <h3>
+          procedure, public ::
+  <strong>textual</strong> => dtype_textual
+        
+      </h3>
+    </div>
+        <div class="card-body">
+          
+          <p>True for the types read and written as text (<code>character</code>).</p>
+        </div>
+      <ul class="list-group">
+          <li class="list-group-item">
+                    <h3>
+    private elemental function dtype_textual(self)  
+</h3>
+
+  <p>True for the types read and written as text: strings, byte strings and
+raw bytes, of fixed or variable length.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" ></span>
+              class(<a href='zarr_dtype.html'>zarr_dtype</a>),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>self</strong></td>
+            <td>
+                <p>the data type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>logical</small>
+    </h4>
+    
+
+          </li>
+      </ul>
+  </div>
+
+          </div>
+      </section>
+
+    <section>
+    <h3><span class="anchor" id="src"></span>Source Code</h3>
+    <div class="hl codehilite"><pre><span></span><span class="w">    </span><span class="k">type</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">zarr_dtype</span><span class="w"></span>
+<span class="w">        </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="nb">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w">                     </span><span class="c">!! one of the `ZARR_KIND_*` values; 0 if unset</span>
+<span class="w">        </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">item_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w">                </span><span class="c">!! bytes per element (0 for variable-length types)</span>
+<span class="w">        </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">endian</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ZARR_ENDIAN_NONE</span><span class="w">    </span><span class="c">!! v2 byte order (`ZARR_ENDIAN_*`)</span>
+<span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="w">           </span><span class="c">!! unit of datetime64 and timedelta64 (`s`, `ms`, `D`, ...)</span>
+<span class="w">        </span><span class="kt">integer</span><span class="p">(</span><span class="n">int64</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">scale_factor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w">      </span><span class="c">!! multiple of the unit (as in `datetime64[10ms]`)</span>
+<span class="w">        </span><span class="kt">logical</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">bits_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">.</span><span class="n">false</span><span class="p">.</span><span class="w">          </span><span class="c">!! raw bytes named `r&lt;N&gt;` in v3 (else `raw_bytes`)</span>
+<span class="w">    </span><span class="k">contains</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; The type&#39;s name (see the module).</span>
+<span class="w">        </span><span class="k">procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">dtype_name</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; The v2 typestr (`&lt;i4`, `&lt;U5`, `|O`, ...).</span>
+<span class="w">        </span><span class="k">procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">typestr</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">dtype_typestr</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; Size of the unit that byte order applies to.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">component_size</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">dtype_component_size</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; The v3 `data_type` name; the types with a size or a unit also</span>
+<span class="w">        </span><span class="c">!&gt; need `v3_configuration`.</span>
+<span class="w">        </span><span class="k">procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">v3_name</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">dtype_v3_name</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; True for strings and bytes of any length (no fixed item size).</span>
+<span class="w">        </span><span class="k">procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">variable</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">dtype_variable</span><span class="w"></span>
+<span class="w">        </span><span class="c">!&gt; True for the types read and written as text (`character`).</span>
+<span class="w">        </span><span class="k">procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">textual</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">dtype_textual</span><span class="w"></span>
+<span class="w">    </span><span class="k">end type </span><span class="n">zarr_dtype</span><span class="w"></span>
+</pre></div>
+
+    </section>
+    
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

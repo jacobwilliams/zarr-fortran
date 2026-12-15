@@ -1,0 +1,1027 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>zarr_fail &ndash; zarr-fortran</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>zarr_fail
+      <small>Subroutine</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title=" 0.3% of total for procedures.">8 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/zarr_kinds.f90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/zarr_kinds.f90.html'>zarr_kinds.f90</a></li>
+                <li class="breadcrumb-item"><a href='../module/zarr_kinds.html'>zarr_kinds</a></li>
+            <li class="breadcrumb-item active" aria-current="page">zarr_fail</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+  
+  <div class="row">
+    <div class="col-md-3 hidden-xs hidden-sm visible-md visible-lg">
+      <div id="sidebar">
+      <h3>Contents</h3>
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+    <div class="card card-primary">
+      <div class="card-header text-left"><h3 class="card-title">Source Code</h3></div>
+      <div class="list-group">
+        <a class="list-group-item" href="../proc/zarr_fail.html#src">zarr_fail</a>
+      </div>
+    </div>
+
+
+  </div>
+
+    </div>
+    
+    <div class="col-md-9" id='text'>
+    <h2>public pure subroutine zarr_fail(stat, errmsg, code, message)  
+</h2>
+    
+
+    <p>Set <code>stat</code> to <code>code</code> and, if present, <code>errmsg</code> to <code>message</code>.</p>
+
+
+    <h3>Arguments</h3>
+        <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stat~184"></span>
+              integer,
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>stat</strong></td>
+            <td>
+                <p>set to <code>code</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-errmsg~175"></span>
+              character(len=:),
+            </td>
+<td>intent(inout),</td>
+              <td>optional,</td>            <td>
+              allocatable
+            </td>
+            <td>::</td>
+            <td><strong>errmsg</strong></td>
+            <td>
+                <p>set to <code>message</code>, if present</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-code~4"></span>
+              integer,
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>code</strong></td>
+            <td>
+                <p>the error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-message~2"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>message</strong></td>
+            <td>
+                <p>the error message</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <br>
+    <div class="card">
+      <div class="card-header">
+  <h3 class="card-title">Called by</h3>
+      </div>
+      <div class="card-body">
+  <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: proc~~zarr_fail~~CalledByGraph Pages: 1 -->
+<svg id="proczarr_failCalledByGraph" width="641pt" height="858pt"
+ viewBox="0.00 0.00 641.00 858.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="proc~~zarr_fail~~CalledByGraph" class="graph" transform="scale(0.83917 0.83917) rotate(0) translate(4 1018.27)">
+<title>proc~~zarr_fail~~CalledByGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-1018.27 759.85,-1018.27 759.85,4 -4,4"/>
+<!-- proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_node1" class="node">
+<title>proc~zarr_fail</title>
+<polygon fill="none" stroke="black" points="755.85,-542.27 701.58,-542.27 701.58,-518 755.85,-518 755.85,-542.27"/>
+<text xml:space="preserve" text-anchor="middle" x="728.72" y="-526.53" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_fail</text>
+</g>
+<!-- proc~zarr_check_selection -->
+<g id="proc~~zarr_fail~~CalledByGraph_node2" class="node">
+<title>proc~zarr_check_selection</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node2"><a xlink:href="../proc/zarr_check_selection.html" xlink:title="zarr_check_selection">
+<polygon fill="#d9534f" stroke="#d9534f" points="662.58,-1014.27 540.06,-1014.27 540.06,-990 662.58,-990 662.58,-1014.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-998.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_check_selection</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_check_selection&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge1" class="edge">
+<title>proc~zarr_check_selection&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M649.11,-989.65C655.42,-986.18 661.21,-981.76 665.58,-976.13 717.48,-909.22 726.04,-636.15 727.44,-553.77"/>
+<polygon fill="#000000" stroke="#000000" points="730.94,-554.01 727.59,-543.96 723.94,-553.91 730.94,-554.01"/>
+</g>
+<!-- proc~zarr_codec_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_node3" class="node">
+<title>proc~zarr_codec_fail</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node3"><a xlink:href="../proc/zarr_codec_fail.html" xlink:title="zarr_codec_fail">
+<polygon fill="#d9534f" stroke="#d9534f" points="647.21,-386.27 555.44,-386.27 555.44,-362 647.21,-362 647.21,-386.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-370.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_fail</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_codec_fail&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge2" class="edge">
+<title>proc~zarr_codec_fail&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M645.07,-386.63C652.5,-390.15 659.71,-394.59 665.58,-400.13 696.75,-429.61 714.04,-477.94 722.06,-506.63"/>
+<polygon fill="#000000" stroke="#000000" points="718.64,-507.36 724.56,-516.15 725.41,-505.59 718.64,-507.36"/>
+</g>
+<!-- proc~zarr_codec_list -->
+<g id="proc~~zarr_fail~~CalledByGraph_node4" class="node">
+<title>proc~zarr_codec_list</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node4"><a xlink:href="../proc/zarr_codec_list.html" xlink:title="zarr_codec_list">
+<polygon fill="#d9534f" stroke="#d9534f" points="476.31,-980.27 386.04,-980.27 386.04,-956 476.31,-956 476.31,-980.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-964.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_list</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_codec_list&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge3" class="edge">
+<title>proc~zarr_codec_list&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M476.77,-975.8C529.45,-982.07 616.16,-983.16 665.58,-934.13 719.74,-880.41 726.75,-631.97 727.61,-553.77"/>
+<polygon fill="#000000" stroke="#000000" points="731.11,-554.28 727.69,-544.25 724.11,-554.22 731.11,-554.28"/>
+</g>
+<!-- proc~zarr_deflate -->
+<g id="proc~~zarr_fail~~CalledByGraph_node5" class="node">
+<title>proc~zarr_deflate</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node5"><a xlink:href="../proc/zarr_deflate.html" xlink:title="zarr_deflate">
+<polygon fill="#d9534f" stroke="#d9534f" points="638.96,-268.27 563.69,-268.27 563.69,-244 638.96,-244 638.96,-268.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-252.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_deflate</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_deflate&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge4" class="edge">
+<title>proc~zarr_deflate&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M639.13,-264.69C648.91,-268.56 658.67,-274.14 665.58,-282.13 722.36,-347.77 728.65,-457.82 728.46,-506.15"/>
+<polygon fill="#000000" stroke="#000000" points="724.96,-505.98 728.3,-516.03 731.96,-506.09 724.96,-505.98"/>
+</g>
+<!-- proc~zarr_dtype_from_name -->
+<g id="proc~~zarr_fail~~CalledByGraph_node6" class="node">
+<title>proc~zarr_dtype_from_name</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node6"><a xlink:href="../proc/zarr_dtype_from_name.html" xlink:title="zarr_dtype_from_name">
+<polygon fill="#d9534f" stroke="#d9534f" points="498.06,-740.27 364.29,-740.27 364.29,-716 498.06,-716 498.06,-740.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-724.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype_from_name</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_dtype_from_name&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge5" class="edge">
+<title>proc~zarr_dtype_from_name&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M485.49,-715.53C549.98,-699.91 651.69,-673.91 665.58,-662.13 699.2,-633.63 715.82,-582.88 723.02,-553.3"/>
+<polygon fill="#000000" stroke="#000000" points="726.36,-554.4 725.15,-543.87 719.54,-552.86 726.36,-554.4"/>
+</g>
+<!-- proc~zarr_dtype_sized -->
+<g id="proc~~zarr_fail~~CalledByGraph_node9" class="node">
+<title>proc~zarr_dtype_sized</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node9"><a xlink:href="../proc/zarr_dtype_sized.html" xlink:title="zarr_dtype_sized">
+<polygon fill="#d9534f" stroke="#d9534f" points="651.33,-780.27 551.31,-780.27 551.31,-756 651.33,-756 651.33,-780.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-764.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype_sized</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_dtype_from_name&#45;&gt;proc~zarr_dtype_sized -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge36" class="edge">
+<title>proc~zarr_dtype_from_name&#45;&gt;proc~zarr_dtype_sized</title>
+<path fill="none" stroke="#000000" d="M484.92,-740.68C502.38,-744.84 521.96,-749.49 539.95,-753.77"/>
+<polygon fill="#000000" stroke="#000000" points="538.91,-757.12 549.45,-756.03 540.53,-750.31 538.91,-757.12"/>
+</g>
+<!-- proc~zarr_dtype_time -->
+<g id="proc~~zarr_fail~~CalledByGraph_node10" class="node">
+<title>proc~zarr_dtype_time</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node10"><a xlink:href="../proc/zarr_dtype_time.html" xlink:title="zarr_dtype_time">
+<polygon fill="#d9534f" stroke="#d9534f" points="649.83,-738.27 552.81,-738.27 552.81,-714 649.83,-714 649.83,-738.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-722.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype_time</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_dtype_from_name&#45;&gt;proc~zarr_dtype_time -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge39" class="edge">
+<title>proc~zarr_dtype_from_name&#45;&gt;proc~zarr_dtype_time</title>
+<path fill="none" stroke="#000000" d="M498.15,-727.35C512.31,-727.18 527.19,-727 541.07,-726.84"/>
+<polygon fill="#000000" stroke="#000000" points="541,-730.34 550.95,-726.72 540.91,-723.34 541,-730.34"/>
+</g>
+<!-- proc~zarr_dtype_from_typestr -->
+<g id="proc~~zarr_fail~~CalledByGraph_node7" class="node">
+<title>proc~zarr_dtype_from_typestr</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node7"><a xlink:href="../proc/zarr_dtype_from_typestr.html" xlink:title="zarr_dtype_from_typestr">
+<polygon fill="#d9534f" stroke="#d9534f" points="501.06,-820.27 361.29,-820.27 361.29,-796 501.06,-796 501.06,-820.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-804.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype_from_typestr</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_dtype_from_typestr&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge6" class="edge">
+<title>proc~zarr_dtype_from_typestr&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M490.15,-820.74C542.25,-828.45 617.72,-830.13 665.58,-789.13 701.41,-758.45 719.59,-612.16 725.5,-554.03"/>
+<polygon fill="#000000" stroke="#000000" points="728.97,-554.54 726.46,-544.24 722,-553.86 728.97,-554.54"/>
+</g>
+<!-- proc~zarr_dtype_from_typestr&#45;&gt;proc~zarr_dtype_sized -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge37" class="edge">
+<title>proc~zarr_dtype_from_typestr&#45;&gt;proc~zarr_dtype_sized</title>
+<path fill="none" stroke="#000000" d="M484.92,-795.59C502.38,-791.43 521.96,-786.78 539.95,-782.5"/>
+<polygon fill="#000000" stroke="#000000" points="540.53,-785.96 549.45,-780.24 538.91,-779.15 540.53,-785.96"/>
+</g>
+<!-- proc~zarr_dtype_from_typestr&#45;&gt;proc~zarr_dtype_time -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge40" class="edge">
+<title>proc~zarr_dtype_from_typestr&#45;&gt;proc~zarr_dtype_time</title>
+<path fill="none" stroke="#000000" d="M450.87,-795.67C471.38,-782.38 505.57,-761.34 537.06,-747.13 540.54,-745.57 544.18,-744.05 547.87,-742.6"/>
+<polygon fill="#000000" stroke="#000000" points="548.76,-746.01 556.92,-739.24 546.33,-739.44 548.76,-746.01"/>
+</g>
+<!-- proc~zarr_dtype_from_v3 -->
+<g id="proc~~zarr_fail~~CalledByGraph_node8" class="node">
+<title>proc~zarr_dtype_from_v3</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node8"><a xlink:href="../proc/zarr_dtype_from_v3.html" xlink:title="zarr_dtype_from_v3">
+<polygon fill="#d9534f" stroke="#d9534f" points="322.29,-656.27 206.52,-656.27 206.52,-632 322.29,-632 322.29,-656.27"/>
+<text xml:space="preserve" text-anchor="middle" x="264.4" y="-640.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_dtype_from_v3</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_dtype_from_v3&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge7" class="edge">
+<title>proc~zarr_dtype_from_v3&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M322.5,-655.17C404.35,-667.9 557.12,-679.86 665.58,-618.13 691.07,-603.63 708.65,-573.87 718.44,-552.99"/>
+<polygon fill="#000000" stroke="#000000" points="721.52,-554.68 722.36,-544.12 715.12,-551.86 721.52,-554.68"/>
+</g>
+<!-- proc~zarr_dtype_from_v3&#45;&gt;proc~zarr_dtype_from_name -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge31" class="edge">
+<title>proc~zarr_dtype_from_v3&#45;&gt;proc~zarr_dtype_from_name</title>
+<path fill="none" stroke="#000000" d="M309.05,-656.75C314.71,-659.15 320.28,-661.93 325.29,-665.13 344.63,-677.48 342.1,-689.56 361.29,-702.13 366.37,-705.46 371.93,-708.45 377.63,-711.11"/>
+<polygon fill="#000000" stroke="#000000" points="375.99,-714.21 386.56,-714.95 378.76,-707.78 375.99,-714.21"/>
+</g>
+<!-- proc~zarr_dtype_sized&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge8" class="edge">
+<title>proc~zarr_dtype_sized&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M651.82,-757.18C656.91,-754.52 661.65,-751.23 665.58,-747.13 717.66,-692.84 726.57,-597.92 727.77,-553.86"/>
+<polygon fill="#000000" stroke="#000000" points="731.27,-554.18 727.91,-544.13 724.27,-554.08 731.27,-554.18"/>
+</g>
+<!-- proc~zarr_dtype_time&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge9" class="edge">
+<title>proc~zarr_dtype_time&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M646.48,-713.6C653.52,-710.11 660.23,-705.7 665.58,-700.13 705.32,-658.79 719.98,-590.01 725.12,-553.91"/>
+<polygon fill="#000000" stroke="#000000" points="728.57,-554.47 726.37,-544.11 721.63,-553.58 728.57,-554.47"/>
+</g>
+<!-- proc~zarr_fill_from_json -->
+<g id="proc~~zarr_fail~~CalledByGraph_node11" class="node">
+<title>proc~zarr_fill_from_json</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node11"><a xlink:href="../proc/zarr_fill_from_json.html" xlink:title="zarr_fill_from_json">
+<polygon fill="#d9534f" stroke="#d9534f" points="484.94,-938.27 377.42,-938.27 377.42,-914 484.94,-914 484.94,-938.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-922.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_fill_from_json</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fill_from_json&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge10" class="edge">
+<title>proc~zarr_fill_from_json&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M485.05,-936.69C537.87,-943.9 617.89,-945.25 665.58,-900.13 716.01,-852.42 725.54,-627.62 727.31,-553.74"/>
+<polygon fill="#000000" stroke="#000000" points="730.81,-554.07 727.52,-544 723.81,-553.93 730.81,-554.07"/>
+</g>
+<!-- proc~zarr_fill_to_json -->
+<g id="proc~~zarr_fail~~CalledByGraph_node12" class="node">
+<title>proc~zarr_fill_to_json</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node12"><a xlink:href="../proc/zarr_fill_to_json.html" xlink:title="zarr_fill_to_json">
+<polygon fill="#d9534f" stroke="#d9534f" points="647.96,-582.27 554.69,-582.27 554.69,-558 647.96,-558 647.96,-582.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-566.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_fill_to_json</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fill_to_json&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge11" class="edge">
+<title>proc~zarr_fill_to_json&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M641.65,-557.59C657.26,-552.61 675.12,-546.91 690.5,-542"/>
+<polygon fill="#000000" stroke="#000000" points="691.3,-545.42 699.77,-539.05 689.17,-538.76 691.3,-545.42"/>
+</g>
+<!-- proc~zarr_inflate -->
+<g id="proc~~zarr_fail~~CalledByGraph_node13" class="node">
+<title>proc~zarr_inflate</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node13"><a xlink:href="../proc/zarr_inflate.html" xlink:title="zarr_inflate">
+<polygon fill="#d9534f" stroke="#d9534f" points="637.08,-188.27 565.56,-188.27 565.56,-164 637.08,-164 637.08,-188.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-172.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_inflate</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_inflate&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge12" class="edge">
+<title>proc~zarr_inflate&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M637.45,-183.68C647.9,-187.56 658.45,-193.39 665.58,-202.13 703.94,-249.19 721.13,-438.89 726.11,-506.26"/>
+<polygon fill="#000000" stroke="#000000" points="722.61,-506.45 726.81,-516.18 729.59,-505.95 722.61,-506.45"/>
+</g>
+<!-- proc~zarr_json_check -->
+<g id="proc~~zarr_fail~~CalledByGraph_node14" class="node">
+<title>proc~zarr_json_check</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node14"><a xlink:href="../proc/zarr_json_check.html" xlink:title="zarr_json_check">
+<polygon fill="#d9534f" stroke="#d9534f" points="649.46,-502.27 553.19,-502.27 553.19,-478 649.46,-478 649.46,-502.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-486.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_json_check</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_json_check&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge13" class="edge">
+<title>proc~zarr_json_check&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M641.65,-502.68C657.26,-507.66 675.12,-513.36 690.5,-518.27"/>
+<polygon fill="#000000" stroke="#000000" points="689.17,-521.51 699.77,-521.22 691.3,-514.85 689.17,-521.51"/>
+</g>
+<!-- proc~zarr_list_directory -->
+<g id="proc~~zarr_fail~~CalledByGraph_node15" class="node">
+<title>proc~zarr_list_directory</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node15"><a xlink:href="../proc/zarr_list_directory.html" xlink:title="zarr_list_directory">
+<polygon fill="#d9534f" stroke="#d9534f" points="653.96,-108.27 548.69,-108.27 548.69,-84 653.96,-84 653.96,-108.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-92.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_list_directory</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_list_directory&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge14" class="edge">
+<title>proc~zarr_list_directory&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M649.04,-108.67C655.36,-112.13 661.18,-116.53 665.58,-122.14 713.07,-182.57 724.6,-428.29 727.09,-506.27"/>
+<polygon fill="#000000" stroke="#000000" points="723.59,-506.27 727.38,-516.16 730.59,-506.06 723.59,-506.27"/>
+</g>
+<!-- proc~zarr_make_codec -->
+<g id="proc~~zarr_fail~~CalledByGraph_node16" class="node">
+<title>proc~zarr_make_codec</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node16"><a xlink:href="../proc/zarr_make_codec.html" xlink:title="zarr_make_codec">
+<polygon fill="#d9534f" stroke="#d9534f" points="317.04,-366.27 211.77,-366.27 211.77,-342 317.04,-342 317.04,-366.27"/>
+<text xml:space="preserve" text-anchor="middle" x="264.4" y="-350.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_make_codec</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_make_codec&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge15" class="edge">
+<title>proc~zarr_make_codec&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M317.36,-346.8C412.76,-334.47 611.1,-314.52 665.58,-353.13 715.45,-388.48 725.59,-467.14 727.46,-506.6"/>
+<polygon fill="#000000" stroke="#000000" points="723.95,-506.53 727.76,-516.42 730.95,-506.31 723.95,-506.53"/>
+</g>
+<!-- none~init~2 -->
+<g id="proc~~zarr_fail~~CalledByGraph_node27" class="node">
+<title>none~init~2</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node27"><a xlink:href="../type/zarr_codec_config.html#boundprocedure-init~2" xlink:title="zarr_codec_config%init">
+<polygon fill="#a7506f" stroke="#a7506f" points="498.44,-386.27 363.92,-386.27 363.92,-362 498.44,-362 498.44,-386.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-370.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_config%init</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_make_codec&#45;&gt;none~init~2 -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge57" class="edge">
+<title>proc~zarr_make_codec&#45;&gt;none~init~2</title>
+<path fill="none" stroke="#000000" d="M317.54,-360.46C328.61,-361.81 340.54,-363.25 352.33,-364.69"/>
+<polygon fill="#000000" stroke="#000000" points="351.72,-368.14 362.07,-365.87 352.56,-361.19 351.72,-368.14"/>
+</g>
+<!-- proc~zarr_parse_v2 -->
+<g id="proc~~zarr_fail~~CalledByGraph_node17" class="node">
+<title>proc~zarr_parse_v2</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node17"><a xlink:href="../proc/zarr_parse_v2.html" xlink:title="zarr_parse_v2">
+<polygon fill="#d9534f" stroke="#d9534f" points="307.29,-900.27 221.52,-900.27 221.52,-876 307.29,-876 307.29,-900.27"/>
+<text xml:space="preserve" text-anchor="middle" x="264.4" y="-884.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_parse_v2</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_parse_v2&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge16" class="edge">
+<title>proc~zarr_parse_v2&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M307.68,-891.63C399.61,-898.26 613.61,-908.21 665.58,-862.13 711.74,-821.21 724,-623.29 726.9,-554.08"/>
+<polygon fill="#000000" stroke="#000000" points="730.39,-554.37 727.28,-544.24 723.39,-554.1 730.39,-554.37"/>
+</g>
+<!-- proc~zarr_parse_v2&#45;&gt;proc~zarr_codec_list -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge27" class="edge">
+<title>proc~zarr_parse_v2&#45;&gt;proc~zarr_codec_list</title>
+<path fill="none" stroke="#000000" d="M282.68,-900.65C301.32,-913.7 332.25,-934.03 361.29,-947.13 365.77,-949.16 370.5,-951.05 375.29,-952.81"/>
+<polygon fill="#000000" stroke="#000000" points="373.8,-956 384.4,-955.95 376.09,-949.38 373.8,-956"/>
+</g>
+<!-- proc~zarr_parse_v2&#45;&gt;proc~zarr_dtype_from_typestr -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge34" class="edge">
+<title>proc~zarr_parse_v2&#45;&gt;proc~zarr_dtype_from_typestr</title>
+<path fill="none" stroke="#000000" d="M291.15,-875.63C318.88,-862.17 363.2,-840.65 394.33,-825.54"/>
+<polygon fill="#000000" stroke="#000000" points="395.51,-828.86 402.98,-821.34 392.45,-822.56 395.51,-828.86"/>
+</g>
+<!-- proc~zarr_parse_v2&#45;&gt;proc~zarr_fill_from_json -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge42" class="edge">
+<title>proc~zarr_parse_v2&#45;&gt;proc~zarr_fill_from_json</title>
+<path fill="none" stroke="#000000" d="M307.41,-897.82C325.19,-901.92 346.3,-906.79 365.95,-911.32"/>
+<polygon fill="#000000" stroke="#000000" points="365,-914.7 375.53,-913.53 366.58,-907.88 365,-914.7"/>
+</g>
+<!-- proc~zarr_parse_v2&#45;&gt;proc~zarr_json_check -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge49" class="edge">
+<title>proc~zarr_parse_v2&#45;&gt;proc~zarr_json_check</title>
+<path fill="none" stroke="#000000" d="M275.56,-875.53C289.25,-857.82 313.29,-824.04 325.29,-791.13 362.86,-688.15 287.25,-627.97 361.29,-547.13 373.53,-533.77 474.83,-513.04 541.57,-500.6"/>
+<polygon fill="#000000" stroke="#000000" points="542.1,-504.06 551.29,-498.81 540.82,-497.18 542.1,-504.06"/>
+</g>
+<!-- proc~zarr_parse_v3 -->
+<g id="proc~~zarr_fail~~CalledByGraph_node18" class="node">
+<title>proc~zarr_parse_v3</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node18"><a xlink:href="../proc/zarr_parse_v3.html" xlink:title="zarr_parse_v3">
+<polygon fill="#d9534f" stroke="#d9534f" points="126.64,-822.27 40.87,-822.27 40.87,-798 126.64,-798 126.64,-822.27"/>
+<text xml:space="preserve" text-anchor="middle" x="83.76" y="-806.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_parse_v3</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_parse_v3&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge17" class="edge">
+<title>proc~zarr_parse_v3&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M126.89,-817.79C246.55,-838.5 584.99,-889.64 665.58,-821.13 706.36,-786.47 721.83,-617.25 726.25,-554.03"/>
+<polygon fill="#000000" stroke="#000000" points="729.74,-554.27 726.91,-544.06 722.76,-553.8 729.74,-554.27"/>
+</g>
+<!-- proc~zarr_parse_v3&#45;&gt;proc~zarr_codec_list -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge28" class="edge">
+<title>proc~zarr_parse_v3&#45;&gt;proc~zarr_codec_list</title>
+<path fill="none" stroke="#000000" d="M92.47,-822.55C109.16,-848.26 151.38,-907.13 203.52,-934.13 257.05,-961.86 326.61,-968.68 374.47,-969.62"/>
+<polygon fill="#000000" stroke="#000000" points="374.3,-973.12 384.33,-969.73 374.37,-966.12 374.3,-973.12"/>
+</g>
+<!-- proc~zarr_parse_v3&#45;&gt;proc~zarr_dtype_from_v3 -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge35" class="edge">
+<title>proc~zarr_parse_v3&#45;&gt;proc~zarr_dtype_from_v3</title>
+<path fill="none" stroke="#000000" d="M91.67,-797.71C107.71,-769.97 150.21,-702.47 203.52,-665.13 205.1,-664.03 206.75,-662.97 208.44,-661.97"/>
+<polygon fill="#000000" stroke="#000000" points="209.92,-665.15 217.21,-657.46 206.72,-658.92 209.92,-665.15"/>
+</g>
+<!-- proc~zarr_parse_v3&#45;&gt;proc~zarr_dtype_sized -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge38" class="edge">
+<title>proc~zarr_parse_v3&#45;&gt;proc~zarr_dtype_sized</title>
+<path fill="none" stroke="#000000" d="M126.94,-807.21C175,-803.79 255.86,-797.73 325.29,-791.13 341.32,-789.61 345.26,-788.66 361.29,-787.13 421.91,-781.36 491.29,-775.98 539.63,-772.43"/>
+<polygon fill="#000000" stroke="#000000" points="539.61,-775.94 549.33,-771.72 539.1,-768.96 539.61,-775.94"/>
+</g>
+<!-- proc~zarr_parse_v3&#45;&gt;proc~zarr_dtype_time -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge41" class="edge">
+<title>proc~zarr_parse_v3&#45;&gt;proc~zarr_dtype_time</title>
+<path fill="none" stroke="#000000" d="M88.1,-797.71C98.33,-762.47 132.91,-661.94 203.52,-623.13 250.95,-597.07 272.04,-613.49 325.29,-623.13 372.01,-631.6 496.3,-682.25 560.58,-709.24"/>
+<polygon fill="#000000" stroke="#000000" points="559.13,-712.43 569.71,-713.08 561.85,-705.98 559.13,-712.43"/>
+</g>
+<!-- proc~zarr_parse_v3&#45;&gt;proc~zarr_fill_from_json -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge43" class="edge">
+<title>proc~zarr_parse_v3&#45;&gt;proc~zarr_fill_from_json</title>
+<path fill="none" stroke="#000000" d="M94.95,-822.66C113.73,-844.73 156.25,-889.99 203.52,-909.13 255.27,-930.1 319.07,-933.08 365.78,-931.56"/>
+<polygon fill="#000000" stroke="#000000" points="365.91,-935.05 375.75,-931.14 365.62,-928.06 365.91,-935.05"/>
+</g>
+<!-- proc~zarr_parse_v3&#45;&gt;proc~zarr_json_check -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge50" class="edge">
+<title>proc~zarr_parse_v3&#45;&gt;proc~zarr_json_check</title>
+<path fill="none" stroke="#000000" d="M89.45,-797.71C102.84,-763.55 144.1,-666.69 203.52,-605.13 261.01,-545.57 282.55,-531.67 361.29,-506.13 420.44,-486.95 492.03,-484.72 541.36,-486.18"/>
+<polygon fill="#000000" stroke="#000000" points="541.14,-489.67 551.26,-486.54 541.39,-482.68 541.14,-489.67"/>
+</g>
+<!-- proc~zarr_pipeline_from_metadata -->
+<g id="proc~~zarr_fail~~CalledByGraph_node19" class="node">
+<title>proc~zarr_pipeline_from_metadata</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node19"><a xlink:href="../proc/zarr_pipeline_from_metadata.html" xlink:title="zarr_pipeline_from_metadata">
+<polygon fill="#d9534f" stroke="#d9534f" points="167.52,-345.27 0,-345.27 0,-321 167.52,-321 167.52,-345.27"/>
+<text xml:space="preserve" text-anchor="middle" x="83.76" y="-329.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_pipeline_from_metadata</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_pipeline_from_metadata&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge18" class="edge">
+<title>proc~zarr_pipeline_from_metadata&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M165.88,-320.53C306.69,-300.5 588.7,-269.18 665.58,-326.13 694.93,-347.88 715.95,-457.3 724.04,-506.32"/>
+<polygon fill="#000000" stroke="#000000" points="720.58,-506.84 725.62,-516.16 727.49,-505.73 720.58,-506.84"/>
+</g>
+<!-- proc~zarr_pipeline_from_metadata&#45;&gt;proc~zarr_make_codec -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge54" class="edge">
+<title>proc~zarr_pipeline_from_metadata&#45;&gt;proc~zarr_make_codec</title>
+<path fill="none" stroke="#000000" d="M167.81,-342.9C178.71,-344.18 189.75,-345.48 200.25,-346.71"/>
+<polygon fill="#000000" stroke="#000000" points="199.56,-350.15 209.9,-347.85 200.38,-343.2 199.56,-350.15"/>
+</g>
+<!-- proc~zarr_remove_tree -->
+<g id="proc~~zarr_fail~~CalledByGraph_node20" class="node">
+<title>proc~zarr_remove_tree</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node20"><a xlink:href="../proc/zarr_remove_tree.html" xlink:title="zarr_remove_tree">
+<polygon fill="#d9534f" stroke="#d9534f" points="483.44,-128.27 378.92,-128.27 378.92,-104 483.44,-104 483.44,-128.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-112.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_remove_tree</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_remove_tree&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge19" class="edge">
+<title>proc~zarr_remove_tree&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M483.81,-117.94C544.68,-121.2 640.72,-130.24 665.58,-155.13 715.28,-204.9 725.29,-431.8 727.25,-506.33"/>
+<polygon fill="#000000" stroke="#000000" points="723.75,-506.25 727.48,-516.16 730.75,-506.08 723.75,-506.25"/>
+</g>
+<!-- proc~zarr_remove_tree&#45;&gt;proc~zarr_list_directory -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge53" class="edge">
+<title>proc~zarr_remove_tree&#45;&gt;proc~zarr_list_directory</title>
+<path fill="none" stroke="#000000" d="M483.54,-110.03C500.41,-108.02 519.37,-105.76 537.02,-103.66"/>
+<polygon fill="#000000" stroke="#000000" points="537.38,-107.15 546.9,-102.49 536.56,-100.19 537.38,-107.15"/>
+</g>
+<!-- proc~zarr_remove_tree&#45;&gt;proc~zarr_remove_tree -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge56" class="edge">
+<title>proc~zarr_remove_tree&#45;&gt;proc~zarr_remove_tree</title>
+<path fill="none" stroke="#000000" d="M403.27,-128.52C394.19,-137.41 403.49,-146.27 431.18,-146.27 446.32,-146.27 455.96,-143.62 460.1,-139.76"/>
+<polygon fill="#000000" stroke="#000000" points="463.61,-139.67 459.22,-130.02 456.64,-140.3 463.61,-139.67"/>
+</g>
+<!-- proc~zarr_set_array_codecs -->
+<g id="proc~~zarr_fail~~CalledByGraph_node21" class="node">
+<title>proc~zarr_set_array_codecs</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node21"><a xlink:href="../proc/zarr_set_array_codecs.html" xlink:title="zarr_set_array_codecs">
+<polygon fill="#d9534f" stroke="#d9534f" points="148.77,-424.27 18.75,-424.27 18.75,-400 148.77,-400 148.77,-424.27"/>
+<text xml:space="preserve" text-anchor="middle" x="83.76" y="-408.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_set_array_codecs</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_set_array_codecs&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge20" class="edge">
+<title>proc~zarr_set_array_codecs&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M149.07,-404.79C260.33,-394.97 493.31,-387.26 665.58,-469.13 684.33,-478.05 700.84,-494.95 712.12,-508.7"/>
+<polygon fill="#000000" stroke="#000000" points="709.21,-510.67 718.13,-516.4 714.73,-506.36 709.21,-510.67"/>
+</g>
+<!-- proc~zarr_set_array_codecs&#45;&gt;proc~zarr_make_codec -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge55" class="edge">
+<title>proc~zarr_set_array_codecs&#45;&gt;proc~zarr_make_codec</title>
+<path fill="none" stroke="#000000" d="M123.52,-399.55C150.09,-390.92 185.56,-379.41 214.14,-370.13"/>
+<polygon fill="#000000" stroke="#000000" points="214.85,-373.58 223.28,-367.16 212.69,-366.92 214.85,-373.58"/>
+</g>
+<!-- proc~zarr_codec_list_text -->
+<g id="proc~~zarr_fail~~CalledByGraph_node29" class="node">
+<title>proc~zarr_codec_list_text</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node29"><a xlink:href="../proc/zarr_codec_list_text.html" xlink:title="zarr_codec_list_text">
+<polygon fill="#d9534f" stroke="#d9534f" points="321.91,-464.27 206.89,-464.27 206.89,-440 321.91,-440 321.91,-464.27"/>
+<text xml:space="preserve" text-anchor="middle" x="264.4" y="-448.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_list_text</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_set_array_codecs&#45;&gt;proc~zarr_codec_list_text -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge58" class="edge">
+<title>proc~zarr_set_array_codecs&#45;&gt;proc~zarr_codec_list_text</title>
+<path fill="none" stroke="#000000" d="M140.79,-424.68C158.34,-428.61 177.87,-432.98 196.11,-437.07"/>
+<polygon fill="#000000" stroke="#000000" points="195.26,-440.46 205.79,-439.23 196.79,-433.63 195.26,-440.46"/>
+</g>
+<!-- proc~zarr_write_v2 -->
+<g id="proc~~zarr_fail~~CalledByGraph_node22" class="node">
+<title>proc~zarr_write_v2</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node22"><a xlink:href="../proc/zarr_write_v2.html" xlink:title="zarr_write_v2">
+<polygon fill="#d9534f" stroke="#d9534f" points="472.19,-622.27 390.17,-622.27 390.17,-598 472.19,-598 472.19,-622.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-606.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_write_v2</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_write_v2&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge21" class="edge">
+<title>proc~zarr_write_v2&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M472.64,-614.9C520.9,-618.82 602.9,-619.78 665.58,-591.13 684.57,-582.46 701.16,-565.38 712.4,-551.5"/>
+<polygon fill="#000000" stroke="#000000" points="715.05,-553.8 718.38,-543.74 709.51,-549.53 715.05,-553.8"/>
+</g>
+<!-- proc~zarr_write_v2&#45;&gt;proc~zarr_fill_to_json -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge44" class="edge">
+<title>proc~zarr_write_v2&#45;&gt;proc~zarr_fill_to_json</title>
+<path fill="none" stroke="#000000" d="M472.45,-600.55C493.66,-595.51 520.02,-589.24 543.29,-583.7"/>
+<polygon fill="#000000" stroke="#000000" points="544.04,-587.12 552.96,-581.4 542.42,-580.31 544.04,-587.12"/>
+</g>
+<!-- proc~zarr_write_v2&#45;&gt;proc~zarr_json_check -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge51" class="edge">
+<title>proc~zarr_write_v2&#45;&gt;proc~zarr_json_check</title>
+<path fill="none" stroke="#000000" d="M472.4,-601.85C482.24,-598.77 492.41,-594.64 501.06,-589.13 521.24,-576.29 520.3,-566.2 537.06,-549.13 550.19,-535.77 565.54,-521.43 577.83,-510.23"/>
+<polygon fill="#000000" stroke="#000000" points="579.98,-513 585.04,-503.7 575.28,-507.81 579.98,-513"/>
+</g>
+<!-- proc~zarr_write_v3 -->
+<g id="proc~~zarr_fail~~CalledByGraph_node23" class="node">
+<title>proc~zarr_write_v3</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node23"><a xlink:href="../proc/zarr_write_v3.html" xlink:title="zarr_write_v3">
+<polygon fill="#d9534f" stroke="#d9534f" points="472.19,-580.27 390.17,-580.27 390.17,-556 472.19,-556 472.19,-580.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-564.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_write_v3</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge22" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M472.4,-560.07C491.87,-556.37 515.62,-552.14 537.06,-549.13 589.79,-541.74 651.11,-536.17 689.67,-533.03"/>
+<polygon fill="#000000" stroke="#000000" points="689.91,-536.52 699.6,-532.23 689.35,-529.54 689.91,-536.52"/>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;proc~zarr_fill_to_json -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge45" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;proc~zarr_fill_to_json</title>
+<path fill="none" stroke="#000000" d="M472.45,-568.61C493.56,-568.87 519.78,-569.18 542.98,-569.45"/>
+<polygon fill="#000000" stroke="#000000" points="542.88,-572.95 552.92,-569.57 542.96,-565.95 542.88,-572.95"/>
+</g>
+<!-- proc~zarr_write_v3&#45;&gt;proc~zarr_json_check -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge52" class="edge">
+<title>proc~zarr_write_v3&#45;&gt;proc~zarr_json_check</title>
+<path fill="none" stroke="#000000" d="M470.87,-555.58C480.93,-551.77 491.6,-547.22 501.06,-542.13 518.44,-532.79 519.81,-525.73 537.06,-516.13 542.78,-512.95 548.96,-509.94 555.15,-507.16"/>
+<polygon fill="#000000" stroke="#000000" points="556.28,-510.49 564.09,-503.33 553.52,-504.05 556.28,-510.49"/>
+</g>
+<!-- proc~zarr_zlib_decompress -->
+<g id="proc~~zarr_fail~~CalledByGraph_node24" class="node">
+<title>proc~zarr_zlib_decompress</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node24"><a xlink:href="../proc/zarr_zlib_decompress.html" xlink:title="zarr_zlib_decompress">
+<polygon fill="#d9534f" stroke="#d9534f" points="493.94,-207.27 368.42,-207.27 368.42,-183 493.94,-183 493.94,-207.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-191.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_zlib_decompress</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_zlib_decompress&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge23" class="edge">
+<title>proc~zarr_zlib_decompress&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M494.33,-198.05C555.03,-202.22 641.67,-212.11 665.58,-235.13 704.73,-272.83 721.25,-443.47 726.09,-506.58"/>
+<polygon fill="#000000" stroke="#000000" points="722.57,-506.47 726.8,-516.19 729.56,-505.96 722.57,-506.47"/>
+</g>
+<!-- proc~zarr_zlib_decompress&#45;&gt;proc~zarr_inflate -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge46" class="edge">
+<title>proc~zarr_zlib_decompress&#45;&gt;proc~zarr_inflate</title>
+<path fill="none" stroke="#000000" d="M494.31,-188.11C514.05,-185.88 535.52,-183.46 553.95,-181.37"/>
+<polygon fill="#000000" stroke="#000000" points="554.23,-184.87 563.77,-180.26 553.44,-177.91 554.23,-184.87"/>
+</g>
+<!-- proc~zarr_zstd_compress -->
+<g id="proc~~zarr_fail~~CalledByGraph_node25" class="node">
+<title>proc~zarr_zstd_compress</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node25"><a xlink:href="../proc/zarr_zstd_compress.html" xlink:title="zarr_zstd_compress">
+<polygon fill="#d9534f" stroke="#d9534f" points="658.83,-66.27 543.81,-66.27 543.81,-42 658.83,-42 658.83,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_zstd_compress</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_zstd_compress&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge24" class="edge">
+<title>proc~zarr_zstd_compress&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M655.99,-66.71C659.58,-69.06 662.84,-71.84 665.58,-75.14 720.81,-141.64 727.06,-422 727.67,-506.15"/>
+<polygon fill="#000000" stroke="#000000" points="724.17,-506.01 727.72,-515.99 731.17,-505.97 724.17,-506.01"/>
+</g>
+<!-- proc~zarr_zstd_decompress -->
+<g id="proc~~zarr_fail~~CalledByGraph_node26" class="node">
+<title>proc~zarr_zstd_decompress</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node26"><a xlink:href="../proc/zarr_zstd_decompress.html" xlink:title="zarr_zstd_decompress">
+<polygon fill="#d9534f" stroke="#d9534f" points="665.58,-24.27 537.06,-24.27 537.06,0 665.58,0 665.58,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="601.32" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_zstd_decompress</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_zstd_decompress&#45;&gt;proc~zarr_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge25" class="edge">
+<title>proc~zarr_zstd_decompress&#45;&gt;proc~zarr_fail</title>
+<path fill="none" stroke="#000000" d="M656.03,-24.68C659.61,-27.03 662.86,-29.83 665.58,-33.13 725.92,-106.65 728.51,-417.39 727.98,-506.29"/>
+<polygon fill="#000000" stroke="#000000" points="724.48,-506.2 727.9,-516.23 731.48,-506.26 724.48,-506.2"/>
+</g>
+<!-- none~init~2&#45;&gt;proc~zarr_codec_fail -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge26" class="edge">
+<title>none~init~2&#45;&gt;proc~zarr_codec_fail</title>
+<path fill="none" stroke="#000000" d="M498.63,-374.13C513.55,-374.13 529.25,-374.13 543.72,-374.13"/>
+<polygon fill="#000000" stroke="#000000" points="543.52,-377.64 553.52,-374.14 543.52,-370.64 543.52,-377.64"/>
+</g>
+<!-- none~init~2&#45;&gt;proc~zarr_json_check -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge47" class="edge">
+<title>none~init~2&#45;&gt;proc~zarr_json_check</title>
+<path fill="none" stroke="#000000" d="M450.49,-386.77C480.05,-407.17 538.46,-447.46 572.97,-471.27"/>
+<polygon fill="#000000" stroke="#000000" points="570.56,-473.86 580.78,-476.66 574.54,-468.1 570.56,-473.86"/>
+</g>
+<!-- proc~zarr_astype -->
+<g id="proc~~zarr_fail~~CalledByGraph_node28" class="node">
+<title>proc~zarr_astype</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node28"><a xlink:href="../proc/zarr_astype.html" xlink:title="zarr_astype">
+<polygon fill="#d94e8f" stroke="#d94e8f" points="300.91,-740.27 227.89,-740.27 227.89,-716 300.91,-716 300.91,-740.27"/>
+<text xml:space="preserve" text-anchor="middle" x="264.4" y="-724.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_astype</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_astype&#45;&gt;proc~zarr_dtype_from_name -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge30" class="edge">
+<title>proc~zarr_astype&#45;&gt;proc~zarr_dtype_from_name</title>
+<path fill="none" stroke="#000000" d="M301.16,-728.13C316.29,-728.13 334.56,-728.13 352.52,-728.13"/>
+<polygon fill="#000000" stroke="#000000" points="352.43,-731.64 362.43,-728.14 352.43,-724.64 352.43,-731.64"/>
+</g>
+<!-- proc~zarr_codec_list_text&#45;&gt;proc~zarr_json_check -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge48" class="edge">
+<title>proc~zarr_codec_list_text&#45;&gt;proc~zarr_json_check</title>
+<path fill="none" stroke="#000000" d="M322.14,-457.29C369.91,-461.79 440.03,-468.73 501.06,-476.13 514.29,-477.74 528.48,-479.64 541.88,-481.51"/>
+<polygon fill="#000000" stroke="#000000" points="541.02,-484.92 551.41,-482.86 542,-477.99 541.02,-484.92"/>
+</g>
+<!-- proc~zarr_fixedscaleoffset -->
+<g id="proc~~zarr_fail~~CalledByGraph_node30" class="node">
+<title>proc~zarr_fixedscaleoffset</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node30"><a xlink:href="../proc/zarr_fixedscaleoffset.html" xlink:title="zarr_fixedscaleoffset">
+<polygon fill="#d94e8f" stroke="#d94e8f" points="325.29,-698.27 203.52,-698.27 203.52,-674 325.29,-674 325.29,-698.27"/>
+<text xml:space="preserve" text-anchor="middle" x="264.4" y="-682.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_fixedscaleoffset</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_fixedscaleoffset&#45;&gt;proc~zarr_dtype_from_name -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge32" class="edge">
+<title>proc~zarr_fixedscaleoffset&#45;&gt;proc~zarr_dtype_from_name</title>
+<path fill="none" stroke="#000000" d="M314.84,-698.74C332.11,-703.14 351.69,-708.13 369.76,-712.73"/>
+<polygon fill="#000000" stroke="#000000" points="368.75,-716.09 379.31,-715.17 370.48,-709.31 368.75,-716.09"/>
+</g>
+<!-- proc~zarr_quantize -->
+<g id="proc~~zarr_fail~~CalledByGraph_node31" class="node">
+<title>proc~zarr_quantize</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node31"><a xlink:href="../proc/zarr_quantize.html" xlink:title="zarr_quantize">
+<polygon fill="#d94e8f" stroke="#d94e8f" points="306.16,-782.27 222.64,-782.27 222.64,-758 306.16,-758 306.16,-782.27"/>
+<text xml:space="preserve" text-anchor="middle" x="264.4" y="-766.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_quantize</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_quantize&#45;&gt;proc~zarr_dtype_from_name -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge33" class="edge">
+<title>proc~zarr_quantize&#45;&gt;proc~zarr_dtype_from_name</title>
+<path fill="none" stroke="#000000" d="M306.56,-759.64C325.63,-754.78 348.67,-748.91 369.66,-743.56"/>
+<polygon fill="#000000" stroke="#000000" points="370.46,-746.97 379.28,-741.11 368.73,-740.19 370.46,-746.97"/>
+</g>
+<!-- proc~zarr_zlib_compress -->
+<g id="proc~~zarr_fail~~CalledByGraph_node32" class="node">
+<title>proc~zarr_zlib_compress</title>
+<g id="a_proc~~zarr_fail~~CalledByGraph_node32"><a xlink:href="../proc/zarr_zlib_compress.html" xlink:title="zarr_zlib_compress">
+<polygon fill="#d9534f" stroke="#d9534f" points="487.19,-268.27 375.17,-268.27 375.17,-244 487.19,-244 487.19,-268.27"/>
+<text xml:space="preserve" text-anchor="middle" x="431.18" y="-252.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_zlib_compress</text>
+</a>
+</g>
+</g>
+<!-- proc~zarr_zlib_compress&#45;&gt;proc~zarr_deflate -->
+<g id="proc~~zarr_fail~~CalledByGraph_edge29" class="edge">
+<title>proc~zarr_zlib_compress&#45;&gt;proc~zarr_deflate</title>
+<path fill="none" stroke="#000000" d="M487.23,-256.13C508.05,-256.13 531.57,-256.13 551.75,-256.13"/>
+<polygon fill="#000000" stroke="#000000" points="551.69,-259.64 561.69,-256.14 551.69,-252.64 551.69,-259.64"/>
+</g>
+</g>
+</svg>
+</div>                <script>
+                  var panproczarr_failCalledByGraph = svgPanZoom('#proczarr_failCalledByGraph',
+                    {zoomEnabled: true, controlIconsEnabled: true, fit: true, center: true,}
+                  );
+                </script>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#CalledByGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="CalledByGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="641pt" height="28pt"
+ viewBox="0.00 0.00 641.00 28.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(0.873868 0.873868) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 729.52,-28.27 729.52,4 -4,4"/>
+<!-- Subroutine -->
+<g id="node1" class="node">
+<title>Subroutine</title>
+<polygon fill="#d9534f" stroke="#d9534f" points="69.27,-24.27 0,-24.27 0,0 69.27,0 69.27,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="34.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Subroutine</text>
+</g>
+<!-- Function -->
+<g id="node2" class="node">
+<title>Function</title>
+<polygon fill="#d94e8f" stroke="#d94e8f" points="143.89,-24.27 87.38,-24.27 87.38,0 143.89,0 143.89,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="115.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Function</text>
+</g>
+<!-- Interface -->
+<g id="node3" class="node">
+<title>Interface</title>
+<polygon fill="#a7506f" stroke="#a7506f" points="221.39,-24.27 161.88,-24.27 161.88,0 221.39,0 221.39,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="191.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Interface</text>
+</g>
+<!-- Type Bound Procedure -->
+<g id="node4" class="node">
+<title>Type Bound Procedure</title>
+<polygon fill="#a7506f" stroke="#a7506f" points="368.27,-24.27 239,-24.27 239,0 368.27,0 368.27,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="303.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Type Bound Procedure</text>
+</g>
+<!-- Unknown Procedure Type -->
+<g id="node5" class="node">
+<title>Unknown Procedure Type</title>
+<polygon fill="#777777" stroke="#777777" points="529.39,-24.27 385.88,-24.27 385.88,0 529.39,0 529.39,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="457.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Unknown Procedure Type</text>
+</g>
+<!-- Program -->
+<g id="node6" class="node">
+<title>Program</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="603.89,-24.27 547.38,-24.27 547.38,0 603.89,0 603.89,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="575.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Program</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node7" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="725.52,-24.27 621.75,-24.27 621.75,0 725.52,0 725.52,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="673.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a procedure to one which it calls. Dashed 
+arrows point from an interface to procedures which implement that interface.
+This could include the module procedures in a generic interface or the
+implementation in a submodule of an interface in a parent module.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <br>
+
+
+    
+    
+
+    
+    
+
+
+
+    
+    <section>
+    <h2><span class="anchor" id="src"></span>Source Code</h2>
+    <div class="hl codehilite"><pre><span></span><span class="w">    </span><span class="k">pure subroutine </span><span class="n">zarr_fail</span><span class="p">(</span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">,</span><span class="w"> </span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="n">message</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="nb">stat</span><span class="w">  </span><span class="c">!! set to `code`</span>
+<span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="p">:),</span><span class="w"> </span><span class="k">allocatable</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">),</span><span class="w"> </span><span class="k">optional</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">errmsg</span><span class="w">  </span><span class="c">!! set to `message`, if present</span>
+<span class="w">        </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">code</span><span class="w">  </span><span class="c">!! the error code</span>
+<span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=*</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">message</span><span class="w">  </span><span class="c">!! the error message</span>
+<span class="w">        </span><span class="nb">stat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">code</span><span class="w"></span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">present</span><span class="p">(</span><span class="n">errmsg</span><span class="p">))</span><span class="w"> </span><span class="n">errmsg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">message</span><span class="w"></span>
+<span class="w">    </span><span class="k">end subroutine </span><span class="n">zarr_fail</span><span class="w"></span>
+</pre></div>
+
+    </section>
+    <br>
+    
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

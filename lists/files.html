@@ -1,0 +1,1204 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>All Files &ndash; zarr-fortran
+</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+      <div class="row" id='text'>
+        <div class="col-lg-12">
+			 <h1>Source Files</h1>
+			 <table class="table table-striped">
+			 <thead><tr><th>File</th><th>Description</th></tr></thead>
+			 <tbody>
+			   <tr>
+                 <td><a href='../sourcefile/zarr.f90.html'>zarr.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_array_typed.f90.html'>zarr_array_typed.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_blosclz.f90.html'>zarr_blosclz.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_chunk_grid.f90.html'>zarr_chunk_grid.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_base.f90.html'>zarr_codec_base.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_blosc.f90.html'>zarr_codec_blosc.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_bytes.f90.html'>zarr_codec_bytes.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_crc32c.f90.html'>zarr_codec_crc32c.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_gzip.f90.html'>zarr_codec_gzip.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_numcodecs.f90.html'>zarr_codec_numcodecs.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_pipeline.f90.html'>zarr_codec_pipeline.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_scale.f90.html'>zarr_codec_scale.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_sharding.f90.html'>zarr_codec_sharding.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_vlen.f90.html'>zarr_codec_vlen.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_codec_zstd.f90.html'>zarr_codec_zstd.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_convert.f90.html'>zarr_convert.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_data_types.f90.html'>zarr_data_types.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_json.f90.html'>zarr_json.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_kinds.f90.html'>zarr_kinds.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_layout.f90.html'>zarr_layout.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_lz4_block.f90.html'>zarr_lz4_block.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_meta.f90.html'>zarr_meta.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_nodes.f90.html'>zarr_nodes.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_os.f90.html'>zarr_os.F90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_shuffle.f90.html'>zarr_shuffle.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_store_base.f90.html'>zarr_store_base.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_store_directory.f90.html'>zarr_store_directory.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_store_memory.f90.html'>zarr_store_memory.f90</a></td>
+                 <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../sourcefile/zarr_store_zip.f90.html'>zarr_store_zip.f90</a></td>
+                 <td></td>
+               </tr>
+			 </tbody></table>
+			 <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: file~~graph~~FileGraph Pages: 1 -->
+<svg id="filegraphFileGraph" width="641pt" height="491pt"
+ viewBox="0.00 0.00 641.00 491.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="file~~graph~~FileGraph" class="graph" transform="scale(0.363436 0.363436) rotate(0) translate(4 1345.86)">
+<title>file~~graph~~FileGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-1345.86 1759.72,-1345.86 1759.72,4 -4,4"/>
+<!-- sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_node1" class="node">
+<title>sourcefile~zarr.f90</title>
+<g id="a_file~~graph~~FileGraph_node1"><a xlink:href="../sourcefile/zarr.f90.html" xlink:title="zarr.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="54,-1222.27 0,-1222.27 0,-1198 54,-1198 54,-1222.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-1206.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_array_typed.f90 -->
+<g id="file~~graph~~FileGraph_node2" class="node">
+<title>sourcefile~zarr_array_typed.f90</title>
+<g id="a_file~~graph~~FileGraph_node2"><a xlink:href="../sourcefile/zarr_array_typed.f90.html" xlink:title="zarr_array_typed.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="211.77,-1222.27 90,-1222.27 90,-1198 211.77,-1198 211.77,-1222.27"/>
+<text xml:space="preserve" text-anchor="middle" x="150.88" y="-1206.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array_typed.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge1" class="edge">
+<title>sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M89.66,-1210.13C81.47,-1210.13 73.27,-1210.13 65.64,-1210.13"/>
+<polygon fill="#000000" stroke="#000000" points="65.72,-1206.64 55.72,-1210.14 65.72,-1213.64 65.72,-1206.64"/>
+</g>
+<!-- sourcefile~zarr_blosclz.f90 -->
+<g id="file~~graph~~FileGraph_node3" class="node">
+<title>sourcefile~zarr_blosclz.f90</title>
+<g id="a_file~~graph~~FileGraph_node3"><a xlink:href="../sourcefile/zarr_blosclz.f90.html" xlink:title="zarr_blosclz.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1037.37,-416.27 943.35,-416.27 943.35,-392 1037.37,-392 1037.37,-416.27"/>
+<text xml:space="preserve" text-anchor="middle" x="990.36" y="-400.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_blosclz.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_node6" class="node">
+<title>sourcefile~zarr_codec_blosc.f90</title>
+<g id="a_file~~graph~~FileGraph_node6"><a xlink:href="../sourcefile/zarr_codec_blosc.f90.html" xlink:title="zarr_codec_blosc.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="723.33,-376.27 600.06,-376.27 600.06,-352 723.33,-352 723.33,-376.27"/>
+<text xml:space="preserve" text-anchor="middle" x="661.69" y="-360.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_blosc.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_blosclz.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge23" class="edge">
+<title>sourcefile~zarr_blosclz.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M946.96,-416.72C935.4,-420.59 922.99,-425.16 911.85,-430.13 868.32,-449.58 863.75,-498.4 818.59,-483.13"/>
+<path fill="none" stroke="#000000" d="M816.59,-483.13C759.43,-463.81 707.09,-413.5 680.69,-384.86"/>
+<polygon fill="#000000" stroke="#000000" points="683.37,-382.6 674.07,-377.52 678.17,-387.29 683.37,-382.6"/>
+</g>
+<!-- sourcefile~zarr_chunk_grid.f90 -->
+<g id="file~~graph~~FileGraph_node4" class="node">
+<title>sourcefile~zarr_chunk_grid.f90</title>
+<g id="a_file~~graph~~FileGraph_node4"><a xlink:href="../sourcefile/zarr_chunk_grid.f90.html" xlink:title="zarr_chunk_grid.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="875.85,-1182.27 759.33,-1182.27 759.33,-1158 875.85,-1158 875.85,-1182.27"/>
+<text xml:space="preserve" text-anchor="middle" x="817.59" y="-1166.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_chunk_grid.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge2" class="edge">
+<title>sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M493.92,-1110.13C484.51,-1108.76 157.59,-1082.52 151.88,-1090.13"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_node23" class="node">
+<title>sourcefile~zarr_nodes.f90</title>
+<g id="a_file~~graph~~FileGraph_node23"><a xlink:href="../sourcefile/zarr_nodes.f90.html" xlink:title="zarr_nodes.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="363.91,-1082.27 273.64,-1082.27 273.64,-1058 363.91,-1058 363.91,-1082.27"/>
+<text xml:space="preserve" text-anchor="middle" x="318.78" y="-1066.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_nodes.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge87" class="edge">
+<title>sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M759.05,-1158.78C694.96,-1146.27 588.19,-1125.84 495.92,-1110.13"/>
+<path fill="none" stroke="#000000" d="M493.92,-1110.13C453.8,-1104.29 409.24,-1093.99 375.25,-1085.3"/>
+<polygon fill="#000000" stroke="#000000" points="376.17,-1081.92 365.61,-1082.8 374.41,-1088.7 376.17,-1081.92"/>
+</g>
+<!-- sourcefile~zarr_codec_base.f90 -->
+<g id="file~~graph~~FileGraph_node5" class="node">
+<title>sourcefile~zarr_codec_base.f90</title>
+<g id="a_file~~graph~~FileGraph_node5"><a xlink:href="../sourcefile/zarr_codec_base.f90.html" xlink:title="zarr_codec_base.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1225.89,-650.27 1104.87,-650.27 1104.87,-626 1225.89,-626 1225.89,-650.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1165.38" y="-634.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_base.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge24" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M1144.55,-625.57C1125.68,-614.04 1096.19,-597.14 1068.87,-586.13 1001.75,-559.1 977.93,-572.61 911.85,-543.13 866.84,-523.06 865.28,-498.92 818.59,-483.13"/>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90 -->
+<g id="file~~graph~~FileGraph_node7" class="node">
+<title>sourcefile~zarr_codec_bytes.f90</title>
+<g id="a_file~~graph~~FileGraph_node7"><a xlink:href="../sourcefile/zarr_codec_bytes.f90.html" xlink:title="zarr_codec_bytes.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1052.37,-968.27 928.35,-968.27 928.35,-944 1052.37,-944 1052.37,-968.27"/>
+<text xml:space="preserve" text-anchor="middle" x="990.36" y="-952.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_bytes.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90 -->
+<g id="file~~graph~~FileGraph_edge31" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90</title>
+<path fill="none" stroke="#000000" d="M1156.11,-650.47C1143.66,-669.49 1119.93,-707.4 1104.87,-742.13 1083.23,-792.05 1094.3,-811.04 1068.87,-859.13 1053.54,-888.12 1029.07,-916.91 1011.72,-935.5"/>
+<polygon fill="#000000" stroke="#000000" points="1009.26,-933.01 1004.9,-942.66 1014.33,-937.84 1009.26,-933.01"/>
+</g>
+<!-- sourcefile~zarr_codec_crc32c.f90 -->
+<g id="file~~graph~~FileGraph_node8" class="node">
+<title>sourcefile~zarr_codec_crc32c.f90</title>
+<g id="a_file~~graph~~FileGraph_node8"><a xlink:href="../sourcefile/zarr_codec_crc32c.f90.html" xlink:title="zarr_codec_crc32c.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1055.74,-808.27 924.97,-808.27 924.97,-784 1055.74,-784 1055.74,-808.27"/>
+<text xml:space="preserve" text-anchor="middle" x="990.36" y="-792.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_crc32c.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90 -->
+<g id="file~~graph~~FileGraph_edge36" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90</title>
+<path fill="none" stroke="#000000" d="M1152.35,-650.65C1134.55,-669.01 1099.97,-704.09 1068.87,-732.13 1051.81,-747.52 1031.79,-764.01 1016.37,-776.4"/>
+<polygon fill="#000000" stroke="#000000" points="1014.25,-773.62 1008.62,-782.59 1018.62,-779.09 1014.25,-773.62"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90 -->
+<g id="file~~graph~~FileGraph_node9" class="node">
+<title>sourcefile~zarr_codec_gzip.f90</title>
+<g id="a_file~~graph~~FileGraph_node9"><a xlink:href="../sourcefile/zarr_codec_gzip.f90.html" xlink:title="zarr_codec_gzip.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1048.99,-534.27 931.72,-534.27 931.72,-510 1048.99,-510 1048.99,-534.27"/>
+<text xml:space="preserve" text-anchor="middle" x="990.36" y="-518.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_gzip.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90 -->
+<g id="file~~graph~~FileGraph_edge39" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90</title>
+<path fill="none" stroke="#000000" d="M1154.24,-625.58C1138.07,-606.34 1104.64,-569.56 1068.87,-548.13 1062.96,-544.59 1056.5,-541.46 1049.91,-538.71"/>
+<polygon fill="#000000" stroke="#000000" points="1051.52,-535.58 1040.93,-535.24 1049,-542.11 1051.52,-535.58"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="file~~graph~~FileGraph_node10" class="node">
+<title>sourcefile~zarr_codec_numcodecs.f90</title>
+<g id="a_file~~graph~~FileGraph_node10"><a xlink:href="../sourcefile/zarr_codec_numcodecs.f90.html" xlink:title="zarr_codec_numcodecs.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1068.87,-336.27 911.85,-336.27 911.85,-312 1068.87,-312 1068.87,-336.27"/>
+<text xml:space="preserve" text-anchor="middle" x="990.36" y="-320.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_numcodecs.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="file~~graph~~FileGraph_edge42" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90</title>
+<path fill="none" stroke="#000000" d="M1148.58,-625.68C1134.8,-613.92 1115.4,-594.99 1104.87,-574.13 1065.93,-497.03 1114.26,-456.63 1068.87,-383.13 1058.42,-366.21 1041.22,-352.39 1025.67,-342.39"/>
+<polygon fill="#000000" stroke="#000000" points="1027.93,-339.67 1017.57,-337.45 1024.28,-345.64 1027.93,-339.67"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_node11" class="node">
+<title>sourcefile~zarr_codec_pipeline.f90</title>
+<g id="a_file~~graph~~FileGraph_node11"><a xlink:href="../sourcefile/zarr_codec_pipeline.f90.html" xlink:title="zarr_codec_pipeline.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="564.06,-317.27 425.79,-317.27 425.79,-293 564.06,-293 564.06,-317.27"/>
+<text xml:space="preserve" text-anchor="middle" x="494.92" y="-301.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_pipeline.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge48" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M1150.88,-625.86C1137.96,-613.62 1118.48,-593.87 1104.87,-574.13 1084.34,-544.35 1094.82,-526.34 1068.87,-501.13 1053.73,-486.43 743.04,-350.69 723.33,-343.13 696.96,-333.02 690.93,-324.62 662.69,-324.13"/>
+</g>
+<!-- sourcefile~zarr_codec_scale.f90 -->
+<g id="file~~graph~~FileGraph_node12" class="node">
+<title>sourcefile~zarr_codec_scale.f90</title>
+<g id="a_file~~graph~~FileGraph_node12"><a xlink:href="../sourcefile/zarr_codec_scale.f90.html" xlink:title="zarr_codec_scale.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1051.99,-652.27 928.72,-652.27 928.72,-628 1051.99,-628 1051.99,-652.27"/>
+<text xml:space="preserve" text-anchor="middle" x="990.36" y="-636.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_scale.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_scale.f90 -->
+<g id="file~~graph~~FileGraph_edge60" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_scale.f90</title>
+<path fill="none" stroke="#000000" d="M1104.84,-638.82C1091.62,-638.98 1077.48,-639.14 1063.82,-639.3"/>
+<polygon fill="#000000" stroke="#000000" points="1063.96,-635.8 1054,-639.41 1064.04,-642.8 1063.96,-635.8"/>
+</g>
+<!-- sourcefile~zarr_codec_vlen.f90 -->
+<g id="file~~graph~~FileGraph_node14" class="node">
+<title>sourcefile~zarr_codec_vlen.f90</title>
+<g id="a_file~~graph~~FileGraph_node14"><a xlink:href="../sourcefile/zarr_codec_vlen.f90.html" xlink:title="zarr_codec_vlen.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1049.37,-850.27 931.35,-850.27 931.35,-826 1049.37,-826 1049.37,-850.27"/>
+<text xml:space="preserve" text-anchor="middle" x="990.36" y="-834.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_vlen.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90 -->
+<g id="file~~graph~~FileGraph_edge69" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90</title>
+<path fill="none" stroke="#000000" d="M1156.94,-650.46C1145.38,-669.77 1122.57,-708.43 1104.87,-742.13 1087.68,-774.87 1097.29,-793.49 1068.87,-817.13 1066.03,-819.5 1062.95,-821.6 1059.7,-823.46"/>
+<polygon fill="#000000" stroke="#000000" points="1058.4,-820.2 1050.93,-827.72 1061.45,-826.5 1058.4,-820.2"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90 -->
+<g id="file~~graph~~FileGraph_node15" class="node">
+<title>sourcefile~zarr_codec_zstd.f90</title>
+<g id="a_file~~graph~~FileGraph_node15"><a xlink:href="../sourcefile/zarr_codec_zstd.f90.html" xlink:title="zarr_codec_zstd.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="875.85,-632.27 759.33,-632.27 759.33,-608 875.85,-608 875.85,-632.27"/>
+<text xml:space="preserve" text-anchor="middle" x="817.59" y="-616.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_zstd.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90 -->
+<g id="file~~graph~~FileGraph_edge73" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90</title>
+<path fill="none" stroke="#000000" d="M1134.99,-625.54C1100.81,-612.33 1042.54,-594.25 991.36,-600.13"/>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge88" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M1140.01,-650.6C1020.34,-711.81 494.92,-980.55 354.43,-1052.41"/>
+<polygon fill="#000000" stroke="#000000" points="352.9,-1049.26 345.59,-1056.93 356.09,-1055.49 352.9,-1049.26"/>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge49" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M625.75,-351.62C601.26,-342.85 568.28,-331.04 541.69,-321.52"/>
+<polygon fill="#000000" stroke="#000000" points="543.12,-318.32 532.53,-318.24 540.76,-324.91 543.12,-318.32"/>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge50" class="edge">
+<title>sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M966.61,-943.51C934.55,-926.23 873.8,-895.42 818.59,-878.13"/>
+</g>
+<!-- sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge51" class="edge">
+<title>sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M924.81,-784.31C892.47,-777.56 852.97,-768.05 818.59,-756.13"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge25" class="edge">
+<title>sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M931.24,-511.91C897.82,-505.27 855.32,-495.55 818.59,-483.13"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge52" class="edge">
+<title>sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M940.92,-534.68C893.44,-547.82 819.64,-570.52 759.33,-599.13 713.44,-620.91 706.09,-686.53 662.69,-660.13"/>
+<path fill="none" stroke="#000000" d="M660.69,-660.13C539.21,-586.57 506.26,-396.46 498.26,-329.17"/>
+<polygon fill="#000000" stroke="#000000" points="501.74,-328.82 497.17,-319.26 494.78,-329.58 501.74,-328.82"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90 -->
+<g id="file~~graph~~FileGraph_edge74" class="edge">
+<title>sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90</title>
+<path fill="none" stroke="#000000" d="M971.35,-534.66C949.35,-549.71 910.75,-575.26 875.85,-594.13 870.39,-597.09 864.53,-600.01 858.71,-602.78"/>
+<polygon fill="#000000" stroke="#000000" points="857.38,-599.54 849.77,-606.91 860.32,-605.89 857.38,-599.54"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge53" class="edge">
+<title>sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M911.47,-324.84C845.29,-325.28 747.75,-325.51 662.69,-324.13"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge3" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M485.66,-292.65C455.97,-248.5 354.63,-103.99 319.78,-134.13"/>
+</g>
+<!-- sourcefile~zarr_codec_sharding.f90 -->
+<g id="file~~graph~~FileGraph_node13" class="node">
+<title>sourcefile~zarr_codec_sharding.f90</title>
+<g id="a_file~~graph~~FileGraph_node13"><a xlink:href="../sourcefile/zarr_codec_sharding.f90.html" xlink:title="zarr_codec_sharding.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="389.79,-714.27 247.77,-714.27 247.77,-690 389.79,-690 389.79,-714.27"/>
+<text xml:space="preserve" text-anchor="middle" x="318.78" y="-698.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_sharding.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90 -->
+<g id="file~~graph~~FileGraph_edge64" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90</title>
+<path fill="none" stroke="#000000" d="M488.52,-317.45C463.95,-373.48 362.5,-604.75 329.91,-679.04"/>
+<polygon fill="#000000" stroke="#000000" points="326.71,-677.62 325.9,-688.18 333.12,-680.43 326.71,-677.62"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge89" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M491.12,-317.46C471.26,-404.7 351.93,-928.88 325.12,-1046.66"/>
+<polygon fill="#000000" stroke="#000000" points="321.78,-1045.59 322.97,-1056.12 328.6,-1047.15 321.78,-1045.59"/>
+</g>
+<!-- sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge54" class="edge">
+<title>sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M959.17,-652.6C898.11,-675.67 757.71,-717.67 662.69,-660.13"/>
+</g>
+<!-- sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge55" class="edge">
+<title>sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M947.17,-850.72C905.08,-862.78 843.24,-879.04 818.59,-878.13"/>
+<path fill="none" stroke="#000000" d="M816.59,-878.13C561.25,-868.79 507.22,-436.56 497.72,-329.12"/>
+<polygon fill="#000000" stroke="#000000" points="501.21,-328.86 496.9,-319.18 494.24,-329.44 501.21,-328.86"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge26" class="edge">
+<title>sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M809.17,-607.79C784.85,-567.33 707.32,-438.37 676.01,-386.28"/>
+<polygon fill="#000000" stroke="#000000" points="679.16,-384.72 671,-377.96 673.16,-388.33 679.16,-384.72"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge56" class="edge">
+<title>sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M787.96,-632.7C749.52,-648.71 683.63,-672.87 662.69,-660.13"/>
+</g>
+<!-- sourcefile~zarr_convert.f90 -->
+<g id="file~~graph~~FileGraph_node16" class="node">
+<title>sourcefile~zarr_convert.f90</title>
+<g id="a_file~~graph~~FileGraph_node16"><a xlink:href="../sourcefile/zarr_convert.f90.html" xlink:title="zarr_convert.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1482.18,-1133.27 1383.66,-1133.27 1383.66,-1109 1482.18,-1109 1482.18,-1133.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1432.92" y="-1117.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_convert.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_convert.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge90" class="edge">
+<title>sourcefile~zarr_convert.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M1383.6,-1119.42C1329.73,-1118.69 1240.45,-1121.04 1166.38,-1140.13"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90 -->
+<g id="file~~graph~~FileGraph_node17" class="node">
+<title>sourcefile~zarr_data_types.f90</title>
+<g id="a_file~~graph~~FileGraph_node17"><a xlink:href="../sourcefile/zarr_data_types.f90.html" xlink:title="zarr_data_types.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1633.95,-728.27 1518.18,-728.27 1518.18,-704 1633.95,-704 1633.95,-728.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1576.06" y="-712.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_data_types.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge4" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M1575.16,-728.7C1575.12,-812.94 1563.53,-1292.13 1305.77,-1292.13 1305.77,-1292.13 1305.77,-1292.13 660.69,-1292.13 555.75,-1292.13 530.02,-1303.93 425.79,-1316.13 378.59,-1321.66 367.24,-1327.58 319.78,-1330.13"/>
+<path fill="none" stroke="#000000" d="M317.78,-1330.13C213.15,-1333.63 102.24,-1264.19 53.49,-1229.4"/>
+<polygon fill="#000000" stroke="#000000" points="55.7,-1226.67 45.55,-1223.63 51.58,-1232.34 55.7,-1226.67"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_array_typed.f90 -->
+<g id="file~~graph~~FileGraph_edge12" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_array_typed.f90</title>
+<path fill="none" stroke="#000000" d="M1431.92,-986.13C1319.06,-1021.09 1331.16,-1100.49 1225.89,-1154.13 1129.83,-1203.08 1099.18,-1216.13 991.36,-1216.13 991.36,-1216.13 991.36,-1216.13 816.59,-1216.13 705.46,-1216.13 427.9,-1298.82 319.78,-1273.13"/>
+<path fill="none" stroke="#000000" d="M317.78,-1273.13C272.38,-1261.6 222.39,-1241.55 189.28,-1227.16"/>
+<polygon fill="#000000" stroke="#000000" points="191.09,-1224.14 180.53,-1223.31 188.28,-1230.54 191.09,-1224.14"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="file~~graph~~FileGraph_edge19" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" d="M1517.9,-713.84C1463.27,-711.24 1378.69,-706.13 1305.77,-697.13"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90 -->
+<g id="file~~graph~~FileGraph_edge32" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-908.13C1152.16,-905.28 1086.81,-925.02 1040.03,-940.06"/>
+<polygon fill="#000000" stroke="#000000" points="1039.06,-936.69 1030.62,-943.1 1041.21,-943.35 1039.06,-936.69"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="file~~graph~~FileGraph_edge43" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90</title>
+<path fill="none" stroke="#000000" d="M1564.06,-703.83C1543.38,-680.8 1499.26,-632.15 1482.18,-617.13 1391.5,-537.41 1339.36,-550.75 1261.89,-458.13 1238.17,-429.77 1253.78,-407.41 1225.89,-383.13 1204.95,-364.91 1189.99,-378.74 1166.38,-364.13"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge57" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-908.13C1014.16,-873.06 965.81,-924.22 818.59,-878.13"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_scale.f90 -->
+<g id="file~~graph~~FileGraph_edge61" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_scale.f90</title>
+<path fill="none" stroke="#000000" d="M1574.07,-728.62C1569.43,-777.08 1545.11,-951.83 1433.92,-986.13"/>
+<path fill="none" stroke="#000000" d="M1431.92,-986.13C1327.09,-1018.47 1426.72,-830.19 1347.66,-754.13 1325.71,-733.02 1144.64,-681.65 1049.42,-655.69"/>
+<polygon fill="#000000" stroke="#000000" points="1050.55,-652.37 1039.98,-653.13 1048.72,-659.13 1050.55,-652.37"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90 -->
+<g id="file~~graph~~FileGraph_edge65" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-908.13C1137.84,-902.31 1127.12,-906.54 1104.87,-922.13 1080.94,-938.9 1094.03,-962.28 1068.87,-977.13 972.82,-1033.87 929.97,-1002.31 818.59,-996.13"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90 -->
+<g id="file~~graph~~FileGraph_edge70" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90</title>
+<path fill="none" stroke="#000000" d="M1431.92,-986.13C1378.36,-1002.72 1361.34,-978.7 1305.77,-986.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-986.13C1262.03,-991.72 1262.96,-952.14 1225.89,-932.13 1200.79,-918.59 1194.15,-914.62 1166.38,-908.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-908.13C1136.61,-901.65 1130.61,-896.42 1104.87,-884.13 1088.35,-876.25 1085.62,-871.52 1068.87,-864.13 1061.01,-860.67 1052.54,-857.39 1044.19,-854.4"/>
+<polygon fill="#000000" stroke="#000000" points="1045.35,-851.1 1034.76,-851.15 1043.07,-857.72 1045.35,-851.1"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_convert.f90 -->
+<g id="file~~graph~~FileGraph_edge77" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_convert.f90</title>
+<path fill="none" stroke="#000000" d="M1571.27,-728.69C1559.13,-768.63 1519.84,-896.26 1482.18,-1000.13 1469.73,-1034.49 1453.77,-1073.67 1443.69,-1097.91"/>
+<polygon fill="#000000" stroke="#000000" points="1440.47,-1096.55 1439.84,-1107.12 1446.93,-1099.25 1440.47,-1096.55"/>
+</g>
+<!-- sourcefile~zarr_json.f90 -->
+<g id="file~~graph~~FileGraph_node18" class="node">
+<title>sourcefile~zarr_json.f90</title>
+<g id="a_file~~graph~~FileGraph_node18"><a xlink:href="../sourcefile/zarr_json.f90.html" xlink:title="zarr_json.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1472.8,-650.27 1393.03,-650.27 1393.03,-626 1472.8,-626 1472.8,-650.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1432.92" y="-634.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_json.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_json.f90 -->
+<g id="file~~graph~~FileGraph_edge80" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_json.f90</title>
+<path fill="none" stroke="#000000" d="M1552.39,-703.6C1529.14,-690.75 1492.75,-670.64 1466.43,-656.1"/>
+<polygon fill="#000000" stroke="#000000" points="1468.31,-653.14 1457.87,-651.37 1464.93,-659.27 1468.31,-653.14"/>
+</g>
+<!-- sourcefile~zarr_meta.f90 -->
+<g id="file~~graph~~FileGraph_node22" class="node">
+<title>sourcefile~zarr_meta.f90</title>
+<g id="a_file~~graph~~FileGraph_node22"><a xlink:href="../sourcefile/zarr_meta.f90.html" xlink:title="zarr_meta.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1347.66,-787.27 1261.89,-787.27 1261.89,-763 1347.66,-763 1347.66,-787.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1304.77" y="-771.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_meta.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="file~~graph~~FileGraph_edge84" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" d="M1431.92,-986.13C1421.48,-989.36 1346.98,-852.32 1317.62,-797.43"/>
+<polygon fill="#000000" stroke="#000000" points="1320.89,-796.12 1313.1,-788.95 1314.72,-799.42 1320.89,-796.12"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge91" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-986.13C1282.51,-988.98 1275.58,-993.61 1261.89,-1010.13 1230.69,-1047.8 1259.09,-1078.21 1225.89,-1114.13 1206.3,-1135.33 1194.14,-1132.24 1166.38,-1140.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-1140.13C1090.42,-1161.17 1068.24,-1138.55 991.36,-1140.13"/>
+</g>
+<!-- sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="file~~graph~~FileGraph_edge20" class="edge">
+<title>sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" d="M1408.58,-650.7C1375.2,-668.43 1316.63,-698.47 1305.77,-697.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-697.13C1264.2,-692.25 1222.65,-671.99 1195.74,-656.56"/>
+<polygon fill="#000000" stroke="#000000" points="1197.54,-653.55 1187.14,-651.48 1193.98,-659.58 1197.54,-653.55"/>
+</g>
+<!-- sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90 -->
+<g id="file~~graph~~FileGraph_edge66" class="edge">
+<title>sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90</title>
+<path fill="none" stroke="#000000" d="M1424.26,-625.52C1387.41,-564.84 1229.93,-305.77 1225.89,-303.13 1072.92,-203.08 1001.38,-246.13 818.59,-246.13 818.59,-246.13 818.59,-246.13 660.69,-246.13 554.94,-246.13 503.79,-212.71 425.79,-284.13 366.17,-338.73 331.7,-598.65 322.37,-678.65"/>
+<polygon fill="#000000" stroke="#000000" points="318.92,-678.05 321.27,-688.38 325.88,-678.84 318.92,-678.05"/>
+</g>
+<!-- sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="file~~graph~~FileGraph_edge85" class="edge">
+<title>sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" d="M1403.43,-650.66C1396.54,-654.42 1389.49,-658.95 1383.66,-664.13 1375.76,-671.16 1340.58,-723.01 1320.3,-753.3"/>
+<polygon fill="#000000" stroke="#000000" points="1317.54,-751.13 1314.9,-761.39 1323.37,-755.01 1317.54,-751.13"/>
+</g>
+<!-- sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge92" class="edge">
+<title>sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M1422.86,-650.56C1412.6,-664.94 1395.75,-689.55 1383.66,-712.13 1364.49,-747.95 1373.28,-764.62 1347.66,-796.13 1318.31,-832.23 1287.16,-817.08 1261.89,-856.13 1215.44,-927.93 1280.13,-979.03 1225.89,-1045.13 1190.22,-1088.61 1047.54,-1137.85 991.36,-1140.13"/>
+<path fill="none" stroke="#000000" d="M989.36,-1140.13C975.53,-1140.43 509.76,-1072.41 495.92,-1072.13"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90 -->
+<g id="file~~graph~~FileGraph_node19" class="node">
+<title>sourcefile~zarr_kinds.f90</title>
+<g id="a_file~~graph~~FileGraph_node19"><a xlink:href="../sourcefile/zarr_kinds.f90.html" xlink:title="zarr_kinds.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1755.72,-650.27 1669.95,-650.27 1669.95,-626 1755.72,-626 1755.72,-650.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1712.83" y="-634.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_kinds.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge5" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M493.92,-1330.13C416.84,-1323.15 396.8,-1337.78 319.78,-1330.13"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_array_typed.f90 -->
+<g id="file~~graph~~FileGraph_edge13" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_array_typed.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-1330.13C1165.25,-1320.62 1130.21,-1330.13 991.36,-1330.13 991.36,-1330.13 991.36,-1330.13 816.59,-1330.13 674.07,-1330.13 637.98,-1341.55 495.92,-1330.13"/>
+<path fill="none" stroke="#000000" d="M493.92,-1330.13C412.82,-1322.78 398.71,-1293.18 319.78,-1273.13"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_blosclz.f90 -->
+<g id="file~~graph~~FileGraph_edge15" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_blosclz.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-444.13C1215.2,-437.81 1192.82,-437.45 1104.87,-425.13 1086.55,-422.57 1066.68,-419.12 1048.76,-415.77"/>
+<polygon fill="#000000" stroke="#000000" points="1049.57,-412.36 1039.09,-413.92 1048.26,-419.23 1049.57,-412.36"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90 -->
+<g id="file~~graph~~FileGraph_edge17" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90</title>
+<path fill="none" stroke="#000000" d="M1575.06,-1121.13C1512.91,-1188.97 1547.36,-1241.2 1482.18,-1306.13 1465.21,-1323.04 1456.75,-1322.88 1433.92,-1330.13"/>
+<path fill="none" stroke="#000000" d="M1431.92,-1330.13C1384.3,-1345.26 1273.07,-1256.57 1225.89,-1240.13 1124.07,-1204.67 1098.78,-1168.88 991.36,-1178.13"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="file~~graph~~FileGraph_edge21" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-598.13C1285.71,-597.36 1243.78,-610.39 1210.95,-621.79"/>
+<polygon fill="#000000" stroke="#000000" points="1209.92,-618.44 1201.65,-625.06 1212.24,-625.05 1209.92,-618.44"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge27" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M1575.06,-638.13C1532.77,-636.58 1523.93,-624.08 1482.18,-617.13 1404.39,-604.2 1384.59,-600.67 1305.77,-598.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-598.13C1262.28,-594.89 1262.69,-565.58 1225.89,-546.13 1200.67,-532.81 1194.02,-529.18 1166.38,-522.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-522.13C1114.87,-509.51 1116.24,-477.3 1068.87,-458.13 1036.42,-445 1026.01,-449.09 991.36,-444.13"/>
+<path fill="none" stroke="#000000" d="M989.36,-444.13C912.29,-433.11 892.3,-508.2 818.59,-483.13"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90 -->
+<g id="file~~graph~~FileGraph_edge33" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90</title>
+<path fill="none" stroke="#000000" d="M1712.27,-650.58C1713.71,-711.13 1711.94,-977.89 1577.06,-1121.13"/>
+<path fill="none" stroke="#000000" d="M1575.06,-1121.13C1564.16,-1132.71 1321.05,-1028.54 1305.77,-1024.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-1024.13C1223.56,-996.94 1127.98,-978.01 1063.84,-967.15"/>
+<polygon fill="#000000" stroke="#000000" points="1064.57,-963.72 1054.13,-965.53 1063.42,-970.63 1064.57,-963.72"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90 -->
+<g id="file~~graph~~FileGraph_edge37" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90</title>
+<path fill="none" stroke="#000000" d="M1575.06,-638.13C1540.85,-636.69 1375.32,-825.94 1347.66,-846.13 1330.33,-858.79 1326.64,-865.14 1305.77,-870.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-870.13C1291.36,-872.88 1137.87,-834.1 1050.76,-811.61"/>
+<polygon fill="#000000" stroke="#000000" points="1051.73,-808.25 1041.17,-809.13 1049.98,-815.02 1051.73,-808.25"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90 -->
+<g id="file~~graph~~FileGraph_edge40" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-522.13C1130.79,-513.57 1092.33,-512.73 1060.21,-514.39"/>
+<polygon fill="#000000" stroke="#000000" points="1060.41,-510.87 1050.64,-514.98 1060.84,-517.85 1060.41,-510.87"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="file~~graph~~FileGraph_edge44" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-344.13C1249.29,-315.17 1218.67,-396.9 1166.38,-364.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-364.13C1155.64,-358.66 1108.74,-347.97 1065.97,-339.02"/>
+<polygon fill="#000000" stroke="#000000" points="1066.91,-335.64 1056.41,-337.04 1065.49,-342.5 1066.91,-335.64"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge58" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-208.13C1063.6,-153.94 777.12,-323.79 662.69,-324.13"/>
+<path fill="none" stroke="#000000" d="M660.69,-324.13C632.94,-322 602.64,-318.76 575.69,-315.57"/>
+<polygon fill="#000000" stroke="#000000" points="576.2,-312.1 565.86,-314.38 575.37,-319.05 576.2,-312.1"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_scale.f90 -->
+<g id="file~~graph~~FileGraph_edge62" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_scale.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-598.13C1216.61,-594.39 1116.84,-611.6 1053.98,-625.11"/>
+<polygon fill="#000000" stroke="#000000" points="1053.56,-621.62 1044.54,-627.18 1055.06,-628.46 1053.56,-621.62"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90 -->
+<g id="file~~graph~~FileGraph_edge71" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-870.13C1212.47,-898.03 1099.91,-872.79 1037.88,-854.06"/>
+<polygon fill="#000000" stroke="#000000" points="1038.94,-850.72 1028.35,-851.1 1036.86,-857.41 1038.94,-850.72"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90 -->
+<g id="file~~graph~~FileGraph_edge75" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-522.13C1082.64,-501.3 1075.16,-590.5 991.36,-600.13"/>
+<path fill="none" stroke="#000000" d="M989.36,-600.13C955.82,-603.99 918.58,-608.35 887.46,-612"/>
+<polygon fill="#000000" stroke="#000000" points="887.31,-608.5 877.79,-613.14 888.13,-615.45 887.31,-608.5"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_convert.f90 -->
+<g id="file~~graph~~FileGraph_edge78" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_convert.f90</title>
+<path fill="none" stroke="#000000" d="M1575.06,-1121.13C1551.58,-1146.08 1511.64,-1143.78 1480.23,-1136.55"/>
+<polygon fill="#000000" stroke="#000000" points="1481.11,-1133.16 1470.55,-1134.08 1479.38,-1139.94 1481.11,-1133.16"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="file~~graph~~FileGraph_edge79" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" d="M1690.18,-650.67C1668.08,-663.46 1633.54,-683.45 1608.44,-697.97"/>
+<polygon fill="#000000" stroke="#000000" points="1606.88,-694.84 1599.97,-702.88 1610.38,-700.9 1606.88,-694.84"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_json.f90 -->
+<g id="file~~graph~~FileGraph_edge81" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_json.f90</title>
+<path fill="none" stroke="#000000" d="M1575.06,-638.13C1545.12,-636.51 1511.55,-636.44 1484.66,-636.81"/>
+<polygon fill="#000000" stroke="#000000" points="1484.65,-633.31 1474.71,-636.97 1484.76,-640.3 1484.65,-633.31"/>
+</g>
+<!-- sourcefile~zarr_layout.f90 -->
+<g id="file~~graph~~FileGraph_node20" class="node">
+<title>sourcefile~zarr_layout.f90</title>
+<g id="a_file~~graph~~FileGraph_node20"><a xlink:href="../sourcefile/zarr_layout.f90.html" xlink:title="zarr_layout.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1210.89,-1036.27 1119.87,-1036.27 1119.87,-1012 1210.89,-1012 1210.89,-1036.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1165.38" y="-1020.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_layout.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_layout.f90 -->
+<g id="file~~graph~~FileGraph_edge82" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_layout.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-1024.13C1277.74,-1016.63 1247.75,-1015.79 1222.45,-1017.17"/>
+<polygon fill="#000000" stroke="#000000" points="1222.43,-1013.66 1212.7,-1017.84 1222.91,-1020.65 1222.43,-1013.66"/>
+</g>
+<!-- sourcefile~zarr_lz4_block.f90 -->
+<g id="file~~graph~~FileGraph_node21" class="node">
+<title>sourcefile~zarr_lz4_block.f90</title>
+<g id="a_file~~graph~~FileGraph_node21"><a xlink:href="../sourcefile/zarr_lz4_block.f90.html" xlink:title="zarr_lz4_block.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1218.76,-416.27 1111.99,-416.27 1111.99,-392 1218.76,-392 1218.76,-416.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1165.38" y="-400.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_lz4_block.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_lz4_block.f90 -->
+<g id="file~~graph~~FileGraph_edge83" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_lz4_block.f90</title>
+<path fill="none" stroke="#000000" d="M1431.92,-444.13C1387.41,-410.05 1361.7,-448.13 1305.77,-444.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-444.13C1270.13,-441.73 1233.52,-430.63 1206.55,-420.72"/>
+<polygon fill="#000000" stroke="#000000" points="1208,-417.53 1197.41,-417.26 1205.52,-424.07 1208,-417.53"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="file~~graph~~FileGraph_edge86" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" d="M1575.06,-638.13C1523.32,-635.32 1391.05,-718.45 1333.37,-756.54"/>
+<polygon fill="#000000" stroke="#000000" points="1331.79,-753.39 1325.4,-761.84 1335.66,-759.22 1331.79,-753.39"/>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge93" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M1431.92,-1330.13C1380.14,-1351.63 1361.34,-1337.57 1305.77,-1330.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-1330.13C1162.14,-1311.18 1134.26,-1254.13 991.36,-1254.13 991.36,-1254.13 991.36,-1254.13 816.59,-1254.13 627.28,-1254.13 421.24,-1135.2 347.74,-1088.57"/>
+<polygon fill="#000000" stroke="#000000" points="349.85,-1085.76 339.54,-1083.31 346.07,-1091.66 349.85,-1085.76"/>
+</g>
+<!-- sourcefile~zarr_os.f90 -->
+<g id="file~~graph~~FileGraph_node24" class="node">
+<title>sourcefile~zarr_os.f90</title>
+<g id="a_file~~graph~~FileGraph_node24"><a xlink:href="../sourcefile/zarr_os.f90.html" xlink:title="zarr_os.F90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1612.2,-378.27 1539.93,-378.27 1539.93,-354 1612.2,-354 1612.2,-378.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1576.06" y="-362.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_os.F90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_os.f90 -->
+<g id="file~~graph~~FileGraph_edge98" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_os.f90</title>
+<path fill="none" stroke="#000000" d="M1705.69,-625.74C1684.69,-583.35 1615.51,-443.73 1588.25,-388.71"/>
+<polygon fill="#000000" stroke="#000000" points="1591.49,-387.36 1583.91,-379.96 1585.22,-390.47 1591.49,-387.36"/>
+</g>
+<!-- sourcefile~zarr_shuffle.f90 -->
+<g id="file~~graph~~FileGraph_node25" class="node">
+<title>sourcefile~zarr_shuffle.f90</title>
+<g id="a_file~~graph~~FileGraph_node25"><a xlink:href="../sourcefile/zarr_shuffle.f90.html" xlink:title="zarr_shuffle.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1212.39,-336.27 1118.37,-336.27 1118.37,-312 1212.39,-312 1212.39,-336.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1165.38" y="-320.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_shuffle.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_shuffle.f90 -->
+<g id="file~~graph~~FileGraph_edge99" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_shuffle.f90</title>
+<path fill="none" stroke="#000000" d="M1303.77,-344.13C1279.6,-331.28 1249.82,-325.9 1224.18,-323.89"/>
+<polygon fill="#000000" stroke="#000000" points="1224.43,-320.39 1214.23,-323.28 1224,-327.38 1224.43,-320.39"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90 -->
+<g id="file~~graph~~FileGraph_node26" class="node">
+<title>sourcefile~zarr_store_base.f90</title>
+<g id="a_file~~graph~~FileGraph_node26"><a xlink:href="../sourcefile/zarr_store_base.f90.html" xlink:title="zarr_store_base.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="719.2,-106.27 604.18,-106.27 604.18,-82 719.2,-82 719.2,-106.27"/>
+<text xml:space="preserve" text-anchor="middle" x="661.69" y="-90.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_base.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_base.f90 -->
+<g id="file~~graph~~FileGraph_edge100" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_base.f90</title>
+<path fill="none" stroke="#000000" d="M816.59,-94.13C788.48,-92.34 757.42,-92.02 730.6,-92.27"/>
+<polygon fill="#000000" stroke="#000000" points="730.86,-88.77 720.91,-92.39 730.95,-95.77 730.86,-88.77"/>
+</g>
+<!-- sourcefile~zarr_store_directory.f90 -->
+<g id="file~~graph~~FileGraph_node27" class="node">
+<title>sourcefile~zarr_store_directory.f90</title>
+<g id="a_file~~graph~~FileGraph_node27"><a xlink:href="../sourcefile/zarr_store_directory.f90.html" xlink:title="zarr_store_directory.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="562.56,-146.27 427.29,-146.27 427.29,-122 562.56,-122 562.56,-146.27"/>
+<text xml:space="preserve" text-anchor="middle" x="494.92" y="-130.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_directory.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_directory.f90 -->
+<g id="file~~graph~~FileGraph_edge101" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_directory.f90</title>
+<path fill="none" stroke="#000000" d="M1669.64,-638.75C1643.07,-638.99 1608.05,-639.02 1577.06,-638.13"/>
+<path fill="none" stroke="#000000" d="M1575.06,-638.13C1468.48,-635.09 1518.57,-508.97 1433.92,-444.13"/>
+<path fill="none" stroke="#000000" d="M1431.92,-444.13C1389.69,-411.79 1392.53,-387.7 1347.66,-359.13 1330.98,-348.52 1323.24,-353.42 1305.77,-344.13"/>
+<path fill="none" stroke="#000000" d="M1303.77,-344.13C1250.88,-316.02 1272.34,-271.96 1225.89,-234.13 1203.51,-215.91 1192.1,-221.24 1166.38,-208.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-208.13C1139.26,-195.33 1130.85,-197.09 1104.87,-186.13 1053.39,-164.43 1046.12,-143.19 991.36,-132.13"/>
+</g>
+<!-- sourcefile~zarr_store_memory.f90 -->
+<g id="file~~graph~~FileGraph_node28" class="node">
+<title>sourcefile~zarr_store_memory.f90</title>
+<g id="a_file~~graph~~FileGraph_node28"><a xlink:href="../sourcefile/zarr_store_memory.f90.html" xlink:title="zarr_store_memory.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="561.43,-66.27 428.41,-66.27 428.41,-42 561.43,-42 561.43,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="494.92" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_memory.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_memory.f90 -->
+<g id="file~~graph~~FileGraph_edge104" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_memory.f90</title>
+<path fill="none" stroke="#000000" d="M660.69,-54.13C632.42,-48.75 600.91,-47.6 573.08,-48.18"/>
+<polygon fill="#000000" stroke="#000000" points="573.21,-44.68 563.32,-48.47 573.42,-51.67 573.21,-44.68"/>
+</g>
+<!-- sourcefile~zarr_store_zip.f90 -->
+<g id="file~~graph~~FileGraph_node29" class="node">
+<title>sourcefile~zarr_store_zip.f90</title>
+<g id="a_file~~graph~~FileGraph_node29"><a xlink:href="../sourcefile/zarr_store_zip.f90.html" xlink:title="zarr_store_zip.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="547.18,-24.27 442.66,-24.27 442.66,0 547.18,0 547.18,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="494.92" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_zip.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_zip.f90 -->
+<g id="file~~graph~~FileGraph_edge106" class="edge">
+<title>sourcefile~zarr_kinds.f90&#45;&gt;sourcefile~zarr_store_zip.f90</title>
+<path fill="none" stroke="#000000" d="M1711.49,-625.75C1708.54,-544.78 1681.03,-94.13 1433.92,-94.13 1433.92,-94.13 1433.92,-94.13 1164.38,-94.13 1010.7,-94.13 971.96,-103.93 818.59,-94.13"/>
+<path fill="none" stroke="#000000" d="M816.59,-94.13C746.1,-89.04 732.12,-67.36 662.69,-54.13"/>
+<path fill="none" stroke="#000000" d="M660.69,-54.13C623.47,-47.04 582.15,-36.51 550.2,-27.76"/>
+<polygon fill="#000000" stroke="#000000" points="551.34,-24.44 540.77,-25.15 549.47,-31.19 551.34,-24.44"/>
+</g>
+<!-- sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90 -->
+<g id="file~~graph~~FileGraph_edge34" class="edge">
+<title>sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90</title>
+<path fill="none" stroke="#000000" d="M1132.24,-1011.5C1104.56,-1000.63 1064.4,-984.84 1034.03,-972.91"/>
+<polygon fill="#000000" stroke="#000000" points="1035.32,-969.65 1024.73,-969.25 1032.76,-976.17 1035.32,-969.65"/>
+</g>
+<!-- sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90 -->
+<g id="file~~graph~~FileGraph_edge67" class="edge">
+<title>sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90</title>
+<path fill="none" stroke="#000000" d="M1121.46,-1036.74C1105.14,-1041.05 1086.28,-1045.46 1068.87,-1048.13 890.13,-1075.62 843.24,-1082.39 662.69,-1072.13"/>
+<path fill="none" stroke="#000000" d="M660.69,-1072.13C472.11,-1059.5 358.76,-803.86 328.19,-725.06"/>
+<polygon fill="#000000" stroke="#000000" points="331.5,-723.9 324.68,-715.79 324.95,-726.38 331.5,-723.9"/>
+</g>
+<!-- sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge94" class="edge">
+<title>sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M660.69,-1072.13C587.58,-1067.98 569.15,-1072.55 495.92,-1072.13"/>
+</g>
+<!-- sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_blosclz.f90 -->
+<g id="file~~graph~~FileGraph_edge16" class="edge">
+<title>sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_blosclz.f90</title>
+<path fill="none" stroke="#000000" d="M1111.53,-404.13C1091.75,-404.13 1069.19,-404.13 1048.99,-404.13"/>
+<polygon fill="#000000" stroke="#000000" points="1049.25,-400.64 1039.25,-404.14 1049.25,-407.64 1049.25,-400.64"/>
+</g>
+<!-- sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge28" class="edge">
+<title>sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M1114.6,-391.52C1099.96,-388.26 1083.85,-385.12 1068.87,-383.13 952.57,-367.74 816.1,-364.33 734.66,-363.83"/>
+<polygon fill="#000000" stroke="#000000" points="735.07,-360.33 725.05,-363.78 735.03,-367.33 735.07,-360.33"/>
+</g>
+<!-- sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="file~~graph~~FileGraph_edge45" class="edge">
+<title>sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90</title>
+<path fill="none" stroke="#000000" d="M1131.53,-391.52C1122.65,-387.65 1113.2,-383.09 1104.87,-378.13 1087.45,-367.77 1086.73,-359.72 1068.87,-350.13 1062.23,-346.57 1055.01,-343.37 1047.74,-340.53"/>
+<polygon fill="#000000" stroke="#000000" points="1049.13,-337.31 1038.53,-337.16 1046.72,-343.88 1049.13,-337.31"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge6" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M1299.93,-762.58C1291.74,-735.42 1272.46,-669.01 1261.89,-612.13 1249.26,-544.17 1273.11,-353.63 1225.89,-303.13 1102.38,-171.07 603.38,-189.15 425.79,-155.13 378.62,-146.1 356.11,-102.71 319.78,-134.13"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90 -->
+<g id="file~~graph~~FileGraph_edge18" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90</title>
+<path fill="none" stroke="#000000" d="M1295.91,-787.53C1286.45,-803 1270.73,-830.55 1261.89,-856.13 1233.96,-936.96 1272.47,-973.43 1225.89,-1045.13 1160.61,-1145.62 1110.77,-1168.11 991.36,-1178.13"/>
+<path fill="none" stroke="#000000" d="M989.36,-1178.13C955.78,-1181.03 918.39,-1179.78 887.18,-1177.5"/>
+<polygon fill="#000000" stroke="#000000" points="887.73,-1174.03 877.49,-1176.73 887.18,-1181.01 887.73,-1174.03"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="file~~graph~~FileGraph_edge22" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" d="M1291.58,-762.98C1267.91,-739.37 1215.52,-687.14 1186.58,-658.28"/>
+<polygon fill="#000000" stroke="#000000" points="1189.37,-656.11 1179.81,-651.53 1184.42,-661.07 1189.37,-656.11"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge29" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M1299.42,-762.84C1289.25,-735.15 1262.05,-666.47 1225.89,-617.13 1204.24,-587.59 1194.27,-583.87 1166.38,-560.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-560.13C1142.66,-541.65 1125.52,-555.8 1104.87,-536.13 1077.22,-509.81 1099.07,-481.5 1068.87,-458.13 1041.18,-436.71 1026.01,-449.09 991.36,-444.13"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90 -->
+<g id="file~~graph~~FileGraph_edge35" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-832.13C1137.16,-845.69 1094.62,-913.96 1068.87,-930.13 1063.33,-933.62 1057.26,-936.69 1051.05,-939.39"/>
+<polygon fill="#000000" stroke="#000000" points="1049.92,-936.07 1041.92,-943.01 1052.51,-942.57 1049.92,-936.07"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90 -->
+<g id="file~~graph~~FileGraph_edge38" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-756.13C1141.17,-753.63 1084.85,-768.09 1042.74,-780.32"/>
+<polygon fill="#000000" stroke="#000000" points="1041.88,-776.92 1033.27,-783.1 1043.85,-783.64 1041.88,-776.92"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90 -->
+<g id="file~~graph~~FileGraph_edge41" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-560.13C1148.64,-546.75 1101.76,-536.94 1060.76,-530.65"/>
+<polygon fill="#000000" stroke="#000000" points="1061.29,-527.19 1050.88,-529.19 1060.26,-534.11 1061.29,-527.19"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="file~~graph~~FileGraph_edge46" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90</title>
+<path fill="none" stroke="#000000" d="M1300.1,-762.55C1292.25,-735.31 1273.59,-668.79 1261.89,-612.13 1241.05,-511.24 1292.96,-461.35 1225.89,-383.13 1207.82,-362.06 1189.99,-378.74 1166.38,-364.13"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="file~~graph~~FileGraph_edge59" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-756.13C1087.88,-748.94 891.2,-781.3 818.59,-756.13"/>
+<path fill="none" stroke="#000000" d="M816.59,-756.13C740.64,-729.1 730.85,-703.19 662.69,-660.13"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_scale.f90 -->
+<g id="file~~graph~~FileGraph_edge63" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_scale.f90</title>
+<path fill="none" stroke="#000000" d="M1261.46,-768.62C1234.33,-764.61 1198.34,-759.59 1166.38,-756.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-756.13C1136.03,-753.07 1126.17,-751.1 1104.87,-732.13 1079.91,-709.92 1094.48,-687.6 1068.87,-666.13 1065.03,-662.92 1060.78,-660.1 1056.31,-657.62"/>
+<polygon fill="#000000" stroke="#000000" points="1058.1,-654.6 1047.58,-653.39 1055.05,-660.9 1058.1,-654.6"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90 -->
+<g id="file~~graph~~FileGraph_edge68" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_sharding.f90</title>
+<path fill="none" stroke="#000000" d="M1269.88,-787.69C1241.72,-798.48 1200.82,-814.98 1166.38,-832.13"/>
+<path fill="none" stroke="#000000" d="M1164.38,-832.13C1055.88,-886.18 1019.18,-878.81 911.85,-935.13 867.99,-958.15 868.11,-996.72 818.59,-996.13"/>
+<path fill="none" stroke="#000000" d="M816.59,-996.13C708.27,-996.67 428.64,-786.67 344.25,-721.31"/>
+<polygon fill="#000000" stroke="#000000" points="346.62,-718.72 336.58,-715.35 342.33,-724.25 346.62,-718.72"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90 -->
+<g id="file~~graph~~FileGraph_edge72" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-756.13C1114.3,-750.72 1114.93,-796.76 1068.87,-817.13 1064.9,-818.89 1060.74,-820.53 1056.51,-822.06"/>
+<polygon fill="#000000" stroke="#000000" points="1055.68,-818.65 1047.31,-825.14 1057.91,-825.28 1055.68,-818.65"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90 -->
+<g id="file~~graph~~FileGraph_edge76" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90</title>
+<path fill="none" stroke="#000000" d="M1164.38,-756.13C1040.65,-742.76 907.03,-672.31 848.69,-638.4"/>
+<polygon fill="#000000" stroke="#000000" points="850.72,-635.53 840.32,-633.48 847.17,-641.57 850.72,-635.53"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge95" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M1291.1,-787.72C1250.17,-828.07 1121.13,-953.02 1068.87,-977.13 1055.83,-983.15 531.54,-1072.34 495.92,-1072.13"/>
+<path fill="none" stroke="#000000" d="M493.92,-1072.13C454.27,-1071.34 409.53,-1070.83 375.33,-1070.53"/>
+<polygon fill="#000000" stroke="#000000" points="375.7,-1067.03 365.67,-1070.45 375.64,-1074.03 375.7,-1067.03"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge7" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M273.28,-1060.22C233.98,-1054.41 178.85,-1054.15 151.88,-1090.13"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_array_typed.f90 -->
+<g id="file~~graph~~FileGraph_edge14" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_array_typed.f90</title>
+<path fill="none" stroke="#000000" d="M303.06,-1082.56C274.23,-1106.89 210.13,-1160.98 175.38,-1190.31"/>
+<polygon fill="#000000" stroke="#000000" points="173.35,-1187.44 167.97,-1196.56 177.87,-1192.79 173.35,-1187.44"/>
+</g>
+<!-- sourcefile~zarr_os.f90&#45;&gt;sourcefile~zarr_store_directory.f90 -->
+<g id="file~~graph~~FileGraph_edge102" class="edge">
+<title>sourcefile~zarr_os.f90&#45;&gt;sourcefile~zarr_store_directory.f90</title>
+<path fill="none" stroke="#000000" d="M1555.45,-353.57C1483.72,-308.67 1227.47,-157.47 991.36,-132.13"/>
+<path fill="none" stroke="#000000" d="M989.36,-132.13C844.14,-108.72 671.75,-117.61 573.96,-126.01"/>
+<polygon fill="#000000" stroke="#000000" points="573.87,-122.51 564.21,-126.87 574.48,-129.48 573.87,-122.51"/>
+</g>
+<!-- sourcefile~zarr_shuffle.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="file~~graph~~FileGraph_edge30" class="edge">
+<title>sourcefile~zarr_shuffle.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" d="M1118.08,-311.84C1102.56,-308.29 1085.07,-304.9 1068.87,-303.13 999.49,-295.6 981.13,-294.78 911.85,-303.13 841.36,-311.64 762.02,-333.21 712.21,-348.28"/>
+<polygon fill="#000000" stroke="#000000" points="711.41,-344.86 702.88,-351.13 713.46,-351.55 711.41,-344.86"/>
+</g>
+<!-- sourcefile~zarr_shuffle.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="file~~graph~~FileGraph_edge47" class="edge">
+<title>sourcefile~zarr_shuffle.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90</title>
+<path fill="none" stroke="#000000" d="M1118.01,-324.13C1106.4,-324.13 1093.55,-324.13 1080.61,-324.13"/>
+<polygon fill="#000000" stroke="#000000" points="1080.77,-320.64 1070.77,-324.14 1080.77,-327.64 1080.77,-320.64"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge8" class="edge">
+<title>sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M618.39,-81.57C582.46,-73.62 531.23,-69.01 495.92,-94.13"/>
+<path fill="none" stroke="#000000" d="M493.92,-94.13C461.57,-117.16 349.81,-108.16 319.78,-134.13"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge96" class="edge">
+<title>sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M493.92,-94.13C468.31,-112.36 445.53,-88.67 425.79,-113.13 383.16,-165.98 398.53,-655.8 389.79,-723.13 373.84,-846.09 339.55,-990.75 325.73,-1046.55"/>
+<polygon fill="#000000" stroke="#000000" points="322.36,-1045.62 323.33,-1056.17 329.15,-1047.31 322.36,-1045.62"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_store_directory.f90 -->
+<g id="file~~graph~~FileGraph_edge103" class="edge">
+<title>sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_store_directory.f90</title>
+<path fill="none" stroke="#000000" d="M609.01,-106.68C592.99,-110.57 575.15,-114.9 558.47,-118.95"/>
+<polygon fill="#000000" stroke="#000000" points="558.07,-115.45 549.18,-121.21 559.72,-122.25 558.07,-115.45"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_store_memory.f90 -->
+<g id="file~~graph~~FileGraph_edge105" class="edge">
+<title>sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_store_memory.f90</title>
+<path fill="none" stroke="#000000" d="M609.01,-81.59C592.99,-77.7 575.15,-73.37 558.47,-69.32"/>
+<polygon fill="#000000" stroke="#000000" points="559.72,-66.02 549.18,-67.06 558.07,-72.82 559.72,-66.02"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_store_zip.f90 -->
+<g id="file~~graph~~FileGraph_edge107" class="edge">
+<title>sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_store_zip.f90</title>
+<path fill="none" stroke="#000000" d="M625.25,-81.51C616.68,-77.78 607.78,-73.28 600.06,-68.13 581.49,-55.75 583.26,-44.52 564.06,-33.13 561.64,-31.7 559.11,-30.35 556.51,-29.09"/>
+<polygon fill="#000000" stroke="#000000" points="558.18,-26 547.61,-25.24 555.39,-32.42 558.18,-26"/>
+</g>
+<!-- sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge9" class="edge">
+<title>sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M457.15,-121.57C418.2,-110.82 357.28,-101.7 319.78,-134.13"/>
+</g>
+<!-- sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="file~~graph~~FileGraph_edge97" class="edge">
+<title>sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" d="M486.55,-146.43C472,-171.38 439.81,-230.15 425.79,-284.13 376.58,-473.62 417.2,-529.3 389.79,-723.13 372.43,-845.9 338.95,-990.67 325.54,-1046.52"/>
+<polygon fill="#000000" stroke="#000000" points="322.16,-1045.61 323.22,-1056.15 328.97,-1047.25 322.16,-1045.61"/>
+</g>
+<!-- sourcefile~zarr_store_memory.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge10" class="edge">
+<title>sourcefile~zarr_store_memory.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M449.62,-66.76C411.89,-79.2 357.9,-101.16 319.78,-134.13"/>
+</g>
+<!-- sourcefile~zarr_store_zip.f90&#45;&gt;sourcefile~zarr.f90 -->
+<g id="file~~graph~~FileGraph_edge11" class="edge">
+<title>sourcefile~zarr_store_zip.f90&#45;&gt;sourcefile~zarr.f90</title>
+<path fill="none" stroke="#000000" d="M443.66,-24.69C437.45,-27.08 431.34,-29.88 425.79,-33.13 369.64,-66.04 369,-91.56 319.78,-134.13"/>
+<path fill="none" stroke="#000000" d="M317.78,-134.13C-8.37,-416.25 410.5,-745.04 151.88,-1090.13"/>
+<path fill="none" stroke="#000000" d="M149.88,-1090.13C120.41,-1129.46 78.11,-1168.09 51.88,-1190.49"/>
+<polygon fill="#000000" stroke="#000000" points="49.87,-1187.61 44.48,-1196.73 54.38,-1192.96 49.87,-1187.61"/>
+</g>
+</g>
+</svg>
+</div>                <script>
+                  var panfilegraphFileGraph = svgPanZoom('#filegraphFileGraph',
+                    {zoomEnabled: true, controlIconsEnabled: true, fit: true, center: true,}
+                  );
+                </script>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#FileGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="FileGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="200pt" height="32pt"
+ viewBox="0.00 0.00 200.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 195.52,-28.27 195.52,4 -4,4"/>
+<!-- Source File -->
+<g id="node1" class="node">
+<title>Source File</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="69.27,-24.27 0,-24.27 0,0 69.27,0 69.27,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="34.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Source File</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node2" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="191.52,-24.27 87.75,-24.27 87.75,0 191.52,0 191.52,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="139.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a file to a file which it depends on. A file
+is dependent upon another if the latter must be compiled before the former
+can be.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,1307 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Zarr (v2 and v3) chunked, compressed N-dimensional arrays in pure modern Fortran">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>zarr_kinds.f90 &ndash; zarr-fortran</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">zarr-fortran </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>zarr_kinds.f90
+      <small>Source File</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title=" 1.0% of total for source files.">116 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/zarr_kinds.f90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+            <li class="breadcrumb-item active" aria-current="page">zarr_kinds.f90</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+  <div class="row">
+    <div class="col-md-3 hidden-xs hidden-sm visible-md visible-lg">
+        <div id="sidebar">
+      <h3>Contents</h3>
+  
+  
+  
+  
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#mods-0"
+         aria-expanded="false" aria-controls="mods-0">
+         <h4 class="card-header bg-primary text-white">Modules</h4>
+      </a>
+      <div id="mods-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/zarr_kinds.html">zarr_kinds</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+    <div class="card card-primary">
+      <div class="card-header text-left"><h3 class="card-title">Source Code</h3></div>
+      <div class="list-group">
+        <a class="list-group-item" href="../sourcefile/zarr_kinds.f90.html#src">zarr_kinds.f90</a>
+      </div>
+    </div>
+
+
+  </div>
+
+    </div>
+    <div class="col-md-9" id='text'>
+      
+      <br>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Files dependent on this one</h3>
+          </div>
+          <div class="card-body">
+            <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: sourcefile~~zarr_kinds.f90~~AfferentGraph Pages: 1 -->
+<svg id="sourcefilezarr_kindsf90AfferentGraph" width="641pt" height="471pt"
+ viewBox="0.00 0.00 641.00 471.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph" class="graph" transform="scale(0.363436 0.363436) rotate(0) translate(4 1293.13)">
+<title>sourcefile~~zarr_kinds.f90~~AfferentGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-1293.13 1759.72,-1293.13 1759.72,4 -4,4"/>
+<!-- sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node1" class="node">
+<title>sourcefile~zarr_kinds.f90</title>
+<polygon fill="none" stroke="black" points="85.77,-993.27 0,-993.27 0,-969 85.77,-969 85.77,-993.27"/>
+<text xml:space="preserve" text-anchor="middle" x="42.88" y="-977.53" font-family="Helvetica,sans-Serif" font-size="10.50">zarr_kinds.f90</text>
+</g>
+<!-- sourcefile~zarr.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node2" class="node">
+<title>sourcefile~zarr.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node2"><a xlink:href="../sourcefile/zarr.f90.html" xlink:title="zarr.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1755.72,-1135.27 1701.72,-1135.27 1701.72,-1111 1755.72,-1111 1755.72,-1135.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1728.72" y="-1119.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge1" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1716.39,-1135.61C1680.03,-1174.22 1561.44,-1289.13 1437.94,-1289.13 1437.94,-1289.13 1437.94,-1289.13 764.36,-1289.13 659.58,-1289.13 633.59,-1279.75 529.83,-1265.13 495,-1260.23 487.1,-1250.27 451.94,-1251.13"/>
+</g>
+<!-- sourcefile~zarr_array_typed.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node3" class="node">
+<title>sourcefile~zarr_array_typed.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node3"><a xlink:href="../sourcefile/zarr_array_typed.f90.html" xlink:title="zarr_array_typed.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1665.72,-1135.27 1543.95,-1135.27 1543.95,-1111 1665.72,-1111 1665.72,-1135.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1604.83" y="-1119.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_array_typed.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_array_typed.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge28" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_array_typed.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1701.27,-1123.13C1693.97,-1123.13 1685.68,-1123.13 1677.11,-1123.13"/>
+<polygon fill="#000000" stroke="#000000" points="1677.26,-1119.64 1667.26,-1123.14 1677.26,-1126.64 1677.26,-1119.64"/>
+</g>
+<!-- sourcefile~zarr_chunk_grid.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node5" class="node">
+<title>sourcefile~zarr_chunk_grid.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node5"><a xlink:href="../sourcefile/zarr_chunk_grid.f90.html" xlink:title="zarr_chunk_grid.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="996.39,-1089.27 879.87,-1089.27 879.87,-1065 996.39,-1065 996.39,-1089.27"/>
+<text xml:space="preserve" text-anchor="middle" x="938.13" y="-1073.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_chunk_grid.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge30" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1603.83,-957.13C1521.77,-862.61 1114.27,-1009.21 981.23,-1060.49"/>
+<polygon fill="#000000" stroke="#000000" points="980.14,-1057.16 972.08,-1064.04 982.67,-1063.69 980.14,-1057.16"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node12" class="node">
+<title>sourcefile~zarr_codec_pipeline.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node12"><a xlink:href="../sourcefile/zarr_codec_pipeline.f90.html" xlink:title="zarr_codec_pipeline.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1329.93,-300.27 1191.66,-300.27 1191.66,-276 1329.93,-276 1329.93,-300.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1260.79" y="-284.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_pipeline.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge49" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1435.94,-170.13C1389.7,-128.26 1383.45,-230.08 1329.93,-262.13 1324.36,-265.47 1318.29,-268.51 1312.15,-271.24"/>
+<polygon fill="#000000" stroke="#000000" points="1311.09,-267.89 1303.2,-274.96 1313.78,-274.35 1311.09,-267.89"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node17" class="node">
+<title>sourcefile~zarr_data_types.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node17"><a xlink:href="../sourcefile/zarr_data_types.f90.html" xlink:title="zarr_data_types.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="237.54,-993.27 121.77,-993.27 121.77,-969 237.54,-969 237.54,-993.27"/>
+<text xml:space="preserve" text-anchor="middle" x="179.65" y="-977.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_data_types.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge57" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1603.83,-957.13C1571.05,-918.71 1551.35,-992.29 1507.95,-1018.13 1333.57,-1121.97 1297.98,-1213.13 1095.02,-1213.13 1095.02,-1213.13 1095.02,-1213.13 764.36,-1213.13 625.51,-1213.13 587.26,-1244.26 451.94,-1213.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M449.94,-1213.13C359.37,-1190.54 339.47,-1165.22 273.54,-1099.13 252.64,-1078.19 255.61,-1066.57 237.54,-1043.13 226.31,-1028.57 212.37,-1013.33 201.09,-1001.61"/>
+<polygon fill="#000000" stroke="#000000" points="203.63,-999.2 194.14,-994.48 198.62,-1004.09 203.63,-999.2"/>
+</g>
+<!-- sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node21" class="node">
+<title>sourcefile~zarr_meta.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node21"><a xlink:href="../sourcefile/zarr_meta.f90.html" xlink:title="zarr_meta.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="493.83,-590.27 408.06,-590.27 408.06,-566 493.83,-566 493.83,-590.27"/>
+<text xml:space="preserve" text-anchor="middle" x="450.94" y="-574.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_meta.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge80" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1435.94,-170.13C1400.34,-137.89 1377.29,-183.11 1329.93,-191.13 1241.41,-206.14 595.31,-242.7 529.83,-304.13 472.24,-358.17 517.19,-402.7 493.83,-478.13 485.37,-505.47 472.18,-535.6 462.87,-555.57"/>
+<polygon fill="#000000" stroke="#000000" points="459.8,-553.89 458.68,-564.43 466.12,-556.89 459.8,-553.89"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node22" class="node">
+<title>sourcefile~zarr_nodes.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node22"><a xlink:href="../sourcefile/zarr_nodes.f90.html" xlink:title="zarr_nodes.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1482.07,-1009.27 1391.8,-1009.27 1391.8,-985 1482.07,-985 1482.07,-1009.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1436.94" y="-993.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_nodes.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge94" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1603.83,-957.13C1595.99,-948.1 1531.98,-966.4 1485.82,-981.13"/>
+<polygon fill="#000000" stroke="#000000" points="1484.98,-977.72 1476.54,-984.12 1487.13,-984.38 1484.98,-977.72"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node25" class="node">
+<title>sourcefile~zarr_store_base.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node25"><a xlink:href="../sourcefile/zarr_store_base.f90.html" xlink:title="zarr_store_base.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1151.53,-106.27 1036.51,-106.27 1036.51,-82 1151.53,-82 1151.53,-106.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1094.02" y="-90.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_base.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge99" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1435.94,-170.13C1406.51,-143.48 1292,-155.91 1261.79,-130.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1259.79,-130.13C1233.2,-107.44 1195.56,-98.08 1162.97,-94.56"/>
+<polygon fill="#000000" stroke="#000000" points="1163.46,-91.09 1153.19,-93.68 1162.83,-98.06 1163.46,-91.09"/>
+</g>
+<!-- sourcefile~zarr_store_directory.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node26" class="node">
+<title>sourcefile~zarr_store_directory.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node26"><a xlink:href="../sourcefile/zarr_store_directory.f90.html" xlink:title="zarr_store_directory.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1328.43,-182.27 1193.16,-182.27 1193.16,-158 1328.43,-158 1328.43,-182.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1260.79" y="-166.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_directory.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_directory.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge104" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_directory.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1435.94,-170.13C1402.18,-139.57 1347.86,-144.97 1308.86,-154.6"/>
+<polygon fill="#000000" stroke="#000000" points="1308.02,-151.2 1299.26,-157.15 1309.82,-157.96 1308.02,-151.2"/>
+</g>
+<!-- sourcefile~zarr_store_memory.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node27" class="node">
+<title>sourcefile~zarr_store_memory.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node27"><a xlink:href="../sourcefile/zarr_store_memory.f90.html" xlink:title="zarr_store_memory.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1327.3,-66.27 1194.28,-66.27 1194.28,-42 1327.3,-42 1327.3,-66.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1260.79" y="-50.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_memory.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_memory.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge106" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_memory.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1435.94,-170.13C1391.27,-129.68 1331.36,-92.94 1294.72,-72.09"/>
+<polygon fill="#000000" stroke="#000000" points="1296.79,-69.24 1286.36,-67.39 1293.36,-75.34 1296.79,-69.24"/>
+</g>
+<!-- sourcefile~zarr_store_zip.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node28" class="node">
+<title>sourcefile~zarr_store_zip.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node28"><a xlink:href="../sourcefile/zarr_store_zip.f90.html" xlink:title="zarr_store_zip.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1313.05,-24.27 1208.53,-24.27 1208.53,0 1313.05,0 1313.05,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1260.79" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_store_zip.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_zip.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge107" class="edge">
+<title>sourcefile~zarr.f90&#45;&gt;sourcefile~zarr_store_zip.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1719.5,-1110.53C1700.74,-1082.08 1652.72,-1011.13 1605.83,-957.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1603.83,-957.13C1369.48,-687.21 1702.9,-410.08 1437.94,-170.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1435.94,-170.13C1378.87,-118.46 1393.23,-76.96 1329.93,-33.13 1327.86,-31.7 1325.69,-30.37 1323.45,-29.12"/>
+<polygon fill="#000000" stroke="#000000" points="1325.15,-26.05 1314.63,-24.86 1322.11,-32.36 1325.15,-26.05"/>
+</g>
+<!-- sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge2" class="edge">
+<title>sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-1251.13C528.45,-1246.48 512.99,-1249.63 451.94,-1251.13"/>
+</g>
+<!-- sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge58" class="edge">
+<title>sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1585.1,-1135.64C1534.98,-1167.85 1392.72,-1251.13 1261.79,-1251.13 1261.79,-1251.13 1261.79,-1251.13 937.13,-1251.13 783.45,-1251.13 744.67,-1261.54 591.34,-1251.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-1251.13C526.17,-1246.31 513.69,-1227.34 451.94,-1213.13"/>
+</g>
+<!-- sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr_nodes.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge95" class="edge">
+<title>sourcefile~zarr_array_typed.f90&#45;&gt;sourcefile~zarr_nodes.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1587.32,-1110.59C1558.26,-1088.52 1497.78,-1042.59 1463.36,-1016.44"/>
+<polygon fill="#000000" stroke="#000000" points="1465.67,-1013.8 1455.59,-1010.54 1461.44,-1019.38 1465.67,-1013.8"/>
+</g>
+<!-- sourcefile~zarr_blosclz.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node4" class="node">
+<title>sourcefile~zarr_blosclz.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node4"><a xlink:href="../sourcefile/zarr_blosclz.f90.html" xlink:title="zarr_blosclz.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="812.37,-337.27 718.35,-337.27 718.35,-313 812.37,-313 812.37,-337.27"/>
+<text xml:space="preserve" text-anchor="middle" x="765.36" y="-321.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_blosclz.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_blosclz.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge3" class="edge">
+<title>sourcefile~zarr_blosclz.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M726.82,-312.54C684.07,-298.89 616.82,-279.73 591.34,-285.13"/>
+</g>
+<!-- sourcefile~zarr_lz4_block.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node20" class="node">
+<title>sourcefile~zarr_lz4_block.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node20"><a xlink:href="../sourcefile/zarr_lz4_block.f90.html" xlink:title="zarr_lz4_block.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="643.72,-337.27 536.95,-337.27 536.95,-313 643.72,-313 643.72,-337.27"/>
+<text xml:space="preserve" text-anchor="middle" x="590.34" y="-321.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_lz4_block.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_blosclz.f90&#45;&gt;sourcefile~zarr_lz4_block.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge77" class="edge">
+<title>sourcefile~zarr_blosclz.f90&#45;&gt;sourcefile~zarr_lz4_block.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M717.99,-325.13C698.74,-325.13 676.07,-325.13 655.28,-325.13"/>
+<polygon fill="#000000" stroke="#000000" points="655.46,-321.64 645.46,-325.14 655.46,-328.64 655.46,-321.64"/>
+</g>
+<!-- sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge4" class="edge">
+<title>sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M879.6,-1088.34C867.82,-1090.26 855.48,-1092 843.87,-1093.13 591.55,-1117.89 519.9,-1165.03 273.54,-1105.13 228.39,-1094.16 221.46,-1079.37 180.65,-1057.13"/>
+</g>
+<!-- sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge81" class="edge">
+<title>sourcefile~zarr_chunk_grid.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M879.51,-1066.85C789.41,-1047.53 616.52,-996.85 529.83,-881.13 470.95,-802.54 523.86,-756.63 493.83,-663.13 486.69,-640.91 474.6,-617.2 465.23,-600.49"/>
+<polygon fill="#000000" stroke="#000000" points="468.32,-598.84 460.31,-591.91 462.25,-602.33 468.32,-598.84"/>
+</g>
+<!-- sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node6" class="node">
+<title>sourcefile~zarr_codec_base.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node6"><a xlink:href="../sourcefile/zarr_codec_base.f90.html" xlink:title="zarr_codec_base.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="650.85,-649.27 529.83,-649.27 529.83,-625 650.85,-625 650.85,-649.27"/>
+<text xml:space="preserve" text-anchor="middle" x="590.34" y="-633.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_base.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge5" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M575.85,-649.56C552.65,-669.76 502.76,-708.16 451.94,-715.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M449.94,-715.13C390.66,-723.27 223.57,-673.43 180.65,-715.13"/>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge59" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M584.55,-649.77C566.55,-696.28 501.49,-855.85 451.94,-867.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M449.94,-867.13C360.02,-887.62 262.11,-936.44 212.84,-963.07"/>
+<polygon fill="#000000" stroke="#000000" points="211.22,-959.96 204.12,-967.82 214.58,-966.1 211.22,-959.96"/>
+</g>
+<!-- sourcefile~zarr_json.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node18" class="node">
+<title>sourcefile~zarr_json.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node18"><a xlink:href="../sourcefile/zarr_json.f90.html" xlink:title="zarr_json.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="362.68,-687.27 282.91,-687.27 282.91,-663 362.68,-663 362.68,-687.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.8" y="-671.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_json.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_json.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge70" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_json.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M572.91,-649.54C546.33,-667.97 492.75,-698.28 451.94,-677.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M449.94,-677.13C427.05,-665.27 398.53,-663.9 374.41,-665.87"/>
+<polygon fill="#000000" stroke="#000000" points="374.04,-662.39 364.46,-666.92 374.78,-669.35 374.04,-662.39"/>
+</g>
+<!-- sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge82" class="edge">
+<title>sourcefile~zarr_codec_base.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M560.2,-624.62C540.16,-616.02 513.32,-604.49 491.37,-595.06"/>
+<polygon fill="#000000" stroke="#000000" points="493,-591.96 482.43,-591.23 490.24,-598.39 493,-591.96"/>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node7" class="node">
+<title>sourcefile~zarr_codec_blosc.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node7"><a xlink:href="../sourcefile/zarr_codec_blosc.f90.html" xlink:title="zarr_codec_blosc.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1155.66,-428.27 1032.39,-428.27 1032.39,-404 1155.66,-404 1155.66,-428.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1094.02" y="-412.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_blosc.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge6" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1071.95,-403.72C1043.06,-387.34 989.04,-358.97 939.13,-345.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-345.13C893.5,-333.04 887.8,-315.1 843.87,-304.13 734.67,-276.87 701.44,-261.78 591.34,-285.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-285.13C562.15,-290.75 554.27,-290.96 529.83,-304.13 490.64,-325.27 495.88,-359.9 451.94,-367.13"/>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_blosclz.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge29" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_blosclz.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-345.13C900.33,-334.94 857.67,-329.94 824.19,-327.49"/>
+<polygon fill="#000000" stroke="#000000" points="824.48,-324 814.27,-326.82 824.01,-330.98 824.48,-324"/>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge32" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-447.13C720.9,-454.72 712.4,-473.17 686.85,-509.13 659.01,-548.33 683.59,-575.93 650.85,-611.13 648.2,-613.99 645.18,-616.54 641.94,-618.83"/>
+<polygon fill="#000000" stroke="#000000" points="640.41,-615.66 633.64,-623.81 644.02,-621.66 640.41,-615.66"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node10" class="node">
+<title>sourcefile~zarr_codec_gzip.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node10"><a xlink:href="../sourcefile/zarr_codec_gzip.f90.html" xlink:title="zarr_codec_gzip.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="823.99,-575.27 706.72,-575.27 706.72,-551 823.99,-551 823.99,-575.27"/>
+<text xml:space="preserve" text-anchor="middle" x="765.36" y="-559.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_gzip.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge45" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-487.13C891.75,-499.48 887.04,-518.48 843.87,-537.13 835.99,-540.54 827.5,-543.79 819.14,-546.76"/>
+<polygon fill="#000000" stroke="#000000" points="818.02,-543.45 809.71,-550.01 820.3,-550.06 818.02,-543.45"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node15" class="node">
+<title>sourcefile~zarr_codec_zstd.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node15"><a xlink:href="../sourcefile/zarr_codec_zstd.f90.html" xlink:title="zarr_codec_zstd.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="996.39,-617.27 879.87,-617.27 879.87,-593 996.39,-593 996.39,-617.27"/>
+<text xml:space="preserve" text-anchor="middle" x="938.13" y="-601.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_zstd.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge54" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1082.93,-428.54C1057.05,-460.32 988.14,-544.94 956.04,-584.37"/>
+<polygon fill="#000000" stroke="#000000" points="953.62,-581.8 950.02,-591.76 959.05,-586.22 953.62,-581.8"/>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_lz4_block.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge78" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_lz4_block.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-345.13C863.44,-324.71 842.83,-365.86 766.36,-366.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-366.13C741.41,-366.22 686.74,-352.37 644.94,-340.75"/>
+<polygon fill="#000000" stroke="#000000" points="646.11,-337.44 635.54,-338.1 644.22,-344.18 646.11,-337.44"/>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge83" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1071.97,-428.62C1043.1,-445.08 989.1,-473.54 939.13,-487.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-487.13C861.91,-507.6 843.15,-433.72 766.36,-447.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-447.13C686.99,-460.65 663.61,-452.38 591.34,-483.13"/>
+</g>
+<!-- sourcefile~zarr_shuffle.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node24" class="node">
+<title>sourcefile~zarr_shuffle.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node24"><a xlink:href="../sourcefile/zarr_shuffle.f90.html" xlink:title="zarr_shuffle.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="637.35,-379.27 543.33,-379.27 543.33,-355 637.35,-355 637.35,-379.27"/>
+<text xml:space="preserve" text-anchor="middle" x="590.34" y="-363.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_shuffle.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_shuffle.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge97" class="edge">
+<title>sourcefile~zarr_codec_blosc.f90&#45;&gt;sourcefile~zarr_shuffle.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-366.13C725.94,-366.27 682.71,-366.52 649.08,-366.74"/>
+<polygon fill="#000000" stroke="#000000" points="649.1,-363.24 639.12,-366.8 649.14,-370.24 649.1,-363.24"/>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node8" class="node">
+<title>sourcefile~zarr_codec_bytes.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node8"><a xlink:href="../sourcefile/zarr_codec_bytes.f90.html" xlink:title="zarr_codec_bytes.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="827.37,-895.27 703.35,-895.27 703.35,-871 827.37,-871 827.37,-895.27"/>
+<text xml:space="preserve" text-anchor="middle" x="765.36" y="-879.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_bytes.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge7" class="edge">
+<title>sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M321.8,-981.13C252.34,-996.99 243.21,-1091.23 180.65,-1057.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M178.65,-1057.13C143.1,-1037.76 102.69,-1014.85 75.47,-999.29"/>
+<polygon fill="#000000" stroke="#000000" points="77.45,-996.39 67.03,-994.46 73.97,-1002.46 77.45,-996.39"/>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge33" class="edge">
+<title>sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M756.58,-870.76C741.99,-847.31 709.93,-794.61 686.85,-748.13 668.6,-711.39 679.7,-692.31 650.85,-663.13 647.94,-660.2 644.65,-657.57 641.14,-655.22"/>
+<polygon fill="#000000" stroke="#000000" points="643.18,-652.35 632.77,-650.39 639.68,-658.42 643.18,-652.35"/>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge60" class="edge">
+<title>sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M728.38,-895.76C706.22,-903.24 677.11,-912.51 650.85,-919.13 507.4,-955.34 467.6,-946.36 323.8,-981.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M321.8,-981.13C298.5,-986.45 272.46,-987.72 249.16,-987.25"/>
+<polygon fill="#000000" stroke="#000000" points="249.58,-983.76 239.48,-986.94 249.36,-990.76 249.58,-983.76"/>
+</g>
+<!-- sourcefile~zarr_layout.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node19" class="node">
+<title>sourcefile~zarr_layout.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node19"><a xlink:href="../sourcefile/zarr_layout.f90.html" xlink:title="zarr_layout.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="635.85,-1071.27 544.83,-1071.27 544.83,-1047 635.85,-1047 635.85,-1071.27"/>
+<text xml:space="preserve" text-anchor="middle" x="590.34" y="-1055.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_layout.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_layout.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge74" class="edge">
+<title>sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_layout.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M752.19,-895.51C722.85,-925.36 647.96,-1001.54 611.67,-1038.46"/>
+<polygon fill="#000000" stroke="#000000" points="609.3,-1035.87 604.79,-1045.46 614.29,-1040.78 609.3,-1035.87"/>
+</g>
+<!-- sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge84" class="edge">
+<title>sourcefile~zarr_codec_bytes.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M714.35,-870.61C661.48,-854.91 579.08,-823.03 529.83,-767.13 497.49,-730.44 512.68,-708.27 493.83,-663.13 484.78,-641.47 472.8,-617.54 463.97,-600.6"/>
+<polygon fill="#000000" stroke="#000000" points="467.16,-599.13 459.4,-591.92 460.96,-602.4 467.16,-599.13"/>
+</g>
+<!-- sourcefile~zarr_codec_crc32c.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node9" class="node">
+<title>sourcefile~zarr_codec_crc32c.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node9"><a xlink:href="../sourcefile/zarr_codec_crc32c.f90.html" xlink:title="zarr_codec_crc32c.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="830.74,-617.27 699.97,-617.27 699.97,-593 830.74,-593 830.74,-617.27"/>
+<text xml:space="preserve" text-anchor="middle" x="765.36" y="-601.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_crc32c.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge8" class="edge">
+<title>sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M699.76,-609.79C666.65,-610.28 626.09,-607.91 591.34,-597.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-597.13C450.23,-554.02 424.48,-299.9 323.8,-405.13"/>
+</g>
+<!-- sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge34" class="edge">
+<title>sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M699.93,-617.05C687.72,-619.31 674.88,-621.68 662.48,-623.98"/>
+<polygon fill="#000000" stroke="#000000" points="661.92,-620.52 652.73,-625.78 663.2,-627.4 661.92,-620.52"/>
+</g>
+<!-- sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge85" class="edge">
+<title>sourcefile~zarr_codec_crc32c.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-597.13C562.41,-588.79 531.38,-584.1 505.63,-581.48"/>
+<polygon fill="#000000" stroke="#000000" points="505.99,-577.99 495.71,-580.55 505.34,-584.96 505.99,-577.99"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge9" class="edge">
+<title>sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M712.31,-550.55C660.84,-535.88 582.36,-507.29 529.83,-459.13 490.34,-422.93 504.92,-359.17 451.94,-367.13"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge35" class="edge">
+<title>sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M707.97,-575.69C700.7,-578.1 693.49,-580.89 686.85,-584.13 668.88,-592.91 668.13,-601.06 650.85,-611.13 645.55,-614.22 639.82,-617.17 634.08,-619.9"/>
+<polygon fill="#000000" stroke="#000000" points="632.86,-616.61 625.2,-623.93 635.75,-622.98 632.86,-616.61"/>
+</g>
+<!-- sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge86" class="edge">
+<title>sourcefile~zarr_codec_gzip.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M706.51,-557.87C672.81,-555.79 629.55,-554.79 591.34,-559.13"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node11" class="node">
+<title>sourcefile~zarr_codec_numcodecs.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node11"><a xlink:href="../sourcefile/zarr_codec_numcodecs.f90.html" xlink:title="zarr_codec_numcodecs.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="843.87,-419.27 686.85,-419.27 686.85,-395 843.87,-395 843.87,-419.27"/>
+<text xml:space="preserve" text-anchor="middle" x="765.36" y="-403.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_numcodecs.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge10" class="edge">
+<title>sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M686.41,-407.06C656.66,-407.05 622.43,-407.06 591.34,-407.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-407.13C525.74,-407.28 514.7,-356.81 451.94,-367.13"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge36" class="edge">
+<title>sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M704.83,-419.62C698.07,-423.08 691.83,-427.5 686.85,-433.13 633.43,-493.64 701.55,-548.34 650.85,-611.13 648.76,-613.73 646.36,-616.06 643.75,-618.18"/>
+<polygon fill="#000000" stroke="#000000" points="641.86,-615.23 635.46,-623.67 645.73,-621.06 641.86,-615.23"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge61" class="edge">
+<title>sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-407.13C411.48,-417.94 372.96,-506.26 273.54,-654.13 239.13,-705.32 198.98,-890.93 185.41,-957.32"/>
+<polygon fill="#000000" stroke="#000000" points="181.98,-956.62 183.43,-967.12 188.84,-958.01 181.98,-956.62"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_lz4_block.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge79" class="edge">
+<title>sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_lz4_block.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M718.24,-394.65C707.53,-390.79 696.47,-385.98 686.85,-380.13 668.04,-368.71 669.63,-357.6 650.85,-346.13 648.72,-344.84 646.5,-343.6 644.23,-342.43"/>
+<polygon fill="#000000" stroke="#000000" points="645.89,-339.34 635.34,-338.34 642.96,-345.7 645.89,-339.34"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge87" class="edge">
+<title>sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M722.87,-419.7C711.09,-423.63 698.34,-428.24 686.85,-433.13 642.77,-451.92 635.43,-464.37 591.34,-483.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-483.13C544.9,-502.05 500.13,-536.56 474.27,-558.37"/>
+<polygon fill="#000000" stroke="#000000" points="472.09,-555.63 466.78,-564.79 476.65,-560.94 472.09,-555.63"/>
+</g>
+<!-- sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_shuffle.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge98" class="edge">
+<title>sourcefile~zarr_codec_numcodecs.f90&#45;&gt;sourcefile~zarr_shuffle.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M710.09,-394.59C690.61,-390.09 668.59,-385 648.85,-380.43"/>
+<polygon fill="#000000" stroke="#000000" points="649.85,-377.07 639.31,-378.23 648.27,-383.89 649.85,-377.07"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge11" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1191.24,-276.69C1109,-263.59 966.83,-242.94 843.87,-235.13 704.02,-226.26 649.13,-189.63 529.83,-263.13 480.67,-293.43 508.93,-357.76 451.94,-367.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M449.94,-367.13C392.02,-375.69 364.74,-363.27 323.8,-405.13"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge37" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-645.13C861.36,-640.66 842.24,-646.72 766.36,-645.13"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge42" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_blosc.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1243.7,-300.64C1214.83,-323.07 1154.09,-370.25 1119.85,-396.85"/>
+<polygon fill="#000000" stroke="#000000" points="1117.89,-393.94 1112.14,-402.84 1122.19,-399.47 1117.89,-393.94"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge43" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_bytes.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-645.13C1041.11,-677.49 1042.61,-703.07 996.39,-743.13 947.75,-785.29 931.17,-790.26 879.87,-829.13 863.71,-841.38 861.73,-847.55 843.87,-857.13 837.23,-860.7 830.01,-863.9 822.74,-866.74"/>
+<polygon fill="#000000" stroke="#000000" points="821.72,-863.39 813.53,-870.11 824.13,-869.96 821.72,-863.39"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge44" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_crc32c.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-645.13C894.94,-642.64 848.29,-631.09 814.43,-621.04"/>
+<polygon fill="#000000" stroke="#000000" points="815.49,-617.71 804.91,-618.14 813.46,-624.4 815.49,-617.71"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge46" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-645.13C1034.98,-681.31 1007.41,-649.17 939.13,-645.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-645.13C910.36,-643.55 902.13,-641.08 879.87,-626.13 859.46,-612.43 864.66,-597.26 843.87,-584.13 840.96,-582.3 837.89,-580.62 834.71,-579.08"/>
+<polygon fill="#000000" stroke="#000000" points="836.27,-575.94 825.7,-575.25 833.53,-582.38 836.27,-575.94"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge48" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_numcodecs.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1258.84,-300.58C1253.94,-354.45 1226.48,-568.38 1095.02,-645.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-645.13C1041.28,-675.35 1041.63,-590.42 996.39,-551.13 931.68,-494.94 919.45,-473.55 843.87,-433.13 837.23,-429.58 830.01,-426.39 822.73,-423.55"/>
+<polygon fill="#000000" stroke="#000000" points="824.12,-420.33 813.52,-420.17 821.71,-426.9 824.12,-420.33"/>
+</g>
+<!-- sourcefile~zarr_codec_scale.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node13" class="node">
+<title>sourcefile~zarr_codec_scale.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node13"><a xlink:href="../sourcefile/zarr_codec_scale.f90.html" xlink:title="zarr_codec_scale.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="826.99,-697.27 703.72,-697.27 703.72,-673 826.99,-673 826.99,-697.27"/>
+<text xml:space="preserve" text-anchor="middle" x="765.36" y="-681.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_scale.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_scale.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge52" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_scale.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-645.13C914.44,-643.79 860.12,-657.62 818.79,-669.38"/>
+<polygon fill="#000000" stroke="#000000" points="817.88,-666 809.24,-672.13 819.82,-672.73 817.88,-666"/>
+</g>
+<!-- sourcefile~zarr_codec_vlen.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node14" class="node">
+<title>sourcefile~zarr_codec_vlen.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node14"><a xlink:href="../sourcefile/zarr_codec_vlen.f90.html" xlink:title="zarr_codec_vlen.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="824.37,-739.27 706.35,-739.27 706.35,-715 824.37,-715 824.37,-739.27"/>
+<text xml:space="preserve" text-anchor="middle" x="765.36" y="-723.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_vlen.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge53" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_vlen.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-645.13C1026.9,-686.35 1010.79,-698.52 939.13,-729.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-729.13C905.67,-742.58 867.87,-743.5 835.84,-740.45"/>
+<polygon fill="#000000" stroke="#000000" points="836.61,-737.01 826.28,-739.39 835.83,-743.97 836.61,-737.01"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge55" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_codec_zstd.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-645.13C1073.74,-656.39 1017.36,-637.45 978.48,-621.97"/>
+<polygon fill="#000000" stroke="#000000" points="980.01,-618.82 969.43,-618.3 977.38,-625.3 980.01,-618.82"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge62" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-729.13C913.04,-739.43 904.09,-733.15 879.87,-743.13 866.14,-748.8 665.16,-877.16 650.85,-881.13 599.03,-895.54 583.4,-885.91 529.83,-881.13 494.8,-878.01 484.23,-853.19 451.94,-867.13"/>
+</g>
+<!-- sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge88" class="edge">
+<title>sourcefile~zarr_codec_pipeline.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-645.13C1049.65,-671.56 1040.72,-608.93 996.39,-584.13 930.47,-547.26 916.47,-530 843.87,-509.13 735.43,-477.98 695.16,-438.95 591.34,-483.13"/>
+</g>
+<!-- sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge12" class="edge">
+<title>sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M703.3,-690.99C640.32,-697.03 539.27,-706.73 451.94,-715.13"/>
+</g>
+<!-- sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge38" class="edge">
+<title>sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M718.9,-672.52C697.13,-666.48 670.85,-659.19 647.81,-652.8"/>
+<polygon fill="#000000" stroke="#000000" points="648.83,-649.45 638.25,-650.15 646.95,-656.2 648.83,-649.45"/>
+</g>
+<!-- sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge63" class="edge">
+<title>sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M708.92,-697.7C701.36,-700.12 693.81,-702.92 686.85,-706.13 658.12,-719.4 481.17,-854.99 451.94,-867.13"/>
+</g>
+<!-- sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge89" class="edge">
+<title>sourcefile~zarr_codec_scale.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M703.49,-693.62C668.98,-695.73 625.93,-693.68 591.34,-677.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-677.13C564.29,-665.15 553.44,-672.74 529.83,-658.13 504.7,-642.59 481.88,-617.2 467.54,-599.19"/>
+<polygon fill="#000000" stroke="#000000" points="470.65,-597.5 461.76,-591.74 465.12,-601.79 470.65,-597.5"/>
+</g>
+<!-- sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge13" class="edge">
+<title>sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M755.66,-739.38C732.97,-769.96 668.35,-848.58 591.34,-867.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-867.13C542.24,-878.49 215.15,-681.12 180.65,-715.13"/>
+</g>
+<!-- sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge39" class="edge">
+<title>sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M705.97,-715.52C699.26,-712.98 692.72,-709.89 686.85,-706.13 665.85,-692.7 670.8,-678.08 650.85,-663.13 646.78,-660.09 642.3,-657.31 637.68,-654.79"/>
+<polygon fill="#000000" stroke="#000000" points="639.3,-651.69 628.79,-650.39 636.2,-657.97 639.3,-651.69"/>
+</g>
+<!-- sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge65" class="edge">
+<title>sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-867.13C529.98,-881.44 508.33,-843.7 451.94,-867.13"/>
+</g>
+<!-- sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge91" class="edge">
+<title>sourcefile~zarr_codec_vlen.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M706.13,-715.37C671.71,-707.2 627.87,-694.61 591.34,-677.13"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge14" class="edge">
+<title>sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M917.98,-592.57C906.82,-585.21 892.5,-575.71 879.87,-567.13 863.75,-556.19 861.63,-550.14 843.87,-542.13 811.54,-527.55 800.43,-532.98 766.36,-523.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-523.13C710.69,-507.63 702.07,-491.45 650.85,-469.13 597.8,-446.03 580.83,-448.46 529.83,-421.13 492.7,-401.24 493.51,-360.29 451.94,-367.13"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge40" class="edge">
+<title>sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M905.23,-617.66C871.3,-629.77 815.83,-646.17 766.36,-645.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-645.13C730.76,-644.43 693.51,-642.82 662.21,-641.22"/>
+<polygon fill="#000000" stroke="#000000" points="662.65,-637.74 652.48,-640.72 662.29,-644.73 662.65,-637.74"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge47" class="edge">
+<title>sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_codec_gzip.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M885.89,-592.53C867.91,-588.11 847.51,-583.09 828.71,-578.47"/>
+<polygon fill="#000000" stroke="#000000" points="829.58,-575.08 819.03,-576.09 827.9,-581.88 829.58,-575.08"/>
+</g>
+<!-- sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge92" class="edge">
+<title>sourcefile~zarr_codec_zstd.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-523.13C688.9,-501.33 669.38,-550.25 591.34,-559.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-559.13C561.64,-562.29 530.9,-566.47 505.52,-570.12"/>
+<polygon fill="#000000" stroke="#000000" points="505.17,-566.63 495.77,-571.53 506.17,-573.56 505.17,-566.63"/>
+</g>
+<!-- sourcefile~zarr_convert.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node16" class="node">
+<title>sourcefile~zarr_convert.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node16"><a xlink:href="../sourcefile/zarr_convert.f90.html" xlink:title="zarr_convert.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="372.06,-1223.27 273.54,-1223.27 273.54,-1199 372.06,-1199 372.06,-1223.27"/>
+<text xml:space="preserve" text-anchor="middle" x="322.8" y="-1207.54" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_convert.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_convert.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge15" class="edge">
+<title>sourcefile~zarr_convert.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M293.36,-1198.55C286.48,-1194.79 279.41,-1190.27 273.54,-1185.13 220.63,-1138.86 243.01,-1089.59 180.65,-1057.13"/>
+</g>
+<!-- sourcefile~zarr_convert.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge66" class="edge">
+<title>sourcefile~zarr_convert.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M289.38,-1198.52C283.42,-1194.96 277.75,-1190.54 273.54,-1185.13 233.49,-1133.8 268.49,-1100.42 237.54,-1043.13 228.99,-1027.31 215.51,-1012.37 203.81,-1001.12"/>
+<polygon fill="#000000" stroke="#000000" points="206.54,-998.87 196.82,-994.65 201.78,-1004.01 206.54,-998.87"/>
+</g>
+<!-- sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge16" class="edge">
+<title>sourcefile~zarr_data_types.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M121.5,-981.13C113.5,-981.13 105.3,-981.13 97.37,-981.13"/>
+<polygon fill="#000000" stroke="#000000" points="97.51,-977.64 87.51,-981.14 97.51,-984.64 97.51,-977.64"/>
+</g>
+<!-- sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge17" class="edge">
+<title>sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M282.7,-676.4C251.22,-679.48 207.87,-688.69 180.65,-715.13"/>
+</g>
+<!-- sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge67" class="edge">
+<title>sourcefile~zarr_json.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M310.69,-687.64C300.09,-700.03 284.2,-719.91 273.54,-739.13 231.65,-814.68 200.36,-912.99 187.32,-957.46"/>
+<polygon fill="#000000" stroke="#000000" points="183.96,-956.48 184.55,-967.05 190.69,-958.41 183.96,-956.48"/>
+</g>
+<!-- sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge18" class="edge">
+<title>sourcefile~zarr_layout.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M544.46,-1071.52C465.68,-1090.63 299.61,-1119.05 180.65,-1057.13"/>
+</g>
+<!-- sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge19" class="edge">
+<title>sourcefile~zarr_lz4_block.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M552.6,-337.71C518.9,-348.99 471.37,-364.21 451.94,-367.13"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge20" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M446.61,-565.66C433.1,-517.06 380.46,-345.91 323.8,-405.13"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge68" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M441.79,-590.56C427.65,-612.09 397.63,-657.72 372.06,-696.13 306.51,-794.58 227.58,-911.65 195.39,-959.32"/>
+<polygon fill="#000000" stroke="#000000" points="192.63,-957.16 189.93,-967.4 198.43,-961.08 192.63,-957.16"/>
+</g>
+<!-- sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_json.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge72" class="edge">
+<title>sourcefile~zarr_meta.f90&#45;&gt;sourcefile~zarr_json.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M433.71,-590.62C412.23,-607.13 374.16,-636.41 348.94,-655.8"/>
+<polygon fill="#000000" stroke="#000000" points="346.96,-652.91 341.17,-661.78 351.23,-658.46 346.96,-652.91"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge21" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-1175.13C519.74,-1180.15 521.66,-1247.97 451.94,-1251.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M449.94,-1251.13C371.17,-1254.71 338.84,-1276.34 273.54,-1232.13 200.62,-1182.77 258.39,-1098.5 180.65,-1057.13"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge31" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_chunk_grid.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1398.8,-1009.71C1388.05,-1013.67 1376.4,-1018.29 1365.93,-1023.13 1240.64,-1081.12 1231.49,-1196.08 1095.02,-1175.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-1175.13C1035.69,-1178.11 982.4,-1127.75 956.17,-1098.08"/>
+<polygon fill="#000000" stroke="#000000" points="959.07,-1096.09 949.9,-1090.77 953.75,-1100.64 959.07,-1096.09"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_codec_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge41" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_codec_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1423.58,-984.85C1360.36,-923.31 1064.42,-651.37 766.36,-645.13"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge51" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1432.84,-984.53C1412.26,-900.72 1295.17,-424.03 1267.61,-311.8"/>
+<polygon fill="#000000" stroke="#000000" points="1271.04,-311.1 1265.26,-302.22 1264.24,-312.77 1271.04,-311.1"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_convert.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge56" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_convert.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-1175.13C518.11,-1174.88 437.1,-1187.81 383.48,-1198.24"/>
+<polygon fill="#000000" stroke="#000000" points="383.09,-1194.75 373.96,-1200.13 384.45,-1201.62 383.09,-1194.75"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge69" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-1175.13C687.76,-1168.42 668.23,-1174.28 591.34,-1175.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-1175.13C427.94,-1176.92 262.31,-1050.82 203.24,-1001.01"/>
+<polygon fill="#000000" stroke="#000000" points="205.72,-998.52 195.85,-994.68 201.17,-1003.84 205.72,-998.52"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_json.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge73" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_json.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-1175.13C861.93,-1164.88 841.82,-1183.23 766.36,-1175.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-1175.13C708.45,-1169.14 563.43,-1125.23 529.83,-1080.13 428.74,-944.45 585.51,-843.35 493.83,-701.13 482.21,-683.1 471,-687 451.94,-677.13"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_layout.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge76" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_layout.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-1175.13C1024.72,-1178.68 1006.9,-1184.37 939.13,-1175.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-1175.13C850.86,-1163.37 853.1,-1071.6 766.36,-1079.13"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge93" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1391.55,-988.54C1273.57,-964.85 943.65,-892.96 686.85,-783.13 649.67,-767.23 559.46,-718.66 529.83,-691.13 501.07,-664.41 477.07,-625.28 463.61,-600.78"/>
+<polygon fill="#000000" stroke="#000000" points="466.71,-599.15 458.91,-591.98 460.54,-602.45 466.71,-599.15"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_store_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge100" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_store_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1433.88,-984.61C1424.88,-929.71 1388.55,-704.8 1365.93,-519.13 1355.94,-437.13 1383.02,-212.43 1329.93,-149.13 1309.73,-125.05 1285.71,-150.54 1261.79,-130.13"/>
+</g>
+<!-- sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_store_directory.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge105" class="edge">
+<title>sourcefile~zarr_nodes.f90&#45;&gt;sourcefile~zarr_store_directory.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1434.08,-984.58C1425.96,-929.57 1392.71,-704.24 1365.93,-519.13 1349.73,-407.16 1371.59,-372.32 1329.93,-267.13 1318.52,-238.33 1296.96,-209.85 1281.14,-191.28"/>
+<polygon fill="#000000" stroke="#000000" points="1283.91,-189.13 1274.69,-183.91 1278.64,-193.74 1283.91,-189.13"/>
+</g>
+<!-- sourcefile~zarr_os.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node23" class="node">
+<title>sourcefile~zarr_os.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node23"><a xlink:href="../sourcefile/zarr_os.f90.html" xlink:title="zarr_os.F90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="487.08,-185.27 414.81,-185.27 414.81,-161 487.08,-161 487.08,-185.27"/>
+<text xml:space="preserve" text-anchor="middle" x="450.94" y="-169.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_os.F90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_os.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge22" class="edge">
+<title>sourcefile~zarr_os.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M445.82,-185.64C433,-222.95 390.67,-335.24 323.8,-405.13"/>
+</g>
+<!-- sourcefile~zarr_shuffle.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge23" class="edge">
+<title>sourcefile~zarr_shuffle.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M542.97,-363.72C516.22,-362.59 482.02,-362.61 451.94,-367.13"/>
+</g>
+<!-- sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge24" class="edge">
+<title>sourcefile~zarr_store_base.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1036.32,-92.33C1007.23,-91.86 971.25,-91.99 939.13,-94.13"/>
+</g>
+<!-- sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge25" class="edge">
+<title>sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1192.86,-160.83C1072.44,-145.34 811.32,-117.43 591.34,-133.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-133.13C528.48,-138.11 501.18,-97.01 451.94,-133.13"/>
+</g>
+<!-- sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_os.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge96" class="edge">
+<title>sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_os.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M589.34,-133.13C555.69,-135.54 519.08,-146.64 492.12,-156.55"/>
+<polygon fill="#000000" stroke="#000000" points="491.09,-153.2 482.97,-160.01 493.56,-159.74 491.09,-153.2"/>
+</g>
+<!-- sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_store_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge101" class="edge">
+<title>sourcefile~zarr_store_directory.f90&#45;&gt;sourcefile~zarr_store_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1222.36,-157.57C1212.2,-153.7 1201.34,-149.13 1191.66,-144.13 1174.57,-135.32 1172.57,-129.3 1155.66,-120.13 1149.92,-117.02 1143.73,-114.01 1137.57,-111.2"/>
+<polygon fill="#000000" stroke="#000000" points="1139.28,-108.13 1128.71,-107.3 1136.45,-114.54 1139.28,-108.13"/>
+</g>
+<!-- sourcefile~zarr_store_memory.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge26" class="edge">
+<title>sourcefile~zarr_store_memory.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1193.91,-48.52C1163.56,-47.36 1127.2,-48.01 1095.02,-54.13"/>
+</g>
+<!-- sourcefile~zarr_store_memory.f90&#45;&gt;sourcefile~zarr_store_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge102" class="edge">
+<title>sourcefile~zarr_store_memory.f90&#45;&gt;sourcefile~zarr_store_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1208.11,-66.68C1192.09,-70.57 1174.25,-74.9 1157.57,-78.95"/>
+<polygon fill="#000000" stroke="#000000" points="1157.17,-75.45 1148.28,-81.21 1158.82,-82.25 1157.17,-75.45"/>
+</g>
+<!-- sourcefile~zarr_store_zip.f90&#45;&gt;sourcefile~zarr_kinds.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge27" class="edge">
+<title>sourcefile~zarr_store_zip.f90&#45;&gt;sourcefile~zarr_kinds.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1216.41,-24.75C1183.37,-33.97 1136.64,-46.21 1095.02,-54.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-54.13C1023.6,-67.36 1009.64,-89.43 939.13,-94.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M937.13,-94.13C721.28,-108.55 626.37,-5.16 451.94,-133.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M449.94,-133.13C433.85,-145.74 421.74,-136.95 408.06,-152.13 328.74,-240.2 406.66,-320.4 323.8,-405.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M321.8,-405.13C215.96,-513.37 285.8,-606.22 180.65,-715.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M178.65,-715.13C107.4,-788.94 65.71,-907.87 50.5,-957.84"/>
+<polygon fill="#000000" stroke="#000000" points="47.19,-956.7 47.71,-967.28 53.9,-958.68 47.19,-956.7"/>
+</g>
+<!-- sourcefile~zarr_store_zip.f90&#45;&gt;sourcefile~zarr_store_base.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge103" class="edge">
+<title>sourcefile~zarr_store_zip.f90&#45;&gt;sourcefile~zarr_store_base.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1209.5,-24.63C1203.3,-27.04 1197.2,-29.85 1191.66,-33.13 1172.46,-44.52 1174.23,-55.75 1155.66,-68.13 1150.96,-71.27 1145.81,-74.17 1140.57,-76.79"/>
+<polygon fill="#000000" stroke="#000000" points="1139.42,-73.47 1131.84,-80.87 1142.38,-79.81 1139.42,-73.47"/>
+</g>
+<!-- sourcefile~zarr_codec_sharding.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_node29" class="node">
+<title>sourcefile~zarr_codec_sharding.f90</title>
+<g id="a_sourcefile~~zarr_kinds.f90~~AfferentGraph_node29"><a xlink:href="../sourcefile/zarr_codec_sharding.f90.html" xlink:title="zarr_codec_sharding.f90">
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="1507.95,-510.27 1365.93,-510.27 1365.93,-486 1507.95,-486 1507.95,-510.27"/>
+<text xml:space="preserve" text-anchor="middle" x="1436.94" y="-494.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">zarr_codec_sharding.f90</text>
+</a>
+</g>
+</g>
+<!-- sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge50" class="edge">
+<title>sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_codec_pipeline.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1425.57,-485.63C1396.71,-450.83 1315.25,-352.6 1279.26,-309.2"/>
+<polygon fill="#000000" stroke="#000000" points="1282.16,-307.21 1273.08,-301.74 1276.77,-311.67 1282.16,-307.21"/>
+</g>
+<!-- sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_data_types.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge64" class="edge">
+<title>sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_data_types.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-843.13C781.27,-943.38 698.24,-966.12 372.06,-995.13 328.45,-999.02 317.2,-998.41 273.54,-995.13 265.69,-994.55 257.5,-993.68 249.38,-992.67"/>
+<polygon fill="#000000" stroke="#000000" points="249.86,-989.2 239.48,-991.35 248.93,-996.14 249.86,-989.2"/>
+</g>
+<!-- sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_json.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge71" class="edge">
+<title>sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_json.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1433.61,-485.74C1425.86,-447.79 1397.5,-331.83 1329.93,-267.13 1269.52,-209.29 1237.68,-212.47 1155.66,-196.13 1019.03,-168.92 634.55,-141.26 529.83,-233.13 478.94,-277.78 519.03,-318.31 493.83,-381.13 450.37,-489.48 372.44,-606.07 339.35,-653.37"/>
+<polygon fill="#000000" stroke="#000000" points="336.59,-651.2 333.69,-661.39 342.31,-655.23 336.59,-651.2"/>
+</g>
+<!-- sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_layout.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge75" class="edge">
+<title>sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_layout.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1434.19,-510.53C1427.73,-552.05 1401.82,-688.25 1329.93,-770.13 1235.7,-877.47 908.65,-1066.78 766.36,-1079.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M764.36,-1079.13C725.23,-1074.61 681.12,-1069.51 647.23,-1065.59"/>
+<polygon fill="#000000" stroke="#000000" points="647.99,-1062.16 637.65,-1064.49 647.19,-1069.11 647.99,-1062.16"/>
+</g>
+<!-- sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_meta.f90 -->
+<g id="sourcefile~~zarr_kinds.f90~~AfferentGraph_edge90" class="edge">
+<title>sourcefile~zarr_codec_sharding.f90&#45;&gt;sourcefile~zarr_meta.f90</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1425.29,-510.59C1372.81,-571.74 1142.36,-837.39 1095.02,-843.13"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M1093.02,-843.13C1070.52,-848.66 707.87,-757.89 686.85,-748.13 638.87,-725.87 639.06,-699.96 591.34,-677.13"/>
+</g>
+</g>
+</svg>
+</div>                <script>
+                  var pansourcefilezarr_kindsf90AfferentGraph = svgPanZoom('#sourcefilezarr_kindsf90AfferentGraph',
+                    {zoomEnabled: true, controlIconsEnabled: true, fit: true, center: true,}
+                  );
+                </script>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#AfferentGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="AfferentGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="200pt" height="32pt"
+ viewBox="0.00 0.00 200.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 195.52,-28.27 195.52,4 -4,4"/>
+<!-- Source File -->
+<g id="node1" class="node">
+<title>Source File</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="69.27,-24.27 0,-24.27 0,0 69.27,0 69.27,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="34.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Source File</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node2" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="191.52,-24.27 87.75,-24.27 87.75,0 191.52,0 191.52,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="139.63" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a file to a file which it depends on. A file
+is dependent upon another if the latter must be compiled before the former
+can be.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+          </div>
+        </div>
+<br>
+      <section>
+        <h2><span class="anchor" id="src"></span>Source Code</h2>
+        <div class="hl codehilite"><pre><span></span><a id="ln-1" name="ln-1" href="#ln-1"></a><span class="c">!&gt; Kind parameters, status codes and error reporting shared by the library.</span>
+<a id="ln-2" name="ln-2" href="#ln-2"></a><span class="k">module </span><span class="n">zarr_kinds</span><span class="w"></span>
+<a id="ln-3" name="ln-3" href="#ln-3"></a><span class="w">    </span><span class="k">use</span><span class="p">,</span><span class="w"> </span><span class="k">intrinsic</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">iso_fortran_env</span><span class="p">,</span><span class="w"> </span><span class="k">only</span><span class="p">:</span><span class="w"> </span><span class="n">int8</span><span class="p">,</span><span class="w"> </span><span class="n">int16</span><span class="p">,</span><span class="w"> </span><span class="n">int32</span><span class="p">,</span><span class="w"> </span><span class="n">int64</span><span class="p">,</span><span class="w"> </span><span class="n">real32</span><span class="p">,</span><span class="w"> </span><span class="n">real64</span><span class="w"></span>
+<a id="ln-4" name="ln-4" href="#ln-4"></a><span class="w">    </span><span class="k">implicit none</span>
+<a id="ln-5" name="ln-5" href="#ln-5"></a><span class="k">    private</span>
+<a id="ln-6" name="ln-6" href="#ln-6"></a>
+<a id="ln-7" name="ln-7" href="#ln-7"></a><span class="k">    public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">int8</span><span class="p">,</span><span class="w"> </span><span class="n">int16</span><span class="p">,</span><span class="w"> </span><span class="n">int32</span><span class="p">,</span><span class="w"> </span><span class="n">int64</span><span class="p">,</span><span class="w"> </span><span class="n">real32</span><span class="p">,</span><span class="w"> </span><span class="n">real64</span><span class="w"></span>
+<a id="ln-8" name="ln-8" href="#ln-8"></a>
+<a id="ln-9" name="ln-9" href="#ln-9"></a><span class="w">    </span><span class="c">!&gt; Host byte order: true on little-endian hosts (detected at compile time).</span>
+<a id="ln-10" name="ln-10" href="#ln-10"></a><span class="w">    </span><span class="kt">logical</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_LITTLE_ENDIAN_HOST</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">&amp;</span><span class="w"></span>
+<a id="ln-11" name="ln-11" href="#ln-11"></a><span class="w">        </span><span class="nb">transfer</span><span class="p">([</span><span class="mi">1_int8</span><span class="p">,</span><span class="w"> </span><span class="mi">0_int8</span><span class="p">,</span><span class="w"> </span><span class="mi">0_int8</span><span class="p">,</span><span class="w"> </span><span class="mi">0_int8</span><span class="p">],</span><span class="w"> </span><span class="mi">0_int32</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"></span>
+<a id="ln-12" name="ln-12" href="#ln-12"></a>
+<a id="ln-13" name="ln-13" href="#ln-13"></a><span class="w">    </span><span class="c">! Status codes. Zero is success; every error is positive.</span>
+<a id="ln-14" name="ln-14" href="#ln-14"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_OK</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w"></span>
+<a id="ln-15" name="ln-15" href="#ln-15"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_IO</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w">   </span><span class="c">!! a file or store operation failed</span>
+<a id="ln-16" name="ln-16" href="#ln-16"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_NOT_FOUND</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w">   </span><span class="c">!! no node, key or file at that path</span>
+<a id="ln-17" name="ln-17" href="#ln-17"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_EXISTS</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">   </span><span class="c">!! a node already exists at that path</span>
+<a id="ln-18" name="ln-18" href="#ln-18"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_METADATA</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="w">   </span><span class="c">!! malformed or invalid metadata</span>
+<a id="ln-19" name="ln-19" href="#ln-19"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_UNSUPPORTED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w">   </span><span class="c">!! valid Zarr using a feature this library lacks</span>
+<a id="ln-20" name="ln-20" href="#ln-20"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_CORRUPT</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="mi">6</span><span class="w">   </span><span class="c">!! chunk data cannot be decoded</span>
+<a id="ln-21" name="ln-21" href="#ln-21"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_CHECKSUM</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w">   </span><span class="c">!! data does not match its checksum</span>
+<a id="ln-22" name="ln-22" href="#ln-22"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_SELECTION</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="mi">8</span><span class="w">   </span><span class="c">!! selection outside the array, or wrong rank</span>
+<a id="ln-23" name="ln-23" href="#ln-23"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_TYPE</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="mi">9</span><span class="w">   </span><span class="c">!! wrong data type, or value out of range</span>
+<a id="ln-24" name="ln-24" href="#ln-24"></a><span class="w">    </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">parameter</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ZARR_ERR_ARGUMENT</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">  </span><span class="c">!! invalid argument</span>
+<a id="ln-25" name="ln-25" href="#ln-25"></a>
+<a id="ln-26" name="ln-26" href="#ln-26"></a><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">zarr_error_message</span><span class="p">,</span><span class="w"> </span><span class="n">zarr_fail</span><span class="p">,</span><span class="w"> </span><span class="n">zarr_sort_strings</span><span class="p">,</span><span class="w"> </span><span class="n">zarr_itoa</span><span class="p">,</span><span class="w"> </span><span class="n">zarr_int_list</span><span class="w"></span>
+<a id="ln-27" name="ln-27" href="#ln-27"></a>
+<a id="ln-28" name="ln-28" href="#ln-28"></a><span class="w">    </span><span class="c">!&gt; A string of any length, for lists of names and keys.</span>
+<a id="ln-29" name="ln-29" href="#ln-29"></a><span class="w">    </span><span class="k">type</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">zarr_string</span><span class="w"></span>
+<a id="ln-30" name="ln-30" href="#ln-30"></a><span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="p">:),</span><span class="w"> </span><span class="k">allocatable</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">s</span><span class="w"></span>
+<a id="ln-31" name="ln-31" href="#ln-31"></a><span class="w">    </span><span class="k">end type </span><span class="n">zarr_string</span><span class="w"></span>
+<a id="ln-32" name="ln-32" href="#ln-32"></a>
+<a id="ln-33" name="ln-33" href="#ln-33"></a><span class="k">contains</span><span class="w"></span>
+<a id="ln-34" name="ln-34" href="#ln-34"></a>
+<a id="ln-35" name="ln-35" href="#ln-35"></a><span class="w">    </span><span class="c">!&gt; Human-readable text for a status code.</span>
+<a id="ln-36" name="ln-36" href="#ln-36"></a><span class="w">    </span><span class="k">pure function </span><span class="n">zarr_error_message</span><span class="p">(</span><span class="nb">stat</span><span class="p">)</span><span class="w"> </span><span class="k">result</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span><span class="w"></span>
+<a id="ln-37" name="ln-37" href="#ln-37"></a><span class="w">        </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="nb">stat</span><span class="w">  </span><span class="c">!! a status code</span>
+<a id="ln-38" name="ln-38" href="#ln-38"></a><span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="p">:),</span><span class="w"> </span><span class="k">allocatable</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">msg</span><span class="w"></span>
+<a id="ln-39" name="ln-39" href="#ln-39"></a><span class="w">        </span><span class="k">select case</span><span class="w"> </span><span class="p">(</span><span class="nb">stat</span><span class="p">)</span><span class="w"></span>
+<a id="ln-40" name="ln-40" href="#ln-40"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_OK</span><span class="p">);</span><span class="w">              </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;success&#39;</span><span class="w"></span>
+<a id="ln-41" name="ln-41" href="#ln-41"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_IO</span><span class="p">);</span><span class="w">          </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;I/O error&#39;</span><span class="w"></span>
+<a id="ln-42" name="ln-42" href="#ln-42"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_NOT_FOUND</span><span class="p">);</span><span class="w">   </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;not found&#39;</span><span class="w"></span>
+<a id="ln-43" name="ln-43" href="#ln-43"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_EXISTS</span><span class="p">);</span><span class="w">      </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;already exists&#39;</span><span class="w"></span>
+<a id="ln-44" name="ln-44" href="#ln-44"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_METADATA</span><span class="p">);</span><span class="w">    </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;invalid metadata&#39;</span><span class="w"></span>
+<a id="ln-45" name="ln-45" href="#ln-45"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_UNSUPPORTED</span><span class="p">);</span><span class="w"> </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;unsupported feature&#39;</span><span class="w"></span>
+<a id="ln-46" name="ln-46" href="#ln-46"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_CORRUPT</span><span class="p">);</span><span class="w">     </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;corrupt data&#39;</span><span class="w"></span>
+<a id="ln-47" name="ln-47" href="#ln-47"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_CHECKSUM</span><span class="p">);</span><span class="w">    </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;checksum mismatch&#39;</span><span class="w"></span>
+<a id="ln-48" name="ln-48" href="#ln-48"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_SELECTION</span><span class="p">);</span><span class="w">   </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;invalid selection&#39;</span><span class="w"></span>
+<a id="ln-49" name="ln-49" href="#ln-49"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_TYPE</span><span class="p">);</span><span class="w">        </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;type mismatch or value out of range&#39;</span><span class="w"></span>
+<a id="ln-50" name="ln-50" href="#ln-50"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">ZARR_ERR_ARGUMENT</span><span class="p">);</span><span class="w">    </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;invalid argument&#39;</span><span class="w"></span>
+<a id="ln-51" name="ln-51" href="#ln-51"></a><span class="w">        </span><span class="k">case </span><span class="n">default</span><span class="p">;</span><span class="w">                </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;unknown error&#39;</span><span class="w"></span>
+<a id="ln-52" name="ln-52" href="#ln-52"></a><span class="w">        </span><span class="k">end select</span>
+<a id="ln-53" name="ln-53" href="#ln-53"></a><span class="k">    end function </span><span class="n">zarr_error_message</span><span class="w"></span>
+<a id="ln-54" name="ln-54" href="#ln-54"></a>
+<a id="ln-55" name="ln-55" href="#ln-55"></a><span class="w">    </span><span class="c">!&gt; Set `stat` to `code` and, if present, `errmsg` to `message`.</span>
+<a id="ln-56" name="ln-56" href="#ln-56"></a><span class="w">    </span><span class="k">pure subroutine </span><span class="n">zarr_fail</span><span class="p">(</span><span class="nb">stat</span><span class="p">,</span><span class="w"> </span><span class="n">errmsg</span><span class="p">,</span><span class="w"> </span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="n">message</span><span class="p">)</span><span class="w"></span>
+<a id="ln-57" name="ln-57" href="#ln-57"></a><span class="w">        </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="nb">stat</span><span class="w">  </span><span class="c">!! set to `code`</span>
+<a id="ln-58" name="ln-58" href="#ln-58"></a><span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="p">:),</span><span class="w"> </span><span class="k">allocatable</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">),</span><span class="w"> </span><span class="k">optional</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">errmsg</span><span class="w">  </span><span class="c">!! set to `message`, if present</span>
+<a id="ln-59" name="ln-59" href="#ln-59"></a><span class="w">        </span><span class="kt">integer</span><span class="p">,</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">code</span><span class="w">  </span><span class="c">!! the error code</span>
+<a id="ln-60" name="ln-60" href="#ln-60"></a><span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=*</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">message</span><span class="w">  </span><span class="c">!! the error message</span>
+<a id="ln-61" name="ln-61" href="#ln-61"></a><span class="w">        </span><span class="nb">stat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">code</span><span class="w"></span>
+<a id="ln-62" name="ln-62" href="#ln-62"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">present</span><span class="p">(</span><span class="n">errmsg</span><span class="p">))</span><span class="w"> </span><span class="n">errmsg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">message</span><span class="w"></span>
+<a id="ln-63" name="ln-63" href="#ln-63"></a><span class="w">    </span><span class="k">end subroutine </span><span class="n">zarr_fail</span><span class="w"></span>
+<a id="ln-64" name="ln-64" href="#ln-64"></a>
+<a id="ln-65" name="ln-65" href="#ln-65"></a><span class="w">    </span><span class="c">!&gt; Characters `zarr_itoa(v)` takes.</span>
+<a id="ln-66" name="ln-66" href="#ln-66"></a><span class="w">    </span><span class="k">pure </span><span class="kt">integer </span><span class="k">function </span><span class="nb">digits</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"></span>
+<a id="ln-67" name="ln-67" href="#ln-67"></a><span class="w">        </span><span class="kt">integer</span><span class="p">(</span><span class="n">int64</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">v</span><span class="w">  </span><span class="c">!! the integer</span>
+<a id="ln-68" name="ln-68" href="#ln-68"></a><span class="w">        </span><span class="kt">integer</span><span class="p">(</span><span class="n">int64</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">u</span><span class="w"></span>
+<a id="ln-69" name="ln-69" href="#ln-69"></a><span class="w">        </span><span class="nb">digits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">merge</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"></span>
+<a id="ln-70" name="ln-70" href="#ln-70"></a><span class="w">        </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="w"></span>
+<a id="ln-71" name="ln-71" href="#ln-71"></a><span class="w">        </span><span class="k">do while</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="o">-</span><span class="mi">10</span><span class="w"> </span><span class="p">.</span><span class="nb">or</span><span class="p">.</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w"></span>
+<a id="ln-72" name="ln-72" href="#ln-72"></a><span class="w">            </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">10</span><span class="w"></span>
+<a id="ln-73" name="ln-73" href="#ln-73"></a><span class="w">            </span><span class="nb">digits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">digits</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"></span>
+<a id="ln-74" name="ln-74" href="#ln-74"></a><span class="w">        </span><span class="k">end do</span>
+<a id="ln-75" name="ln-75" href="#ln-75"></a><span class="k">    end function </span><span class="nb">digits</span><span class="w"></span>
+<a id="ln-76" name="ln-76" href="#ln-76"></a>
+<a id="ln-77" name="ln-77" href="#ln-77"></a><span class="w">    </span><span class="c">!&gt; Characters `zarr_int_list(v)` takes.</span>
+<a id="ln-78" name="ln-78" href="#ln-78"></a><span class="w">    </span><span class="k">pure </span><span class="kt">integer </span><span class="k">function </span><span class="n">list_length</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"></span>
+<a id="ln-79" name="ln-79" href="#ln-79"></a><span class="w">        </span><span class="kt">integer</span><span class="p">(</span><span class="n">int64</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">v</span><span class="p">(:)</span><span class="w">  </span><span class="c">!! the values</span>
+<a id="ln-80" name="ln-80" href="#ln-80"></a><span class="w">        </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">k</span><span class="w"></span>
+<a id="ln-81" name="ln-81" href="#ln-81"></a><span class="w">        </span><span class="n">list_length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="n">size</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"></span>
+<a id="ln-82" name="ln-82" href="#ln-82"></a><span class="w">        </span><span class="k">do </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"></span>
+<a id="ln-83" name="ln-83" href="#ln-83"></a><span class="w">            </span><span class="n">list_length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list_length</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">digits</span><span class="p">(</span><span class="n">v</span><span class="p">(</span><span class="n">k</span><span class="p">))</span><span class="w"></span>
+<a id="ln-84" name="ln-84" href="#ln-84"></a><span class="w">        </span><span class="k">end do</span>
+<a id="ln-85" name="ln-85" href="#ln-85"></a><span class="k">    end function </span><span class="n">list_length</span><span class="w"></span>
+<a id="ln-86" name="ln-86" href="#ln-86"></a>
+<a id="ln-87" name="ln-87" href="#ln-87"></a><span class="w">    </span><span class="c">!&gt; `v` as text, such as `-12`.</span>
+<a id="ln-88" name="ln-88" href="#ln-88"></a><span class="w">    </span><span class="c">!&gt;</span>
+<a id="ln-89" name="ln-89" href="#ln-89"></a><span class="w">    </span><span class="c">!&gt; The text functions that code run in parallel calls have results of a</span>
+<a id="ln-90" name="ln-90" href="#ln-90"></a><span class="w">    </span><span class="c">!&gt; length known before the call, never `character(len=:), allocatable`:</span>
+<a id="ln-91" name="ln-91" href="#ln-91"></a><span class="w">    </span><span class="c">!&gt; gfortran (up to 16 at least) keeps the length of such a result in a</span>
+<a id="ln-92" name="ln-92" href="#ln-92"></a><span class="w">    </span><span class="c">!&gt; static variable of the caller, which threads would share.</span>
+<a id="ln-93" name="ln-93" href="#ln-93"></a><span class="w">    </span><span class="k">pure function </span><span class="n">zarr_itoa</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="k">result</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"></span>
+<a id="ln-94" name="ln-94" href="#ln-94"></a><span class="w">        </span><span class="kt">integer</span><span class="p">(</span><span class="n">int64</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">v</span><span class="w">  </span><span class="c">!! the integer</span>
+<a id="ln-95" name="ln-95" href="#ln-95"></a><span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="nb">digits</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">s</span><span class="w"></span>
+<a id="ln-96" name="ln-96" href="#ln-96"></a><span class="w">        </span><span class="k">write</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;(i0)&#39;</span><span class="p">)</span><span class="w"> </span><span class="n">v</span><span class="w"></span>
+<a id="ln-97" name="ln-97" href="#ln-97"></a><span class="w">    </span><span class="k">end function </span><span class="n">zarr_itoa</span><span class="w"></span>
+<a id="ln-98" name="ln-98" href="#ln-98"></a>
+<a id="ln-99" name="ln-99" href="#ln-99"></a><span class="w">    </span><span class="c">!&gt; `[a, b, c]`: integers as a list in JSON and in messages.</span>
+<a id="ln-100" name="ln-100" href="#ln-100"></a><span class="w">    </span><span class="k">pure function </span><span class="n">zarr_int_list</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="k">result</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"></span>
+<a id="ln-101" name="ln-101" href="#ln-101"></a><span class="w">        </span><span class="kt">integer</span><span class="p">(</span><span class="n">int64</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">v</span><span class="p">(:)</span><span class="w">  </span><span class="c">!! the values</span>
+<a id="ln-102" name="ln-102" href="#ln-102"></a><span class="w">        </span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=</span><span class="n">list_length</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">s</span><span class="w"></span>
+<a id="ln-103" name="ln-103" href="#ln-103"></a><span class="w">        </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">at</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"></span>
+<a id="ln-104" name="ln-104" href="#ln-104"></a><span class="w">        </span><span class="n">s</span><span class="p">(</span><span class="mi">1</span><span class="p">:</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;[&#39;</span><span class="w"></span>
+<a id="ln-105" name="ln-105" href="#ln-105"></a><span class="w">        </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"></span>
+<a id="ln-106" name="ln-106" href="#ln-106"></a><span class="w">        </span><span class="k">do </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"></span>
+<a id="ln-107" name="ln-107" href="#ln-107"></a><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">then</span>
+<a id="ln-108" name="ln-108" href="#ln-108"></a><span class="k">                </span><span class="n">s</span><span class="p">(</span><span class="n">at</span><span class="p">:</span><span class="n">at</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;, &#39;</span><span class="w"></span>
+<a id="ln-109" name="ln-109" href="#ln-109"></a><span class="w">                </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="w"></span>
+<a id="ln-110" name="ln-110" href="#ln-110"></a><span class="w">            </span><span class="k">end if</span>
+<a id="ln-111" name="ln-111" href="#ln-111"></a><span class="k">            </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">digits</span><span class="p">(</span><span class="n">v</span><span class="p">(</span><span class="n">k</span><span class="p">))</span><span class="w"></span>
+<a id="ln-112" name="ln-112" href="#ln-112"></a><span class="w">            </span><span class="n">s</span><span class="p">(</span><span class="n">at</span><span class="p">:</span><span class="n">at</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">zarr_itoa</span><span class="p">(</span><span class="n">v</span><span class="p">(</span><span class="n">k</span><span class="p">))</span><span class="w"></span>
+<a id="ln-113" name="ln-113" href="#ln-113"></a><span class="w">            </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">n</span><span class="w"></span>
+<a id="ln-114" name="ln-114" href="#ln-114"></a><span class="w">        </span><span class="k">end do</span>
+<a id="ln-115" name="ln-115" href="#ln-115"></a><span class="k">        </span><span class="n">s</span><span class="p">(</span><span class="n">at</span><span class="p">:</span><span class="n">at</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;]&#39;</span><span class="w"></span>
+<a id="ln-116" name="ln-116" href="#ln-116"></a><span class="w">    </span><span class="k">end function </span><span class="n">zarr_int_list</span><span class="w"></span>
+<a id="ln-117" name="ln-117" href="#ln-117"></a>
+<a id="ln-118" name="ln-118" href="#ln-118"></a><span class="w">    </span><span class="c">!&gt; Sort strings in place, by byte value (insertion sort: the lists are</span>
+<a id="ln-119" name="ln-119" href="#ln-119"></a><span class="w">    </span><span class="c">!&gt; directory listings, normally short).</span>
+<a id="ln-120" name="ln-120" href="#ln-120"></a><span class="w">    </span><span class="k">pure subroutine </span><span class="n">zarr_sort_strings</span><span class="p">(</span><span class="n">list</span><span class="p">)</span><span class="w"></span>
+<a id="ln-121" name="ln-121" href="#ln-121"></a><span class="w">        </span><span class="k">type</span><span class="p">(</span><span class="n">zarr_string</span><span class="p">),</span><span class="w"> </span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">list</span><span class="p">(:)</span><span class="w">  </span><span class="c">!! strings to sort</span>
+<a id="ln-122" name="ln-122" href="#ln-122"></a><span class="w">        </span><span class="k">type</span><span class="p">(</span><span class="n">zarr_string</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">t</span><span class="w"></span>
+<a id="ln-123" name="ln-123" href="#ln-123"></a><span class="w">        </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="w"></span>
+<a id="ln-124" name="ln-124" href="#ln-124"></a><span class="w">        </span><span class="k">do </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">(</span><span class="n">list</span><span class="p">)</span><span class="w"></span>
+<a id="ln-125" name="ln-125" href="#ln-125"></a><span class="w">            </span><span class="k">call </span><span class="nb">move_alloc</span><span class="p">(</span><span class="n">list</span><span class="p">(</span><span class="n">i</span><span class="p">)%</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">%</span><span class="n">s</span><span class="p">)</span><span class="w"></span>
+<a id="ln-126" name="ln-126" href="#ln-126"></a><span class="w">            </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"></span>
+<a id="ln-127" name="ln-127" href="#ln-127"></a><span class="w">            </span><span class="k">do while</span><span class="w"> </span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"></span>
+<a id="ln-128" name="ln-128" href="#ln-128"></a><span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">llt</span><span class="p">(</span><span class="n">list</span><span class="p">(</span><span class="n">j</span><span class="p">)%</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">%</span><span class="n">s</span><span class="p">))</span><span class="w"> </span><span class="k">exit</span>
+<a id="ln-129" name="ln-129" href="#ln-129"></a><span class="k">                call </span><span class="nb">move_alloc</span><span class="p">(</span><span class="n">list</span><span class="p">(</span><span class="n">j</span><span class="p">)%</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)%</span><span class="n">s</span><span class="p">)</span><span class="w"></span>
+<a id="ln-130" name="ln-130" href="#ln-130"></a><span class="w">                </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"></span>
+<a id="ln-131" name="ln-131" href="#ln-131"></a><span class="w">            </span><span class="k">end do</span>
+<a id="ln-132" name="ln-132" href="#ln-132"></a><span class="k">            call </span><span class="nb">move_alloc</span><span class="p">(</span><span class="n">t</span><span class="p">%</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)%</span><span class="n">s</span><span class="p">)</span><span class="w"></span>
+<a id="ln-133" name="ln-133" href="#ln-133"></a><span class="w">        </span><span class="k">end do</span>
+<a id="ln-134" name="ln-134" href="#ln-134"></a><span class="k">    end subroutine </span><span class="n">zarr_sort_strings</span><span class="w"></span>
+<a id="ln-135" name="ln-135" href="#ln-135"></a>
+<a id="ln-136" name="ln-136" href="#ln-136"></a><span class="k">end module </span><span class="n">zarr_kinds</span><span class="w"></span>
+</pre></div>
+
+      </section>
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              zarr-fortran
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>
