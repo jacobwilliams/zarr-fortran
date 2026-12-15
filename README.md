@@ -9,27 +9,43 @@
 [![CI](https://github.com/jacobwilliams/zarr-fortran/actions/workflows/ci.yml/badge.svg)](https://github.com/jacobwilliams/zarr-fortran/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/jacobwilliams/zarr-fortran/branch/master/graph/badge.svg)](https://codecov.io/gh/jacobwilliams/zarr-fortran)
 
-A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for chunked, compressed N-dimensional arrays: read and write Zarr v2 and v3 arrays and groups from Fortran, with every codec written in Fortran and no C library.
+A pure modern Fortran implementation of [Zarr](https://zarr.dev), the format for chunked, compressed N-dimensional arrays. Read and write Zarr v2 and v3 arrays and groups from Fortran, with every codec written in Fortran and no C library.
 
-**Status:** early development. v2 and v3 arrays and groups can be read and written: every core data type, text and bytes (`string`, `U<n>`, `S<n>`, `V<n>`, bytes of any length), `datetime64`/`timedelta64`, both byte orders, reads and writes that convert between number kinds, v2 `order: "F"`, partial reads and writes, attributes, dimension names, with the codecs zarr-python uses (below), sharding, and consolidated metadata, in a directory, a ZIP archive or in memory. Groups list and delete their members. Data written by zarr-python reads correctly, and zarr-python reads what zarr-fortran writes. Chunks are read and written in parallel with OpenMP. Remaining data types and documentation are next. See [PLAN.md](PLAN.md), and [doc/performance.md](doc/performance.md) for speed against zarr-python: faster for most codecs, slower with zstd.
+## Features
 
-**Codecs**, all in Fortran, for reading and writing:
+- **Formats:** Zarr v2 and v3 arrays and groups, with attributes, dimension names, sharding and consolidated metadata.
+- **Stores:** a directory, a ZIP archive or memory, or a store of your own.
+- **Data types:**
+  - every core type, plus `float16`;
+  - text and bytes (`string`, `U<n>`, `S<n>`, `V<n>`, bytes of any length);
+  - `datetime64` and `timedelta64`;
+  - both byte orders.
+- **Reading and writing:** whole arrays or any box. Reads and writes convert between number kinds, with range checks.
+- **Codecs:** all of zarr-python's common ones (see the table below).
+- **Compatible with zarr-python:** zarr-fortran reads what zarr-python writes, and zarr-python reads what zarr-fortran writes. Both directions are tested in CI.
+- **Parallel:** chunks are read and written in parallel with OpenMP.
+- **Fast:** faster than zarr-python for most codecs ([doc/performance.md](doc/performance.md)).
 
-| Codec | Zarr v3 | Zarr v2 |
-|---|---|---|
-| Zstandard | `zstd` (the default for new arrays, as in zarr-python) | `zstd` |
-| Blosc (c-blosc 1.x frames) | `blosc` | `blosc` |
-| ↳ inner compressors | `blosclz`, `lz4`, `lz4hc`, `zlib`, `zstd` (not `snappy`) | the same |
-| ↳ shuffles | `noshuffle`, `shuffle`, `bitshuffle` | 0, 1, 2, -1 (automatic) |
-| gzip | `gzip` | `gzip` |
-| zlib | `numcodecs.zlib` | `zlib` |
-| LZ4 (numcodecs framing) | `numcodecs.lz4` | `lz4` |
-| CRC-32C checksum | `crc32c` | — |
-| transpose | `transpose` | `order: "F"` |
-| numcodecs filters | `numcodecs.delta`, `.fixedscaleoffset`, `.quantize`, `.bitround`, `.astype`, `.packbits` | `delta`, `fixedscaleoffset`, `quantize`, `bitround`, `astype`, `packbits` |
-| numcodecs byte shuffle and checksums | `numcodecs.shuffle`, `.crc32`, `.adler32`, `.fletcher32` | `shuffle`, `crc32`, `adler32`, `fletcher32` |
-| strings and bytes of any length | `vlen-utf8`, `vlen-bytes` | `vlen-utf8`, `vlen-bytes` (object filters) |
-| sharding | `sharding_indexed` (index at start or end, nested codecs; a selection reads only the inner chunks it needs) | — |
+The library is in early development; the API may still change. See [PLAN.md](PLAN.md).
+
+## Using it with fpm
+
+Add zarr-fortran to your project's `fpm.toml`:
+
+```toml
+[dependencies]
+zarr-fortran = { git = "https://github.com/jacobwilliams/zarr-fortran.git" }
+```
+
+To pin a release, add `tag = "..."`. Then `use zarr` in your code. fpm fetches the two dependencies, [json-fortran](https://github.com/jacobwilliams/json-fortran) and [zip-fortran](https://github.com/jacobwilliams/zip-fortran), and turns on OpenMP.
+
+**If your project also depends on json-fortran,** add `features = ["int64"]` to its entry. zarr-fortran builds json-fortran with 64-bit integers and does not compile without them:
+
+```toml
+json-fortran = { git = "https://github.com/jacobwilliams/json-fortran.git", tag = "10.2.0", features = ["int64"] }
+```
+
+**Requirements:** fpm 0.14, and gfortran or Intel ifx. CI tests gfortran on Linux, macOS and Windows, and ifx on Linux and Windows.
 
 ## Example
 
@@ -54,7 +70,7 @@ call t%read(x, stat, errmsg)                                   ! the whole array
 call t%read(box, stat, errmsg, start=[100_int64, 20_int64])   ! x(100:109, 20:24)
 ```
 
-(`example/quickstart.f90` is this example as a program.)
+[example/quickstart.f90](example/quickstart.f90) is this example as a complete program.
 
 Sharding, consolidated metadata and ZIP stores:
 
@@ -72,24 +88,50 @@ call t%write(x, stat, errmsg)
 call zip%close(stat, errmsg)                                   ! writes the archive
 ```
 
-`root%delete('name', stat)` deletes an array or group. Consolidated metadata is a snapshot, so call `zarr_consolidate_metadata` again after changing the hierarchy.
+`root%delete('name', stat)` deletes an array or group. Consolidated metadata is a snapshot, so call `zarr_consolidate_metadata` again after you change the hierarchy.
 
-Dimensions are given in Fortran order, the reverse of Zarr's (as in netCDF-Fortran), so an array that zarr-python sees as `[lat, lon]` is `x(lon, lat)` here, with no copying. Indices are 1-based. Every procedure returns a status (`ZARR_OK` or a `ZARR_ERR_*` code) and an optional message; the library never stops the program.
+### Conventions
+
+- **Dimension order:** dimensions are given in Fortran order, the reverse of Zarr's, as in netCDF-Fortran. An array that zarr-python sees as `[lat, lon]` is `x(lon, lat)` here, with no copying.
+- **Indices** are 1-based.
+- **Errors:** every procedure returns a status (`ZARR_OK` or a `ZARR_ERR_*` code) and an optional message. The library never stops the program.
+
+The full API is in the [API reference](https://jacobwilliams.github.io/zarr-fortran/).
+
+## Codecs
+
+All are written in Fortran, and each one both reads and writes.
+
+| Codec | Zarr v3 | Zarr v2 |
+|---|---|---|
+| Zstandard | `zstd` (the default for new arrays, as in zarr-python) | `zstd` |
+| Blosc (c-blosc 1.x frames) | `blosc` | `blosc` |
+| ↳ inner compressors | `blosclz`, `lz4`, `lz4hc`, `zlib`, `zstd` (not `snappy`) | the same |
+| ↳ shuffles | `noshuffle`, `shuffle`, `bitshuffle` | 0, 1, 2, -1 (automatic) |
+| gzip | `gzip` | `gzip` |
+| zlib | `numcodecs.zlib` | `zlib` |
+| LZ4 (numcodecs framing) | `numcodecs.lz4` | `lz4` |
+| CRC-32C checksum | `crc32c` | — |
+| transpose | `transpose` | `order: "F"` |
+| numcodecs filters | `numcodecs.delta`, `.fixedscaleoffset`, `.quantize`, `.bitround`, `.astype`, `.packbits` | `delta`, `fixedscaleoffset`, `quantize`, `bitround`, `astype`, `packbits` |
+| numcodecs byte shuffle and checksums | `numcodecs.shuffle`, `.crc32`, `.adler32`, `.fletcher32` | `shuffle`, `crc32`, `adler32`, `fletcher32` |
+| strings and bytes of any length | `vlen-utf8`, `vlen-bytes` | `vlen-utf8`, `vlen-bytes` (object filters) |
+| sharding | `sharding_indexed` (index at the start or end, nested codecs; a selection reads only the inner chunks it needs) | — |
 
 ## Threads
 
-A read or write that touches several chunks (or several inner chunks of a shard) decodes and encodes them in parallel with OpenMP, one chunk per thread. `OMP_NUM_THREADS` sets how many threads; `OMP_NUM_THREADS=1` turns it off. Results, and the error reported when something fails, are the same as on one thread: the first chunk to fail, in order, is the one reported. Directory stores are used from several threads at once, memory stores only for reading, and ZIP stores from one thread. A store of your own runs on one thread unless it overrides `concurrent`, which says whether several threads may call it at once.
+A read or write that touches several chunks, or several inner chunks of a shard, encodes and decodes them in parallel, one chunk per thread. `OMP_NUM_THREADS` sets the number of threads, and `OMP_NUM_THREADS=1` turns parallelism off. Results are the same as on one thread, including the error reported when something fails: the first chunk to fail, in order.
 
-## Dependencies
+Whether a store is used from several threads depends on its type:
 
-All are fpm packages, fetched by fpm. OpenMP (fpm's `openmp` metapackage) is the compiler's own; json-fortran and zip-fortran are pure Fortran:
-
-- [json-fortran](https://github.com/jacobwilliams/json-fortran): metadata and attributes, built with 64-bit integers (its `int64` fpm feature). If your project also lists json-fortran in its own `fpm.toml`, add `features = ["int64"]` there too; zarr-fortran will not compile otherwise.
-- [zip-fortran](https://github.com/jacobwilliams/zip-fortran): DEFLATE and Zstandard, CRC-32, file operations, ZIP archives (the ZIP store). gzip and zlib framing, LZ4, BloscLZ, the Blosc frame format, shuffles and CRC-32C are in zarr-fortran.
+- Directory stores: yes.
+- Memory stores: for reading only.
+- ZIP stores: no.
+- Your own store: only if it overrides `concurrent` to say it is safe.
 
 ## Development
 
-The whole toolchain (compilers, fpm, Python with zarr-python for the fixtures) comes from [pixi](https://pixi.sh); nothing else needs to be installed.
+The whole toolchain (compilers, fpm, and Python with zarr-python for the test data) comes from [pixi](https://pixi.sh). Nothing else needs to be installed.
 
 ```sh
 pixi run test                  # gfortran 16 (default environment)
@@ -107,32 +149,11 @@ pixi run -e py bench           # benchmark against zarr-python (doc/performance.
 Each compiler environment sets `FPM_FC`. fpm keeps builds for different compilers and flags apart by itself (`build/<compiler>_<hash>`).
 
 With ifx's default flags, a few results can differ slightly from zarr-python's:
+
 - `-fp-model fast` can change values decoded by `fixedscaleoffset` in the last bit.
 - Without `-assume minus0`, a `-0.0` fill value is written as `0.0`.
 
 The tests compare these exactly, so the `ifx` environment sets `FPM_FFLAGS="-fp-model=precise -assume minus0"` (`/fp:precise /assume:minus0` on Windows).
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `src/zarr_kinds.f90` | kinds, status codes, `zarr_error_message` |
-| `src/zarr_data_types.f90` | data types (v3 names, v2 typestrs), byte swapping, float16 conversion, UTF-8/UTF-32 |
-| `src/zarr_convert.f90` | converting reads and writes between number types, with range checks |
-| `src/zarr_json.f90` | json-fortran settings and fill values in JSON |
-| `src/zarr_meta.f90` | array and group metadata: one model for v2 and v3, parse and write |
-| `src/zarr_chunk_grid.f90` | chunk keys, selection checks, chunks a selection touches |
-| `src/zarr_layout.f90` | copying boxes between buffers, permuting axes |
-| `src/zarr_os.F90` | directory listing and recursive deletion (C library: POSIX `opendir` and others, or on Windows `_findfirst64` and others, chosen by the `ZARR_WINDOWS` macro that `fpm.toml` sets) |
-| `src/stores/` | the abstract store; directory, memory and ZIP stores |
-| `src/codecs/` | the codec framework (`zarr_codec_base`), the pipeline and registry (`zarr_codec_pipeline`), each codec (sharding in the submodule `zarr_codec_sharding`; the numcodecs filters in `zarr_codec_numcodecs` and `zarr_codec_scale`; `vlen-utf8`/`vlen-bytes` in `zarr_codec_vlen`), LZ4, BloscLZ and shuffles |
-| `src/zarr_nodes.f90` | groups and arrays: open, create, delete, attributes, consolidated metadata, the chunk-by-chunk byte engine (with ranged reads of shards) |
-| `src/zarr_array_typed.f90` | `zarr_array` with typed `read` and `write` (generated by `scripts/gen_typed.py`) |
-| `src/zarr.f90` | umbrella module: `use zarr` |
-| `test/` | unit tests (`fpm test`) |
-| `example/` | `quickstart`, and `interop_write`, used by the interop check |
-| `test/data/` | fixtures written by zarr-python (`scripts/make_test_data.py`; committed, CI checks they are current); `index.json` records what zarr-python understood about each |
-| `scripts/` | development scripts (Python, run through pixi) |
 
 ## License
 
