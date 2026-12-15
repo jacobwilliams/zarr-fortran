@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="media/zarr-fortran-icon.svg" alt="zarr-fortran logo" width="200">
+</p>
+
 # zarr-fortran
 
 [![Language](https://img.shields.io/badge/-Fortran-734f96?logo=fortran&logoColor=white)](https://github.com/topics/fortran)
