@@ -1311,7 +1311,9 @@ contains
             end do
         end if
         allocate(character(len=n) :: names(r))
-        names = ''
+        ! a section, so that the names keep length n (assigning '' to the
+        ! whole array may reallocate it with length 0, as ifx does)
+        names(:) = ''
         if (.not. allocated(self%md%dimension_names)) return
         do i = 1, r
             if (allocated(self%md%dimension_names(i)%name)) names(r + 1 - i) = self%md%dimension_names(i)%name
