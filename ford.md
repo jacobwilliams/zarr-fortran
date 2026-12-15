@@ -5,6 +5,7 @@ author: Jacob Williams
 license: bsd
 src_dir: ./src
 output_dir: ./build/doc
+project_github: https://github.com/jacobwilliams/zarr-fortran
 display: public
          protected
 source: true
