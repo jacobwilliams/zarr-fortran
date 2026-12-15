@@ -39,9 +39,14 @@ platforms = ["linux-64"]
 ifx_linux-64 = "*"
 [feature.ifx.activation.env]
 FPM_FC = "ifx"
-# ifx doesn't add a run path to the environment's Intel runtime (libimf.so etc.),
-# so executables couldn't find it when run.
+# ifx doesn't add a run path to the environment's Intel runtime (libimf.so,
+# libiomp5.so etc.), so executables couldn't find it when run.
 FPM_LDFLAGS = "-Wl,-rpath,$CONDA_PREFIX/lib"
+# The run path above is not enough for fpm's own check of the `openmp`
+# metapackage: it links its test program with its own flags only. Without the
+# runtime, that program cannot start (exit 127), and fpm 0.14 stops with
+# "*run*:Invalid command line" instead of building.
+LD_LIBRARY_PATH = "$CONDA_PREFIX/lib"
 # The tests compare results with zarr-python's bit for bit, and ifx's
 # defaults change a few in the last bit: -fp-model fast rewrites x/s as
 # x*(1/s) (fixedscaleoffset decoding), and without -assume minus0 a -0.0
