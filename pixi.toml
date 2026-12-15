@@ -47,6 +47,12 @@ FPM_LDFLAGS = "-Wl,-rpath,$CONDA_PREFIX/lib"
 # runtime, that program cannot start (exit 127), and fpm 0.14 stops with
 # "*run*:Invalid command line" instead of building.
 LD_LIBRARY_PATH = "$CONDA_PREFIX/lib"
+# That check also tries C and C++ with fpm's defaults for ifx, icx and icpx,
+# which this environment does not have; fpm stops when a compiler is missing.
+# The GCC that ifx links with is here, so use it: the checks then fail on
+# Intel's -qopenmp and are skipped, which is fine as there is no C or C++ code.
+FPM_CC = "x86_64-conda-linux-gnu-gcc"
+FPM_CXX = "x86_64-conda-linux-gnu-g++"
 # The tests compare results with zarr-python's bit for bit, and ifx's
 # defaults change a few in the last bit: -fp-model fast rewrites x/s as
 # x*(1/s) (fixedscaleoffset decoding), and without -assume minus0 a -0.0
