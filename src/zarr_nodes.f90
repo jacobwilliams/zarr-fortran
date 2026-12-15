@@ -1875,10 +1875,11 @@ contains
     logical function outcomes_skip(self, k)
         class(chunk_outcomes), intent(in) :: self  !! the outcomes
         integer(int64), intent(in) :: k  !! the chunk
-        integer(int64) :: bad
-        !$omp atomic read
-        bad = self%first_bad
-        outcomes_skip = k > bad
+        ! A critical section, not `atomic`: ifx makes atomics on a component
+        ! into calls to libatomic, which programs would then have to link.
+        !$omp critical (zarr_outcomes)
+        outcomes_skip = k > self%first_bad
+        !$omp end critical (zarr_outcomes)
     end function outcomes_skip
 
     !> Note the outcome of chunk `k` (in `stats(k)` and `msgs(k)`).
@@ -1886,8 +1887,9 @@ contains
         class(chunk_outcomes), intent(inout) :: self  !! the outcomes
         integer(int64), intent(in) :: k  !! the chunk
         if (self%stats(k) == ZARR_OK) return
-        !$omp atomic update
+        !$omp critical (zarr_outcomes)
         self%first_bad = min(self%first_bad, k)
+        !$omp end critical (zarr_outcomes)
     end subroutine outcomes_record
 
     !> The outcome of the loop: that of the first chunk that failed, if any.
